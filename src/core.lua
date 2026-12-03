@@ -25,7 +25,7 @@ local S = G.S   -- stato condiviso e mutabile: vedi CLAUDE.md
 
 local DUNGEONS, WORLD = G.DUNGEONS, G.WORLD
 
-local VERSION = "0.2.0"
+local VERSION = "0.3.0"
 
 local function Print(msg)
   DEFAULT_CHAT_FRAME:AddMessage("|cff9fb7c9Grafite|r: " .. msg)
@@ -147,11 +147,33 @@ local function DB()
     auto = true, arrow = true, panel = true, zoom = 2, follow = true,
     panelRows = 10, mini = true, info = true, hideGray = true, showUntracked = false,
     arrowSource = "quest", panelMode = "quest", warnings = true, panelLines = 26,
+    alpha = 85,
   }
   for k, v in pairs(defaults) do
     if d[k] == nil then d[k] = v end
   end
   return d
+end
+
+---------------------------------------------------------------------------
+-- Trasparenza alla Carbonite: ogni riquadro grande si registra qui con
+-- Fade(), e ApplyFade() li sbiadisce tutti insieme. Vale per il riquadro
+-- intero, quindi anche per la minimappa del gioco agganciata dentro.
+---------------------------------------------------------------------------
+local faded = {}
+
+local function Fade(f)
+  table.insert(faded, f)
+end
+
+local function ApplyFade()
+  local a = DB().alpha
+  if type(a) ~= "number" then a = 85 end
+  if a < 10 then a = 10 end
+  if a > 100 then a = 100 end
+  for _, f in ipairs(faded) do
+    if f.SetAlpha then f:SetAlpha(a / 100) end
+  end
 end
 
 ---------------------------------------------------------------------------
@@ -396,6 +418,7 @@ G.Dist = Dist G.DungeonName = DungeonName G.Facing = Facing G.Here = Here
 G.Img = Img G.IsGray = IsGray G.Lower = Lower G.MapFile = MapFile
 G.MapOpen = MapOpen G.Mod = Mod G.Print = Print G.QuestLog = QuestLog
 G.Round = Round G.Shift = Shift G.Solid = Solid G.SpriteCoords = SpriteCoords
+G.Fade = Fade G.ApplyFade = ApplyFade
 G.TWO_PI = TWO_PI G.TimeText = TimeText G.Trim = Trim G.VERSION = VERSION
 G.World = World G.X = X G.ZoneData = ZoneData G.ZoneNameByID = ZoneNameByID
 G.ZoneOrder = ZoneOrder G.here = here

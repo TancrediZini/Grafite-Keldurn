@@ -9,6 +9,7 @@
 -- per la tabella Grafite. Vedi CLAUDE.md, "Struttura".
 ---------------------------------------------------------------------------
 local G = Grafite
+local Fade, ApplyFade, Arg2 = G.Fade, G.ApplyFade, G.Arg   -- trasparenza
 
 local Arg, Backdrop, Button, Clamp, CursorIn, DB = G.Arg, G.Backdrop, G.Button, G.Clamp, G.CursorIn, G.DB
 local DrawDynamic, FromView, Here, InsideDungeon, InvalidatePins, MAP_W = G.DrawDynamic, G.FromView, G.Here, G.InsideDungeon, G.InvalidatePins, G.MAP_W
@@ -28,6 +29,7 @@ mini:RegisterForDrag("LeftButton")
 mini:SetFrameStrata("LOW")
 mini:SetClampedToScreen(true)
 Backdrop(mini, 0.9)
+Fade(mini)
 mini:Hide()
 mini:SetScript("OnDragStart", function() mini:StartMoving() end)
 mini:SetScript("OnDragStop", function()
@@ -55,17 +57,45 @@ M.tools:SetWidth(MINI_W)
 M.tools:SetHeight(18)
 M.tools:SetPoint("TOPLEFT", small.frame, "BOTTOMLEFT", 0, -3)
 
-M.map = Button(M.tools, "Mappa", 50, { "Mappa grande", "Apre o chiude la mappa Grafite (anche clic sinistro sulla minimappa, fuori dal cerchio)." })
+M.map = Button(M.tools, "Mappa", 44, { "Mappa grande", "Apre o chiude la mappa Grafite (anche clic sinistro sulla minimappa, fuori dal cerchio)." })
 M.map:SetPoint("LEFT", M.tools, "LEFT", 0, 0)
 M.map:SetScript("OnClick", function() ToggleMap() end)
-M.quest = Button(M.tools, "Quest", 46, { "Pannello quest", "Mostra o nasconde il pannello delle quest." })
+M.quest = Button(M.tools, "Quest", 42, { "Pannello quest", "Mostra o nasconde il pannello delle quest." })
 M.quest:SetPoint("LEFT", M.map, "RIGHT", 2, 0)
-M.arrow = Button(M.tools, "Freccia", 52, { "Freccia", "Mostra o nasconde la freccia." })
+M.arrow = Button(M.tools, "Freccia", 44, { "Freccia", "Mostra o nasconde la freccia." })
 M.arrow:SetPoint("LEFT", M.quest, "RIGHT", 2, 0)
 M.zoomOut = Button(M.tools, "-", 20, { "Allontana", "Anche con la rotella sulla minimappa." })
-M.zoomOut:SetPoint("LEFT", M.arrow, "RIGHT", 6, 0)
+M.zoomOut:SetPoint("LEFT", M.arrow, "RIGHT", 5, 0)
 M.zoomIn = Button(M.tools, "+", 20, { "Avvicina", "Anche con la rotella sulla minimappa." })
 M.zoomIn:SetPoint("LEFT", M.zoomOut, "RIGHT", 2, 0)
+
+-- Trasparenza: il numero sul pulsante e' l'opacita' in percentuale.
+M.alpha = Button(M.tools, "85", 22, { "Trasparenza" })
+M.alpha:SetPoint("LEFT", M.zoomIn, "RIGHT", 3, 0)
+M.alpha:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+
+local function AlphaSet(v)
+  if type(v) ~= "number" then v = 85 end
+  if v < 10 then v = 10 end
+  if v > 100 then v = 100 end
+  DB().alpha = v
+  ApplyFade()
+  M.alpha.label:SetText("" .. v)
+  M.alpha.tip = { "Trasparenza " .. v .. "%",
+                  "Clic: piu' trasparente.  Clic destro: piu' opaca.",
+                  "Anche /gf trasparenza 70 per un valore preciso." }
+  return v
+end
+
+M.alpha:SetScript("OnClick", function(a, b)
+  local btn = Arg2(a, b)
+  local cur = DB().alpha
+  if type(cur) ~= "number" then cur = 85 end
+  local v = cur + ((btn == "RightButton") and 5 or -5)
+  if v > 100 then v = 40 end
+  if v < 40 then v = 100 end
+  AlphaSet(v)
+end)
 
 M.bar = CreateFrame("Frame", nil, mini)
 M.bar:SetWidth(MINI_W)
@@ -85,6 +115,7 @@ M.infoHover:EnableMouse(true)
 local dock = { docked = false, saved = {}, buttons = {}, known = {} }
 
 local ButtonName, LayoutButtons, CollectButtons, MinimapYards, DockMinimap, UndockMinimap
+local HideSaved, HideByName, RingReport   -- definite dentro il do-block qui sotto
 do
 local SKIP_BUTTONS = {
   Minimap = true, MinimapBackdrop = true, MinimapBorder = true, MinimapBorderTop = true,
@@ -148,6 +179,68 @@ LayoutButtons = function()
   local rowsN = math.ceil(i / per)
   M.bar:SetHeight(math.max(1, rowsN * cell))
   mini:SetHeight(MINI_H + 20 + 21 + math.max(1, rowsN * cell) + 6 + (DB().info and 28 or 0) + 4)
+end
+
+---------------------------------------------------------------------------
+-- Diagnosi della cornice rotonda. Su Keldurn il cerchio dorato resta visibile
+-- anche con MinimapCluster nascosto, quindi non e' quello di Blizzard: questo
+-- comando dice chi lo disegna, e permette di nasconderlo per nome.
+---------------------------------------------------------------------------
+HideSaved = function()
+  local list = DB().hideFrames
+  if type(list) ~= "table" then return end
+  for name in pairs(list) do
+    local f = getglobal(name)
+    if f and f.Hide then pcall(function() f:Hide() end) end
+  end
+end
+
+HideByName = function(name, hide)
+  local f = name and getglobal(name)
+  if not f or not f.Hide then Print("non trovo un riquadro che si chiama " .. (name or "?") .. ".") return end
+  local db = DB()
+  if type(db.hideFrames) ~= "table" then db.hideFrames = {} end
+  if hide then
+    db.hideFrames[name] = true
+    pcall(function() f:Hide() end)
+    Print(name .. " nascosto. Resta nascosto anche ai prossimi accessi.")
+  else
+    db.hideFrames[name] = nil
+    pcall(function() f:Show() end)
+    Print(name .. " di nuovo visibile.")
+  end
+end
+
+RingReport = function()
+  local w, h = UIParent:GetWidth(), UIParent:GetHeight()
+  local seen, n = {}, 0
+  local function look(f, depth)
+    if not f or depth > 2 then return end
+    for _, c in ipairs(SafeChildren(f)) do
+      if not seen[c] then
+        seen[c] = true
+        local nm = c.GetName and c:GetName()
+        local vis = c.IsVisible and c:IsVisible()
+        local ww = c.GetWidth and c:GetWidth()
+        local lf = c.GetLeft and c:GetLeft()
+        local bt = c.GetBottom and c:GetBottom()
+        if vis and nm and ww and lf and bt and ww < 400 and n < 24 then
+          local cx, cy = lf + ww / 2, bt + (c:GetHeight() or 0) / 2
+          if cx > w * 0.55 and cy > h * 0.5 then
+            Print("  " .. nm .. "  " .. math.floor(ww) .. "x" .. math.floor(c:GetHeight() or 0))
+            n = n + 1
+          end
+        end
+        look(c, depth + 1)
+      end
+    end
+  end
+  Print("riquadri visibili in alto a destra (dove sta il cerchio):")
+  look(UIParent, 0)
+  if n == 0 then Print("  nessuno con un nome: la cornice la disegna qualcosa senza nome.") end
+  Print("MinimapCluster visibile: " .. tostring(MinimapCluster and MinimapCluster:IsVisible() and true or false)
+        .. "   Minimap dentro Grafite: " .. tostring(Minimap and small.frame and Minimap:GetParent() == small.frame))
+  Print("per toglierne uno: /gf cerchio nascondi NomeDelRiquadro   (e /gf cerchio mostra NomeDelRiquadro)")
 end
 
 CollectButtons = function()
@@ -543,6 +636,8 @@ local function CheckCompleted()
   end
   lastComplete = now
 end
+
+G.AlphaSet = AlphaSet G.RingReport = RingReport G.HideByName = HideByName G.HideSaved = HideSaved
 
 ---------------------------------------------------------------------------
 -- Esportati per i file successivi

@@ -109,6 +109,12 @@ In questa cartella, accanto a `src/`, ci sono i sorgenti degli altri addon, **so
 - Un solo globale condiviso, `Grafite`, con `Grafite.S` per lo stato mutabile. Le prove accettano `Grafite` fra i globali nuovi e segnalano gli import dimenticati.
 - `tools/build.py` copia i file, controlla i limiti file per file e confronta il `.toc` con l'ordine di caricamento.
 
+### Fase 2, parte interfaccia — **FATTA** (0.3.0)
+Due cose che l'utente ha visto provando la 0.2.0:
+- **Trasparenza regolabile**: `Fade(f)` in `core.lua` registra i riquadri grandi, `ApplyFade()` li sbiadisce insieme leggendo `DB().alpha` (predefinito 85). Si regola dal pulsante col numero sulla minimappa (clic piu' trasparente, clic destro piu' opaca) o con `/gf trasparenza N`. Vale per il riquadro intero, quindi anche per la minimappa del gioco agganciata dentro.
+- **Titolo del pannello che non va a capo**: `SetHead(sinistra, destra)` in `dungeon.lua` mette il conteggio dei boss in un campo suo allineato a destra e accorcia il nome con i puntini se non ci sta. Misura con `P.m`, una FontString nascosta: la larghezza di una scritta che gia' va a capo non direbbe quanto serve.
+- **Cerchio dorato della minimappa**: su Keldurn resta visibile anche con `MinimapCluster:Hide()`, quindi non e' la cornice di Blizzard. `/gf cerchio` elenca i riquadri visibili in alto a destra con il loro nome; `/gf cerchio nascondi NOME` lo nasconde e lo ricorda in `DB().hideFrames`. **Da chiudere**: quando l'utente dice quale riquadro e', valutare se nasconderlo da soli all'aggancio invece di lasciarlo fare a mano.
+
 ### Fase 2: incorporare Atlas e AtlasQuest
 - Copia le immagini delle mappe dei dungeon e delle guide (`Images/Maps`, circa 29 MB) e i dati `AtlasMaps`. Solo inglese.
 - Rinomina le tabelle globali dentro lo spazio `Grafite`, così non entrano in conflitto se l'utente tiene installato anche Atlas.

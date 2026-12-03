@@ -16,6 +16,9 @@ local function newObj(kind, parent)
 end
 local M = {}
 M.SetWidth = function(s, w) s._w = w end
+M.SetAlpha = function(s, a) s._alpha = a end
+M.GetAlpha = function(s) return s._alpha or 1 end
+M.RegisterForClicks = function(s, a, b) s._clicks = { a, b } end
 M.SetHeight = function(s, h) s._h = h end
 M.GetWidth = function(s)
   if s._allpts and s._parent then return s._parent:GetWidth() end
@@ -39,6 +42,14 @@ M.GetTexture = function(s) return s._tex end
 M.SetTexCoord = function(s, a, b, c, d) s._tc = {a, b, c, d} end
 M.SetText = function(s, t) s._text = t end
 M.GetText = function(s) return s._text end
+-- larghezza finta di una scritta: i codici colore |cff... non si contano,
+-- serve a provare il titolo che si accorcia quando non ci sta
+M.GetStringWidth = function(s)
+  local t = s._text or ""
+  t = string.gsub(t, "|c%x%x%x%x%x%x%x%x", "")
+  t = string.gsub(t, "|r", "")
+  return string.len(t) * 6
+end
 M.GetLeft = function(s) return 100 end
 M.GetTop = function(s) return 700 end
 M.GetEffectiveScale = function() return 1 end

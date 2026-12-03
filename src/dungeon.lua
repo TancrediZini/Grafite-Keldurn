@@ -8,6 +8,7 @@
 -- per la tabella Grafite. Vedi CLAUDE.md, "Struttura".
 ---------------------------------------------------------------------------
 local G = Grafite
+local Fade = G.Fade   -- registra il riquadro per la trasparenza
 local S = G.S   -- stato condiviso e mutabile: vedi CLAUDE.md
 
 local Compass, DB, DUNGEONS, DiffColor, DungeonName, FollowQuest = G.Compass, G.DB, G.DUNGEONS, G.DiffColor, G.DungeonName, G.FollowQuest
@@ -264,6 +265,7 @@ panel:EnableMouse(true)
 panel:RegisterForDrag("LeftButton")
 panel:SetFrameStrata("LOW")
 Backdrop(panel, 0.6)
+Fade(panel)
 panel:Hide()
 panel:SetScript("OnDragStart", function() panel:StartMoving() end)
 panel:SetScript("OnDragStop", function()
@@ -276,6 +278,40 @@ P.head = panel:CreateFontString(nil, "OVERLAY", "GameFontNormal")
 P.head:SetPoint("TOPLEFT", panel, "TOPLEFT", 8, -6)
 P.head:SetWidth(PANEL_W - 16)
 P.head:SetJustifyH("LEFT")
+
+-- Il conteggio dei boss sta sempre a destra, in un campo suo: cosi' il nome
+-- del dungeon non lo spinge a capo. P.m serve solo a misurare, non si vede:
+-- la larghezza di una scritta che va a capo non direbbe quanto serve davvero.
+P.count = panel:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+P.count:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -8, -6)
+P.count:SetJustifyH("RIGHT")
+P.m = panel:CreateFontString(nil, "ARTWORK", "GameFontNormal")
+P.m:Hide()
+
+-- Titolo: a sinistra il nome (accorciato se non ci sta), a destra il conteggio.
+local function SetHead(left, right)
+  right = right or ""
+  P.count:SetText(right)
+  P.m:SetText(right)
+  local avail = PANEL_W - 16 - (P.dprev:IsShown() and 46 or 0)
+  if right ~= "" then avail = avail - (P.m:GetStringWidth() or 0) - 10 end
+  if avail < 40 then avail = 40 end
+  P.head:SetWidth(avail)
+  P.m:SetText(left)
+  if (P.m:GetStringWidth() or 0) <= avail then P.head:SetText(left) return end
+  -- non ci sta: accorcio la parte chiara, tenendo la coda grigia fra parentesi
+  local plain, tail = left, ""
+  local cut = string.find(left, " |cff", 1, true)
+  if cut then plain = string.sub(left, 1, cut - 1) tail = string.sub(left, cut) end
+  local n = string.len(plain)
+  while n > 4 do
+    n = n - 1
+    local try = string.sub(plain, 1, n) .. "..." .. tail
+    P.m:SetText(try)
+    if (P.m:GetStringWidth() or 0) <= avail then P.head:SetText(try) return end
+  end
+  P.head:SetText(left)
+end
 
 -- frecce per scorrere i dungeon (visibili solo in anteprima)
 P.dprev = Button(panel, "<", 20, { "Dungeon precedente", "In ordine di livello" })
@@ -400,7 +436,7 @@ local function BuildSpecs()
     for _, b in ipairs(info.bosses) do
       if not b.opt then nt = nt + 1 if killed[b.name] then nk = nk + 1 end end
     end
-    P.head:SetText(dname .. " |cffaaaaaa(" .. info.levels .. ")|r  boss " .. nk .. "/" .. nt)
+    SetHead(dname .. " |cffaaaaaa(" .. info.levels .. ")|r", "boss " .. nk .. "/" .. nt)
     for i, b in ipairs(info.bosses) do
       local k = killed[b.name]
       local left = (k and "|cff777777" or "|cffffffff") .. i .. ". " .. b.name .. "|r"
@@ -453,7 +489,7 @@ local function BuildSpecs()
     X.GuideSpecs(specs)
     return specs
   end
-  P.head:SetText("Quest" .. (board.zone and (" |cffaaaaaa- " .. board.zone .. "|r") or ""))
+  SetHead("Quest" .. (board.zone and (" |cffaaaaaa- " .. board.zone .. "|r") or ""), "")
   -- gruppi per zona (le intestazioni del registro delle quest)
   local groups, order, hidden = {}, {}, {}
   for _, q in ipairs(board.list) do
@@ -537,10 +573,12 @@ local function UpdatePanel()
   local _, insideNow = ActiveDungeon()
   if dname and not insideNow then
     P.dprev:Show() P.dnext:Show()
-    P.head:SetWidth(PANEL_W - 68)
+    P.count:ClearAllPoints()
+    P.count:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -52, -6)
   else
     P.dprev:Hide() P.dnext:Hide()
-    P.head:SetWidth(PANEL_W - 16)
+    P.count:ClearAllPoints()
+    P.count:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -8, -6)
   end
   P.guide.label:SetText((db.panelMode == "guida" and not dname) and "|cff55ff55Guida|r" or "Guida")
   local specs = BuildSpecs()
@@ -798,6 +836,8 @@ P.dungeon:SetScript("OnClick", function()
   end
   UpdatePanel()
 end)
+
+G.SetHead = SetHead
 
 ---------------------------------------------------------------------------
 -- Esportati per i file successivi

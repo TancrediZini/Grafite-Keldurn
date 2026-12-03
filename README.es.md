@@ -7,7 +7,7 @@ servidor Keldurn**. El minimapa se amplía y se convierte en mapa, una flecha te
 lleva al objetivo de la misión aunque esté en otra zona, y un panel reúne las
 misiones, una guía de nivelación y las rutas de las mazmorras.
 
-Versión **0.1.0** · licencia GPL-2.0-or-later · necesita pfQuest
+Versión **0.3.0** · licencia GPL-2.0-or-later · necesita pfQuest
 
 > **Nota:** la interfaz y los mensajes del addon están en italiano. Esta página
 > explica qué hace; el texto dentro del juego aún no está traducido.
@@ -36,6 +36,9 @@ Versión **0.1.0** · licencia GPL-2.0-or-later · necesita pfQuest
 - **Vuelos** que ya has tomado, con la duración registrada (`/gf voli`).
 - **Línea de información**: experiencia por hora, botín por hora, tiempo
   estimado para subir de nivel.
+- **Transparencia ajustable**: el botón con el número en el minimapa hace los
+  paneles más transparentes (clic derecho: más opacos), para ver el juego a
+  través. También `/gf trasparenza 70`.
 
 `/gf aiuto` muestra todos los comandos en el juego.
 

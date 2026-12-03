@@ -10,6 +10,7 @@
 -- per la tabella Grafite. Vedi CLAUDE.md, "Struttura".
 ---------------------------------------------------------------------------
 local G = Grafite
+local SetHead = G.SetHead   -- titolo del pannello che non va a capo
 
 local Clamp, Compass, DB, DiffColor, Dist, DungeonName = G.Clamp, G.Compass, G.DB, G.DiffColor, G.Dist, G.DungeonName
 local Here, Lower, Mod, P, QUALITY, QuestBoard = G.Here, G.Lower, G.Mod, G.P, G.QUALITY, G.QuestBoard
@@ -467,11 +468,11 @@ X.GuideSpecs = function(specs)
   local db = DB()
   local g, s, gi, si = X.GuideCurrent()
   if not g then
-    P.head:SetText("Guida")
+    SetHead("Guida", "")
     table.insert(specs, { kind = "obj", left = "|cff888888Serve l'addon Atlas (mappe \"Leveling Guide\")|r" })
     return
   end
-  P.head:SetText("Guida " .. g.lo .. "-" .. g.hi .. " |cffaaaaaa" .. (g.zone or "") .. "  (" .. si .. "/" .. table.getn(g.steps) .. ")|r")
+  SetHead("Guida " .. g.lo .. "-" .. g.hi .. " |cffaaaaaa" .. (g.zone or "") .. "|r", si .. "/" .. table.getn(g.steps))
   if si > 1 then
     local p = g.steps[si - 1]
     table.insert(specs, { kind = "gstep", step = si - 1, left = "|cff777777" .. (p.n or (si - 1)) .. ") " .. X.Cut(p.text, 46) .. "|r" })

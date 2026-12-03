@@ -7,7 +7,7 @@ Keldurn**. La minimappa si ingrandisce e diventa mappa, una freccia ti porta
 all'obiettivo della quest attraverso le zone, e un pannello tiene insieme
 quest, guida di livellamento e dungeon.
 
-Versione **0.1.0** · licenza GPL-2.0-or-later · richiede pfQuest
+Versione **0.3.0** · licenza GPL-2.0-or-later · richiede pfQuest
 
 ## Cosa fa
 
@@ -31,6 +31,9 @@ Versione **0.1.0** · licenza GPL-2.0-or-later · richiede pfQuest
 - **Voli** che hai già preso, con la durata registrata (`/gf voli`).
 - **Riga informazioni**: esperienza all'ora, bottino all'ora, tempo stimato al
   livello.
+- **Trasparenza regolabile**: il pulsante con il numero sulla minimappa rende i
+  riquadri più trasparenti (clic destro: più opachi), così si vede il gioco
+  attraverso. Anche `/gf trasparenza 70`.
 
 `/gf aiuto` elenca tutti i comandi in gioco.
 

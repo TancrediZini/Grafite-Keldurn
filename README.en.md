@@ -7,7 +7,7 @@ server**. The minimap expands into a full map, an arrow walks you to your quest
 objective across zones, and one panel holds your quests, a levelling guide and
 dungeon routes together.
 
-Version **0.1.0** · GPL-2.0-or-later · requires pfQuest
+Version **0.3.0** · GPL-2.0-or-later · requires pfQuest
 
 > **Note:** the addon's own interface and messages are in Italian. This page
 > explains what it does; the in-game text is not translated yet.
@@ -35,6 +35,9 @@ Version **0.1.0** · GPL-2.0-or-later · requires pfQuest
 - **Flight paths** you have already taken, with the recorded duration
   (`/gf voli`).
 - **Info line**: experience per hour, loot per hour, estimated time to level.
+- **Adjustable transparency**: the numbered button on the minimap makes the
+  frames more see-through (right-click for more opaque), so the game shows
+  through them. Also `/gf trasparenza 70`.
 
 `/gf aiuto` lists every command in game.
 

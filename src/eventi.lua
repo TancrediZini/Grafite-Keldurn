@@ -18,6 +18,7 @@ local MapTitle, MarkKilled, MiningSkill, PlaceArrow, PlaceMini, PlacePanel = G.M
 local PlaceWin, Print, QuestLog, RenderView, ResetXP, ResolveTarget = G.PlaceWin, G.Print, G.QuestLog, G.RenderView, G.ResetXP, G.ResolveTarget
 local Round, SERVICES, SERVICE_WORDS, SaveNote, SetAuto, SetTargetPoint = G.Round, G.SERVICES, G.SERVICE_WORDS, G.SaveNote, G.SetAuto, G.SetTargetPoint
 local SetViewZone, TickMini, ToggleMap, Trim, UndockMinimap, UpdateArrow = G.SetViewZone, G.TickMini, G.ToggleMap, G.Trim, G.UndockMinimap, G.UpdateArrow
+local AlphaSet, RingReport, HideByName, HideSaved = G.AlphaSet, G.RingReport, G.HideByName, G.HideSaved
 local UpdateCoords, UpdateDrag, UpdateMini, UpdatePanel, VERSION, VeinInfo = G.UpdateCoords, G.UpdateDrag, G.UpdateMini, G.UpdatePanel, G.VERSION, G.VeinInfo
 local X, XPUpdate, ZonePoints, arrow, big, dock = G.X, G.XPUpdate, G.ZonePoints, G.arrow, G.big, G.dock
 local mini, panel, small, win, winTitle = G.mini, G.panel, G.small, G.win, G.winTitle
@@ -122,6 +123,8 @@ core:SetScript("OnUpdate", function(a, b)
     dockAt = nil
     CheckCompleted()
     DockMinimap()
+    AlphaSet(DB().alpha)      -- applica la trasparenza salvata e aggiorna il pulsante
+    HideSaved()               -- rinasconde i riquadri tolti con /gf cerchio
     UpdateMini()
     LayoutButtons()
   end
@@ -264,6 +267,8 @@ local function Help()
   Print("  /gf salva <nome>  -  salva un punto qui     /gf punti  -  elenco     /gf cancella <nome>")
   Print("  /gf dungeon [nome]  -  pannello dungeon     /gf grigie  -  mostra/nasconde quest grigie")
   Print("  /gf righe N     /gf bottoni  -  pulsanti raccolti     /gf reset  -  riposiziona tutto")
+  Print("  /gf trasparenza 70  -  quanto si vede il gioco attraverso i riquadri (anche dal pulsante sulla minimappa)")
+  Print("  /gf cerchio  -  chi disegna la cornice rotonda     /gf cerchio nascondi NomeRiquadro")
 end
 
 -- comandi divisi in piccole funzioni: Lua 5.0 ammette al massimo 32 upvalue per funzione
@@ -514,6 +519,24 @@ CMD.righe = function(rest, db)
   db.panelLines = Clamp(math.floor(n), 8, 60)
   UpdatePanel()
 end
+
+CMD.cerchio = function(rest)
+  local _, _, verbo, nome = string.find(rest or "", "^(%a+)%s+(%S+)")
+  if verbo == "nascondi" then HideByName(nome, true) return end
+  if verbo == "mostra" then HideByName(nome, false) return end
+  RingReport()
+end
+
+CMD.trasparenza = function(rest, db)
+  local n = tonumber(rest)
+  if not n then
+    Print("trasparenza " .. (db.alpha or 85) .. "%. Uso: /gf trasparenza 70 (10 = quasi invisibile, 100 = pieno).")
+    Print("Anche con il pulsante del numero sulla minimappa: clic piu' trasparente, clic destro piu' opaca.")
+    return
+  end
+  Print("trasparenza " .. AlphaSet(Clamp(math.floor(n), 10, 100)) .. "%.")
+end
+CMD.alpha = CMD.trasparenza
 
 CMD.bottoni = function()
   if not dock.docked then Print("minimappa del gioco non agganciata (/gf mini).") return end

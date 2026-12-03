@@ -8,6 +8,7 @@
 -- per la tabella Grafite. Vedi CLAUDE.md, "Struttura".
 ---------------------------------------------------------------------------
 local G = Grafite
+local Fade = G.Fade   -- registra il riquadro per la trasparenza
 local S = G.S   -- stato condiviso e mutabile: vedi CLAUDE.md
 
 local Arg, AtlasEntries, Backdrop, Button, Clamp, Compass = G.Arg, G.AtlasEntries, G.Backdrop, G.Button, G.Clamp, G.Compass
@@ -589,6 +590,7 @@ win:RegisterForDrag("LeftButton")
 win:SetFrameStrata("MEDIUM")
 win:SetClampedToScreen(true)
 Backdrop(win, 0.94)
+Fade(win)
 win:Hide()
 
 local winTitle = win:CreateFontString(nil, "OVERLAY", "GameFontNormal")
