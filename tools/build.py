@@ -14,6 +14,7 @@ FILES = [
     ("data", "dati_dungeon.lua"),
     ("data", "dati_atlas.lua"),
     ("data", "dati_aquest.lua"),
+    ("data", "dati_bottino.lua"),
     ("src", "core.lua"),
     ("src", "percorso.lua"),
     ("src", "dungeon.lua"),

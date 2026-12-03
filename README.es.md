@@ -7,7 +7,7 @@ servidor Keldurn**. El minimapa se amplía y se convierte en mapa, una flecha te
 lleva al objetivo de la misión aunque esté en otra zona, y un panel reúne las
 misiones, una guía de nivelación y las rutas de las mazmorras.
 
-Versión **0.4.0** · licencia GPL-2.0-or-later · necesita pfQuest
+Versión **0.5.0** · licencia GPL-2.0-or-later · necesita pfQuest
 
 > **Nota:** la interfaz y los mensajes del addon están en italiano. Esta página
 > explica qué hace; el texto dentro del juego aún no está traducido.
@@ -22,8 +22,9 @@ Versión **0.4.0** · licencia GPL-2.0-or-later · necesita pfQuest
 - **Panel de misiones** ampliable, con la misión más cercana a un clic.
 - **Guía de nivelación** paso a paso (`/gf guida`, luego `avanti` e
   `indietro`).
-- **Panel de mazmorras** con los jefes en orden de ruta, el mapa de la mazmorra
-  y las misiones que se hacen dentro: todo incluido, sin otros addons.
+- **Panel de mazmorras** con los jefes en orden de ruta, el mapa de la mazmorra,
+  las misiones que se hacen dentro y el botín de cada jefe con su probabilidad:
+  todo incluido, sin otros addons.
 - **Consejos** para tu nivel: dónde subir experiencia y qué mazmorras están a
   tu alcance (`/gf consigli`).
 - **Servicios de ciudad**: el más cercano entre maestro de vuelo, posada,
@@ -50,12 +51,12 @@ Versión **0.4.0** · licencia GPL-2.0-or-later · necesita pfQuest
 - El cliente de **Keldurn** (WoW 1.12.1, interfaz 11200).
 - **pfQuest para Keldurn**: obligatorio. Grafite lee su base de datos para
   saber dónde están las misiones, los PNJ, los objetos y los botines.
-- Opcionales, y sin ellos la función simplemente no aparece:
-  **AtlasLoot Enhanced** (botín escogido de los jefes), **Filoni** (vetas
+- Opcionales, y sin ellos la función simplemente no aparece: **Filoni** (vetas
   registradas), **Keldurn Sell Price** (precios de venta).
-- **Atlas y AtlasQuest ya no hacen falta**: desde la 0.4.0 los mapas de las
-  mazmorras, las guías de nivelación y las misiones de mazmorra están dentro de
-  Grafite. Tenerlos instalados no molesta, pero Grafite lee los suyos.
+- **Atlas, AtlasQuest y AtlasLoot ya no hacen falta**: los mapas de las
+  mazmorras, las guías de nivelación, las misiones de mazmorra y el botín de
+  los jefes están dentro de Grafite. Tenerlos instalados no molesta, pero
+  Grafite lee los suyos.
 
 ## Instalación
 

@@ -234,9 +234,7 @@ function GetContainerItemCooldown(b, s) if _hsBag == b and _hsSlot == s then ret
 _hsBag, _hsSlot = 0, 1
 local oldLink = GetContainerItemLink
 function GetContainerItemLink(b, s) if b == 0 and s == 1 then return "|cffffffff|Hitem:6948:0:0:0|h[Hearthstone]|h|r" end return oldLink(b, s) end
--- AtlasLoot
-AtlasLootBossButtons = { WailingCaverns = { "", "", "", "WCLordCobrahn", "WCLadyAnacondra" } }
-AtlasLoot_Data = { AtlasLootItems = { WCLadyAnacondra = { { 10412, "INV", "=q2=Belt of the Fang", "=ds=", "8.63%" }, { 0, "", "", "" }, { 5404, "INV", "=q1=Serpent's Shoulders", "", "58.61%" } } } }
+-- Niente AtlasLoot finto: dalla 0.5.0 il bottino dei boss e dentro Grafite.
 KeldurnSellPriceDB = { prices = { [4865] = 5, [2589] = 13 } }
 -- voli
 pfDB.zones.loc[1638] = "Thunder Bluff"

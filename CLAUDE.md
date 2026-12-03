@@ -5,13 +5,14 @@ Rispondi all'utente in italiano.
 
 ## Struttura
 
-L'addon e' fatto di **undici file Lua** che il client carica nell'ordine del `.toc`.
+L'addon e' fatto di **dodici file Lua** che il client carica nell'ordine del `.toc`.
 **Ogni file e' un chunk a se'**: le variabili locali non attraversano il confine fra file. Vedi "Nomi condivisi".
 
 - `data/dati_zone.lua`: `Grafite.WORLD`, posizione e dimensione delle zone sui continenti (dati di Astrolabe, LGPL 2.1, vedi `src/lgpl.txt`). E' il **primo** file caricato: crea la tabella `Grafite`.
 - `data/dati_dungeon.lua`: `Grafite.DUNGEONS`, i boss in ordine di percorso.
 - `data/dati_atlas.lua`: `Grafite.ATLAS`, le voci di `AtlasMaps` (mappe dei dungeon e guide di livellamento). **Generato**, vedi `tools/estrai_atlas.py`.
 - `data/dati_aquest.lua`: `Grafite.AQUEST`, le variabili `Inst...` di AtlasQuest (quest dei dungeon). **Generato**.
+- `data/dati_bottino.lua`: `Grafite.LOOTBOSS` e `Grafite.LOOT`, il bottino dei boss da AtlasLoot. **Generato**.
 - `Images/Maps/*.blp`: le 115 immagini delle mappe, da Atlas. La chiave del file e' quella di `ATLAS`.
 - `src/core.lua`: utilita', dati salvati, zone e posizione, registro quest.
 - `src/percorso.lua`: punti di zona, percorso, bersaglio, freccia.
@@ -24,7 +25,7 @@ L'addon e' fatto di **undici file Lua** che il client carica nell'ordine del `.t
 - `tools/run_tests.py`: prove in un ambiente di gioco finto (`tests/mock.lua`).
 - `tools/upvals.py`: conta gli upvalue di ogni funzione.
 - `tools/estrai_atlas.py`: rifa' `data/dati_atlas.lua`, `data/dati_aquest.lua` e `Images/Maps` leggendo `Atlas/` e `AtlasQuest/`. Serve solo se un giorno si aggiorna Atlas: i file generati sono gia' nel repository.
-- `pfQuest/`, `Atlas/`, `AtlasQuest/`, `AtlasLoot/`, `Filoni/`: sorgenti degli altri addon, **in questa cartella**, solo da consultare (vedi "Obiettivo del progetto"). Non fanno parte della build.
+- `pfQuest/`, `Atlas/`, `AtlasQuest/`, `AtlasLoot/`, `Filoni/`: sorgenti degli altri addon, **in questa cartella**. Non fanno parte della build: di Atlas, AtlasQuest e AtlasLoot servono solo a rigenerare i dati con `tools/estrai_atlas.py`.
 
 **Non modificare mai** i file dentro `dist/`: sono copie e si rigenerano. Modifica `src/` e `data/`.
 
@@ -73,9 +74,8 @@ Un import dimenticato **non da' errore in gioco**: il nome diventa una lettura d
 - **pfQuest-Keldurn**: obbligatorio oggi. Grafite legge `pfDB` (database) e `pfMap.nodes["PFQUEST"]` (punti delle quest del registro).
   - Per rendere Grafite indipendente: copiare il database (licenza MIT, tenere il copyright di Shagu, solo enUS ≈ 11 MB) e riscrivere il collegamento registro → obiettivi → coordinate. Rifare anche le correzioni di pfQuest-Keldurn, elencate in `pfQuest/README-Keldurn.md`.
   - Grafite e pfQuest non devono restare attivi insieme con due database.
-- **Atlas e AtlasQuest**: non sono piu' dipendenze. Dalla 0.4.0 i loro dati stanno dentro Grafite (`Grafite.ATLAS`, `Grafite.AQUEST`, `Images/Maps`). Se l'utente li tiene installati non succede niente: Grafite non legge piu' i loro globali.
+- **Atlas, AtlasQuest e AtlasLoot**: non sono piu' dipendenze. Dalla 0.4.0 (Atlas, AtlasQuest) e dalla 0.5.0 (AtlasLoot) i loro dati stanno dentro Grafite (`Grafite.ATLAS`, `Grafite.AQUEST`, `Grafite.LOOT`, `Images/Maps`). Se l'utente li tiene installati non succede niente: Grafite non legge piu' i loro globali.
 - **Facoltativi, solo in lettura** (senza di loro la funzione semplicemente non compare):
-  - **AtlasLoot Enhanced**: `AtlasLoot_Data["AtlasLootItems"]`, `AtlasLootBossButtons`.
   - **Keldurn Sell Price**: `KeldurnSellPriceDB.prices`.
   - **Filoni**: `FiloniDB.nodes`.
 - **Addon dell'utente con cui non entrare in conflitto**: aux e Bagshui (niente modifiche ai tooltip degli oggetti), Bartender2, OmniCC, WarHelper, Keldurn Frames/Timers/Desk e gli altri addon di sistema Keldurn. Questie va lasciato disattivato.
@@ -97,7 +97,7 @@ pfQuest va sostituito: su Keldurn alcune quest hanno punti sbagliati, e i PNG ch
 In questa cartella, accanto a `src/`, ci sono i sorgenti degli altri addon, **solo da consultare**:
 - `pfQuest/`: **pfQuest-Keldurn 7.0.1-Keldurn.3**, fork di pfQuest 7.0.1 di shagu, licenza MIT. Contiene le correzioni per Keldurn: `README-Keldurn.md` (elenco), `minimap-index.lua`, `Tests/`.
 - `Atlas/` e `AtlasQuest/`: GPL v2 o successiva.
-- `AtlasLoot/`: solo per capire come legge i dati. Licenza non dichiarata, **non incorporare** (vedi "Licenze").
+- `AtlasLoot/`: da `Instances/instances.en.lua` viene il bottino dei boss. GPL v2 (vedi "Licenze").
 - `Filoni/`: per il formato di `FiloniDB.nodes`.
 
 ### Licenze
@@ -105,7 +105,7 @@ In questa cartella, accanto a `src/`, ci sono i sorgenti degli altri addon, **so
 - Chi aggiunge codice di terzi aggiorna `CREDITS.txt`: nome reale degli autori (presi dal loro `.toc`, non a memoria), licenza, e cosa Grafite usa di loro.
 - I dati di Astrolabe in `data/dati_zone.lua` sono LGPL 2.1 (`src/lgpl.txt`): compatibili con la GPL, ma la nota va tenuta.
 - Il database di pfQuest è MIT: tieni la nota di copyright di Shagu.
-- **AtlasLoot non va incorporato**: i suoi autori non hanno dichiarato una licenza. Per i drop usa il database di pfQuest (`items` → `U`), che è già in Grafite.
+- **AtlasLoot Enhanced e' GPL v2**, quindi incorporabile. Attenzione: la copia 1.12 che abbiamo **non ha un `COPYING`** e nessuno dei suoi 47 file Lua ha l'intestazione GPL, a differenza di Atlas e AtlasQuest; nemmeno il repository da cui viene (`laytya/Atlas`, forkato da `Lulleh/Atlas`) dichiara una licenza. La licenza risulta dalla pagina del progetto a monte su CurseForge, che indica GNU GPL v2 su tutte le release e in alcune include il testo della licenza. Se un giorno salta fuori una fonte migliore o contraria, va riaperta la questione: e' l'unica licenza del progetto che poggia su una fonte esterna invece che su un file nel pacchetto.
 
 ### Fase 1: struttura a più file — **FATTA** (0.2.0)
 - Il `.toc` elenca nove file, ognuno con il suo spazio di 200 locali: da 9 locali libere in tutto si è passati a 119-200 per file. Vedi "Struttura" e "Nomi condivisi".
@@ -128,7 +128,8 @@ Due cose che l'utente ha visto provando la 0.2.0:
 - Chi li leggeva da fuori ora li legge da dentro: `AtlasEntries` e `DungeonInfo` in `dungeon.lua`, `DrawDungeon` e la legenda in `mappa.lua`, `X.Guides` e `X.AQ` in `moduli.lua` (dove `Glob(nome)` e' diventata `AQV(nome)`, una lettura di `AQUEST`). Il percorso delle immagini e' `Interface\\AddOns\\Grafite\\Images\\Maps\\<chiave>`.
 - `build.py` copia la cartella `Images` tale e quale (lista `TREES`).
 - **Le guide di livellamento sono solo dell'Orda**: Atlas non ne ha per l'Alleanza (60 voci "Leveling Guide", tutte Orda/Tauren/Troll-Orco/Non morto). Il messaggio quando manca lo dice.
-- **AtlasLoot resta fuori** (licenza non dichiarata): i drop curati si vedono solo se l'utente ha l'addon.
+- **AtlasLoot entra nella 0.5.0**: `Grafite.LOOTBOSS[chiave della mappa][riga]` da' la chiave del bottino, `Grafite.LOOT[chiave]` l'elenco `{ id, nome con =qN=, probabilita', icona }`. Di ogni oggetto Grafite usa solo questi quattro campi: il quarto campo di AtlasLoot (`=ds=#s9#...`) e' una sigla che solo AtlasLoot sa tradurre, e non viene portata. Le righe separatrici (id 0) si buttano in fase di estrazione. 382 tabelle, 3021 oggetti, 196 KB.
+- Gli indici di `LOOTBOSS` sono le righe della mappa di Atlas, le stesse di `ATLAS`: verificato riga per riga su Wailing Caverns. In Blackfathom Deeps il bottino di Baron Aquanis sta sulla riga della Fathom Stone invece che sulla sua: e' cosi' anche in AtlasLoot, non e' colpa dell'estrazione.
 - Le prove girano sui dati veri: `tests/mock.lua` non ha piu' `AtlasMaps` ne' `Inst...` finti, e `tests/tdati.lua` controlla che i conti tornino (115 mappe, 7 quest a Wailing Caverns, 54 sezioni di guida per un Tauren).
 
 ### Fase 3: database proprio (al posto di pfQuest)

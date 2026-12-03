@@ -1,12 +1,13 @@
 """Estrae da Atlas e AtlasQuest i dati che Grafite si porta dentro (Fase 2).
 
 Uso:  python tools/estrai_atlas.py
-Richiede: pip install lupa, e i sorgenti di Atlas/ e AtlasQuest/ in questa
-cartella (non stanno nel repository: vedi CLAUDE.md).
+Richiede: pip install lupa, e i sorgenti di Atlas/, AtlasQuest/ e AtlasLoot/
+in questa cartella (non stanno nel repository: vedi CLAUDE.md).
 
 Scrive:
   data/dati_atlas.lua    Grafite.ATLAS   = le voci di AtlasMaps (inglese)
   data/dati_aquest.lua   Grafite.AQUEST  = le variabili Inst... di AtlasQuest
+  data/dati_bottino.lua  Grafite.LOOTBOSS e Grafite.LOOT = il bottino dei boss
   Images/Maps/*.blp      le immagini delle mappe
 
 I due file generati stanno nel repository gia' fatti: questo script serve solo
@@ -86,6 +87,48 @@ function DumpMaps()
   return table.concat(buf, "\\n")
 end
 
+-- Il bottino: di ogni oggetto Grafite usa id, nome (col marcatore =qN= della
+-- qualita') e probabilita'. Il quarto campo di AtlasLoot (=ds=#s9#...) e' una
+-- sigla che solo AtlasLoot sa tradurre, quindi non lo portiamo. L'icona si'.
+function DumpLoot()
+  local out = { "Grafite.LOOTBOSS = {" }
+  local function add(s) out[table.getn(out) + 1] = s end
+
+  local keys = {}
+  for k in pairs(AtlasLootBossButtons) do keys[table.getn(keys) + 1] = k end
+  table.sort(keys)
+  for _, k in ipairs(keys) do
+    -- le caselle vuote contano: l'indice e' la riga della mappa di Atlas
+    local t, parts = AtlasLootBossButtons[k], {}
+    for i = 1, table.getn(t) do parts[i] = val(t[i]) end
+    add("[" .. string.format("%q", k) .. "]={" .. table.concat(parts, ",") .. "},")
+  end
+  add("}")
+  add("Grafite.LOOT = {")
+
+  local items, n = AtlasLoot_Data["AtlasLootItems"], 0
+  keys = {}
+  for k in pairs(items) do keys[table.getn(keys) + 1] = k end
+  table.sort(keys)
+  for _, k in ipairs(keys) do
+    local rows = {}
+    for _, it in ipairs(items[k]) do
+      local id = tonumber(it[1])
+      if id and id > 0 then
+        n = n + 1
+        rows[table.getn(rows) + 1] = "{" .. id .. "," .. val(it[3] or "") .. ","
+          .. val(it[5] or "") .. "," .. val(it[2] or "") .. "}"
+      end
+    end
+    if table.getn(rows) > 0 then
+      add("[" .. string.format("%q", k) .. "]={" .. table.concat(rows, ",") .. "},")
+    end
+  end
+  add("}")
+  _loot_count = n
+  return table.concat(out, "\\n")
+end
+
 function DumpQuests(names)
   local out = { "Grafite.AQUEST = {" }
   local m = table.getn(names)
@@ -101,6 +144,15 @@ end
 HEAD_ATLAS = """-- Mappe dei dungeon: dati di Atlas (GPL v2 o successiva), vedi CREDITS.txt.
 -- Generato da tools/estrai_atlas.py: non si modifica a mano.
 -- Le immagini stanno in Images/Maps, con la stessa chiave di questa tabella.
+if not Grafite then Grafite = {} end
+if not Grafite.S then Grafite.S = {} end
+
+"""
+
+HEAD_LOOT = """-- Bottino dei boss: dati di AtlasLoot Enhanced (GPL v2, vedi CREDITS.txt).
+-- Generato da tools/estrai_atlas.py: non si modifica a mano.
+-- LOOTBOSS[chiave della mappa][riga] = chiave del bottino; LOOT[chiave] =
+-- { { id, nome con =qN=, probabilita', icona }, ... }
 if not Grafite then Grafite = {} end
 if not Grafite.S then Grafite.S = {} end
 
@@ -155,6 +207,15 @@ def quests():
     print("  %d variabili" % len(names))
 
 
+def loot():
+    # instances.en.lua riempie AtlasLootBossButtons e AtlasLoot_Data["AtlasLootItems"],
+    # che il Core di AtlasLoot dichiara: qui basta la tabella vuota.
+    lua = lua_run("AtlasLoot_Data = {}", read("AtlasLoot", "Instances", "instances.en.lua"))
+    text = lua.globals().DumpLoot()
+    write("dati_bottino.lua", HEAD_LOOT + text + "\n")
+    print("  %d oggetti" % lua.globals()._loot_count)
+
+
 def images():
     src = os.path.join(ROOT, "Atlas", "Images", "Maps")
     dst = os.path.join(ROOT, "Images", "Maps")
@@ -175,4 +236,5 @@ def images():
 if __name__ == "__main__":
     maps()
     quests()
+    loot()
     images()

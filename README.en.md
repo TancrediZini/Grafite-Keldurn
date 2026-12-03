@@ -7,7 +7,7 @@ server**. The minimap expands into a full map, an arrow walks you to your quest
 objective across zones, and one panel holds your quests, a levelling guide and
 dungeon routes together.
 
-Version **0.4.0** · GPL-2.0-or-later · requires pfQuest
+Version **0.5.0** · GPL-2.0-or-later · requires pfQuest
 
 > **Note:** the addon's own interface and messages are in Italian. This page
 > explains what it does; the in-game text is not translated yet.
@@ -22,8 +22,9 @@ Version **0.4.0** · GPL-2.0-or-later · requires pfQuest
   step of the guide, whichever you prefer.
 - **Quest panel**, expandable, with the nearest quest one click away.
 - **Levelling guide**, step by step (`/gf guida`, then `avanti` and `indietro`).
-- **Dungeon panel** listing bosses in route order, the dungeon map and the
-  quests you can do inside: all built in, no other addon needed.
+- **Dungeon panel** listing bosses in route order, the dungeon map, the quests
+  you can do inside and each boss's loot with drop chances: all built in, no
+  other addon needed.
 - **Suggestions** for your level: where to grind, which dungeons you can handle
   (`/gf consigli`).
 - **City services**: the nearest flight master, inn, repair, vendor, mailbox,
@@ -50,11 +51,11 @@ Version **0.4.0** · GPL-2.0-or-later · requires pfQuest
 - **pfQuest for Keldurn**: required. Grafite reads its database to know where
   quests, NPCs, objects and drops are.
 - Optional, and the related feature simply does not show up without them:
-  **AtlasLoot Enhanced** (hand-picked boss loot), **Filoni** (recorded nodes),
-  **Keldurn Sell Price** (sell prices).
-- **Atlas and AtlasQuest are no longer needed**: since 0.4.0 the dungeon maps,
-  the levelling guides and the dungeon quests ship inside Grafite. Keeping them
-  installed does no harm, but Grafite reads its own copy.
+  **Filoni** (recorded nodes), **Keldurn Sell Price** (sell prices).
+- **Atlas, AtlasQuest and AtlasLoot are no longer needed**: the dungeon maps,
+  the levelling guides, the dungeon quests and the boss loot ship inside
+  Grafite. Keeping them installed does no harm, but Grafite reads its own
+  copy.
 
 ## Installing
 

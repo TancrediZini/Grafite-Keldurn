@@ -36,7 +36,7 @@ sorgenti.
 
 ## Com'è fatto
 
-L'addon è fatto di **undici file Lua** che il client carica nell'ordine elencato nel
+L'addon è fatto di **dodici file Lua** che il client carica nell'ordine elencato nel
 `.toc`. `tools/build.py` li copia in `dist/Grafite/` e ne controlla i limiti uno
 per uno. L'ordine conta, perché ogni file usa quello che i precedenti hanno
 messo a disposizione:
@@ -47,6 +47,7 @@ messo a disposizione:
 | `data/dati_dungeon.lua` | `Grafite.DUNGEONS`: i boss in ordine di percorso |
 | `data/dati_atlas.lua` | `Grafite.ATLAS`: mappe dei dungeon e guide, da Atlas. Generato |
 | `data/dati_aquest.lua` | `Grafite.AQUEST`: quest dei dungeon, da AtlasQuest. Generato |
+| `data/dati_bottino.lua` | `Grafite.LOOT`: bottino dei boss, da AtlasLoot. Generato |
 | `src/core.lua` | utilità, dati salvati, zone e posizione, registro quest |
 | `src/percorso.lua` | punti di zona, percorso, bersaglio, freccia |
 | `src/dungeon.lua` | dungeon, pulsanti, pannello |

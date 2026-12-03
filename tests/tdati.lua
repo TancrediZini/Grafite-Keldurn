@@ -28,3 +28,19 @@ end
 -- il percorso dell'immagine deve stare dentro Grafite, non dentro Atlas
 local e = Grafite.AtlasEntries("Wailing Caverns")
 print("mappe del dungeon:", table.getn(e), e[1] and e[1].key, e[2] and e[2].key)
+
+-- Bottino dei boss (dati di AtlasLoot, dentro Grafite dalla 0.5.0)
+print("mappe con bottino:", conta(Grafite.LOOTBOSS), " tabelle di bottino:", conta(Grafite.LOOT))
+local info = Grafite.DungeonInfo("Wailing Caverns")
+local trovati = 0
+for _, b in ipairs(info.bosses) do
+  local loot = Grafite.X.LootFor(b)
+  if loot and table.getn(loot) > 0 then
+    trovati = trovati + 1
+    if trovati <= 2 then
+      print("  " .. b.name .. " (riga " .. tostring(b.atlasIndex) .. "): " .. table.getn(loot) .. " oggetti")
+      print("    " .. loot[1].text .. "  " .. tostring(loot[1].chance) .. "  id " .. tostring(loot[1].id))
+    end
+  end
+end
+print("boss con bottino:", trovati, "su", table.getn(info.bosses))

@@ -7,7 +7,7 @@ Keldurn**. La minimappa si ingrandisce e diventa mappa, una freccia ti porta
 all'obiettivo della quest attraverso le zone, e un pannello tiene insieme
 quest, guida di livellamento e dungeon.
 
-Versione **0.4.0** · licenza GPL-2.0-or-later · richiede pfQuest
+Versione **0.5.0** · licenza GPL-2.0-or-later · richiede pfQuest
 
 ## Cosa fa
 
@@ -19,8 +19,9 @@ Versione **0.4.0** · licenza GPL-2.0-or-later · richiede pfQuest
 - **Pannello quest** espandibile, con la quest più vicina a portata di clic.
 - **Guida di livellamento** passo per passo (`/gf guida`, poi `avanti` e
   `indietro`).
-- **Pannello dungeon** con i boss in ordine di percorso, la mappa del dungeon
-  e le quest che ci si fanno dentro: tutto incluso, senza altri addon.
+- **Pannello dungeon** con i boss in ordine di percorso, la mappa del dungeon,
+  le quest che ci si fanno dentro e il bottino di ogni boss con la probabilità:
+  tutto incluso, senza altri addon.
 - **Consigli** per il tuo livello: dove andare a fare esperienza, quali dungeon
   sono alla tua portata (`/gf consigli`).
 - **Servizi delle città**: il più vicino fra volo, locanda, riparazione,
@@ -46,11 +47,10 @@ Versione **0.4.0** · licenza GPL-2.0-or-later · richiede pfQuest
 - **pfQuest per Keldurn**: obbligatorio. Grafite legge il suo database per
   sapere dove sono le quest, i PNG, gli oggetti e i drop.
 - Facoltativi, e senza di loro la funzione semplicemente non compare:
-  **AtlasLoot Enhanced** (bottino curato dei boss), **Filoni** (filoni
-  registrati), **Keldurn Sell Price** (prezzi di vendita).
-- **Atlas e AtlasQuest non servono più**: dalla 0.4.0 le mappe dei dungeon, le
-  guide di livellamento e le quest dei dungeon sono dentro Grafite. Se li tieni
-  installati non danno fastidio, ma Grafite legge i suoi.
+  **Filoni** (filoni registrati), **Keldurn Sell Price** (prezzi di vendita).
+- **Atlas, AtlasQuest e AtlasLoot non servono più**: le mappe dei dungeon, le
+  guide di livellamento, le quest dei dungeon e il bottino dei boss sono dentro
+  Grafite. Se li tieni installati non danno fastidio, ma Grafite legge i suoi.
 
 ## Installazione
 

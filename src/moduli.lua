@@ -1,7 +1,7 @@
 
 ---------------------------------------------------------------------------
 -- Moduli 1.3: livelli delle zone, guida di livellamento (Atlas), quest dei
--- dungeon (AtlasQuest), drop (AtlasLoot), voli, percorso, bottino all'ora.
+-- dungeon (AtlasQuest), bottino dei boss (AtlasLoot), voli, percorso, bottino all'ora.
 -- Tutto dentro la tabella X per restare sotto i limiti di Lua 5.0.
 ---------------------------------------------------------------------------
 
@@ -17,6 +17,7 @@ local Here, Lower, Mod, P, QUALITY, QuestBoard = G.Here, G.Lower, G.Mod, G.P, G.
 local Round, Speed, StripColors, TimeText, Trim, WORLD = G.Round, G.Speed, G.StripColors, G.TimeText, G.Trim, G.WORLD
 local World, X, here = G.World, G.X, G.here
 local ATLAS, AQUEST = G.ATLAS, G.AQUEST   -- dati di Atlas e AtlasQuest, dentro Grafite dalla 0.4.0
+local LOOT, LOOTBOSS = G.LOOT, G.LOOTBOSS   -- bottino dei boss, da AtlasLoot, dalla 0.5.0
 
 X.ZONE_LEVELS = {
   ["Durotar"] = { 1, 10 }, ["Mulgore"] = { 1, 10 }, ["Teldrassil"] = { 1, 10 },
@@ -289,23 +290,24 @@ do
 end
 
 ---------------------------------------------------------------------------
--- AtlasLoot: drop curati di un boss (via AtlasLootBossButtons)
+-- Bottino curato di un boss: dati di AtlasLoot, dentro Grafite dalla 0.5.0.
+-- LOOTBOSS[chiave della mappa][riga] da' la chiave del bottino; la riga e'
+-- la stessa riga della mappa di Atlas, cioe' boss.atlasIndex.
 ---------------------------------------------------------------------------
 X.LootFor = function(boss)
   if not boss.atlasKey or not boss.atlasIndex then return nil end
-  if type(AtlasLootBossButtons) ~= "table" or type(AtlasLoot_Data) ~= "table" then return nil end
-  local keys = AtlasLootBossButtons[boss.atlasKey]
+  if type(LOOTBOSS) ~= "table" or type(LOOT) ~= "table" then return nil end
+  local keys = LOOTBOSS[boss.atlasKey]
   local lootKey = keys and keys[boss.atlasIndex]
-  local items = type(AtlasLoot_Data["AtlasLootItems"]) == "table" and lootKey and lootKey ~= "" and AtlasLoot_Data["AtlasLootItems"][lootKey]
+  local items = lootKey and lootKey ~= "" and LOOT[lootKey]
   if type(items) ~= "table" then return nil end
   local out = {}
   for _, it in ipairs(items) do
-    if type(it) == "table" and tonumber(it[1]) and tonumber(it[1]) > 0 then
-      local raw = it[3] or ""
-      local _, _, q = string.find(raw, "=q(%d)=")
-      local name = string.gsub(raw, "=q%d=", "")
-      table.insert(out, { text = (QUALITY[tonumber(q or 1)] or "|cffffffff") .. name .. "|r", chance = it[5] })
-    end
+    local raw = it[2] or ""
+    local _, _, q = string.find(raw, "=q(%d)=")
+    local name = string.gsub(raw, "=q%d=", "")
+    table.insert(out, { id = it[1], text = (QUALITY[tonumber(q or 1)] or "|cffffffff") .. name .. "|r",
+                        chance = it[3], icon = it[4] })
   end
   return out
 end

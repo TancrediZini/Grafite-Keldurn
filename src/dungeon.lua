@@ -671,7 +671,7 @@ PanelTip = function(row, s)
     local n = 0
     local loot = X.LootFor and X.LootFor(b)
     if loot and table.getn(loot) > 0 then
-      table.insert(lines, "|cffffd200Drop (AtlasLoot):|r")
+      table.insert(lines, "|cffffd200Bottino:|r")
       for _, it in ipairs(loot) do
         if n >= 10 then break end
         n = n + 1

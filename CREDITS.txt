@@ -28,6 +28,16 @@ AtlasQuest 4.1.3 - Asurn, Thandrenn
   globali (Inst1Quest1_Aim...), ora sono le chiavi di Grafite.AQUEST in
   data/dati_aquest.lua. Solo l'inglese.
 
+AtlasLoot Enhanced 4.07.01 - Daviesh, laytya, Lichery
+  Licenza GPL versione 2, come dichiarato dalla pagina del progetto a monte
+  su CurseForge. La copia per la 1.12 non porta con se' il testo della
+  licenza, a differenza di Atlas e AtlasQuest.
+  Da AtlasLoot viene il bottino curato dei boss: quali oggetti lascia
+  ognuno e con che probabilita'. Sta in data/dati_bottino.lua (tabelle
+  Grafite.LOOTBOSS e Grafite.LOOT), estratto da Instances/instances.en.lua
+  con tools/estrai_atlas.py. Solo l'inglese, e solo il bottino delle
+  istanze: non le tabelle di artigianato, set, fazioni e PvP.
+
 Astrolabe - James Carrothers (Esamynn)
   Licenza LGPL 2.1, testo in src/lgpl.txt.
   Da Astrolabe vengono i dati di posizione e dimensione delle zone sui
@@ -42,11 +52,6 @@ pfQuest - Shagu (licenza MIT)
   PNG, degli oggetti e dei drop, e i segnalini del registro
   (pfMap.nodes["PFQUEST"]). Oggi e' una dipendenza obbligatoria.
   https://github.com/shagu/pfQuest
-
-AtlasLoot Enhanced - Daviesh, laytya, Lichery
-  Bottino dei boss, letto se l'addon e' installato. Il codice di AtlasLoot
-  non e' incluso in Grafite e non lo sara': i suoi autori non hanno
-  dichiarato una licenza.
 
 Filoni, Keldurn Sell Price
   Filoni registrati e prezzi di vendita, letti se gli addon ci sono.
