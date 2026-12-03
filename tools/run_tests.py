@@ -3,15 +3,56 @@
 Uso:  python tools/run_tests.py            (tutte le prove)
       python tools/run_tests.py t14.lua    (t11.lua avvia l'addon, poi la prova scelta)
 Ogni prova stampa cosa vede: pannello, freccia, mappa. Un errore Lua interrompe la prova.
+
+Con i file separati ogni file e' un chunk a se': un nome preso da un altro file
+senza importarlo diventa una lettura di globale che vale nil, e in gioco non da'
+errore, smette solo di funzionare. Per questo le prove registrano ogni lettura di
+globale sconosciuto e la segnalano.
 """
 import os, sys
 import lupa.lua51 as L
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from build import FILES, build
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 T = os.path.join(ROOT, "tests")
-ADDON = os.path.join(ROOT, "dist", "Grafite", "Grafite.lua")
 SUITES = [["t11.lua", "t13.lua"], ["t11.lua", "t14.lua"], ["t11.lua", "t15.lua"], ["t11.lua", "t16.lua"],
           ["t11.lua", "tatlas.lua"], ["t11.lua", "tfly.lua"], ["t11.lua", "tzoom.lua"], ["txp.lua"]]
+
+# globali nuovi che l'addon ha il diritto di creare
+ALLOWED_NEW = ("Grafite", "GrafiteDB", "SLASH_GRAFITE1", "SLASH_GRAFITE2")
+
+# globali che l'addon legge di proposito anche se non esistono: gli addon
+# facoltativi, e le API che il gioco finto non simula
+ALLOWED_MISSING = (
+    # addon facoltativi
+    "pfDB", "pfMap", "pfQuest", "pfQuest_config", "pfBrowser_fav", "pfUI",
+    "AtlasMaps", "AtlasLoot_Data", "AtlasLootBossButtons", "AtlasLootItems",
+    "FiloniDB", "KeldurnSellPriceDB", "Questie", "QuestieConfig",
+    "pfQuestCompat",
+    # il gioco finto non li definisce
+    "GetQuestGreenRange", "IsAddOnLoaded", "GetAddOnMetadata", "IsIndoors",
+)
+
+# le variabili di AtlasQuest sono costruite a runtime: "Inst" .. numero .. "Caption"
+ALLOWED_PREFIX = ("Inst",)
+
+# chiavi che le prove stesse creano
+TEST_GLOBALS = ("event", "arg1", "panelDump", "arrowText", "panelRows", "IsControlKeyDown")
+
+SPY = """
+_missing = {}
+setmetatable(_G, { __index = function(t, k)
+  _missing[k] = (_missing[k] or 0) + 1
+  return nil
+end })
+"""
+
+
+def lua_files():
+    """i file dell'addon, nell'ordine di caricamento"""
+    return [os.path.join(ROOT, d, name) for d, name in FILES]
 
 
 def run(files, quiet):
@@ -19,7 +60,12 @@ def run(files, quiet):
     G = lua.globals()
     lua.execute(open(os.path.join(T, "mock.lua"), encoding="utf-8").read())
     before = set(G.keys())
-    lua.execute(open(ADDON, encoding="utf-8").read())
+    lua.execute(SPY)
+    # carica con il nome del file, cosi' gli errori dicono dove sono
+    loader = lua.eval('function(code, name) local f, e = loadstring(code, name)'
+                      ' if not f then error(e, 0) end return f end')
+    for path in lua_files():
+        loader(open(path, encoding="utf-8").read(), "@" + os.path.basename(path))()
     if quiet:
         lua.execute("print = function() end")
     for f in files:
@@ -28,21 +74,38 @@ def run(files, quiet):
         for m in G._chat.values():
             print("CHAT:", m)
     leaked = sorted(str(k) for k in set(G.keys()) - before
-                    if not str(k).startswith("_") and k not in ("event", "arg1", "panelDump", "arrowText", "panelRows", "IsControlKeyDown"))
-    return leaked
+                    if not str(k).startswith("_") and k not in TEST_GLOBALS)
+    missing = sorted(str(k) for k in G._missing.keys()
+                     if not str(k).startswith("_")
+                     and str(k) not in ALLOWED_MISSING
+                     and str(k) not in ALLOWED_NEW
+                     and str(k) not in TEST_GLOBALS
+                     and not str(k).startswith(ALLOWED_PREFIX))
+    return leaked, missing
 
 
 if __name__ == "__main__":
     if len(sys.argv) > 1:
         files = sys.argv[1:] if sys.argv[1] == "txp.lua" else ["t11.lua"] + sys.argv[1:]
-        run(files, quiet=False)
+        leaked, missing = run(files, quiet=False)
+        if missing:
+            print("GLOBALI LETTI E MAI DEFINITI (import dimenticato?):", ", ".join(missing))
         sys.exit(0)
     failed = 0
     for s in SUITES:
         try:
-            leaked = run(s, quiet=True)
-            extra = [k for k in leaked if k not in ("GrafiteDB", "SLASH_GRAFITE1", "SLASH_GRAFITE2")]
-            print("OK  " if not extra else "GLOBALI?", " + ".join(s), extra if extra else "")
+            leaked, missing = run(s, quiet=True)
+            extra = [k for k in leaked if k not in ALLOWED_NEW]
+            note = []
+            if extra:
+                note.append("globali creati: %s" % ", ".join(extra))
+            if missing:
+                note.append("import dimenticati: %s" % ", ".join(missing))
+            if note:
+                failed += 1
+                print("MALE", " + ".join(s), "->", "; ".join(note))
+            else:
+                print("OK  ", " + ".join(s))
         except Exception as e:
             failed += 1
             print("ERRORE", " + ".join(s), "->", str(e).splitlines()[0])

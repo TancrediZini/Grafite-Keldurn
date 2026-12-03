@@ -17,38 +17,65 @@ sorgenti.
 
 ## Ciclo di lavoro
 
-1. Modifica i file in `src/` o `data/`. **Non** `dist/Grafite/Grafite.lua`: è
-   generato e si rigenera.
-2. `python tools/build.py` — unisce i sorgenti, controlla i limiti di Lua di
-   Keldurn e crea `dist/Grafite.zip`. Deve dire 0 funzioni oltre il limite e
-   almeno 5 variabili principali libere.
-3. `python tools/run_tests.py` — tutte le prove devono passare. Per una
-   funzione nuova aggiungi una prova in `tests/` ed estendi `tests/mock.lua`
-   con le API che servono.
-4. Aggiorna `local VERSION` in `src/src_part1.lua` e `## Version` in
-   `src/Grafite.toc`.
+1. Modifica i file in `src/` o `data/`. I file dentro `dist/Grafite/` **non** si
+   toccano: sono copie e si rigenerano a ogni build.
+2. `python tools/build.py` — copia i file, controlla i limiti di Lua di Keldurn
+   file per file e crea `dist/Grafite.zip`. Per ogni file deve dire 0 funzioni
+   oltre i 32 upvalue e almeno 20 variabili locali libere.
+3. `python tools/run_tests.py` — tutte le prove devono passare, e nessuna deve
+   segnalare "import dimenticati". Per una funzione nuova aggiungi una prova in
+   `tests/` ed estendi `tests/mock.lua` con le API che servono.
+4. Aggiorna `local VERSION` in `src/core.lua` e `## Version` in
+   `src/Grafite.toc`, che devono coincidere.
 5. Installa lo ZIP dal sito di Keldurn (**AddOns → Install ZIP**) e ricarica
    con Ctrl+Shift+R.
 
 ## Com'è fatto
 
-I sorgenti sono sette file che `tools/build.py` concatena in un unico
-`Grafite.lua`, perché il client ha un limite di 200 variabili locali per file e
-32 upvalue per funzione. L'ordine conta:
+L'addon è fatto di **nove file Lua** che il client carica nell'ordine elencato nel
+`.toc`. `tools/build.py` li copia in `dist/Grafite/` e ne controlla i limiti uno
+per uno. L'ordine conta, perché ogni file usa quello che i precedenti hanno
+messo a disposizione:
 
 | File | Contenuto |
 | --- | --- |
-| `src_part1.lua` | utilità, dati salvati, zone e posizione, registro quest |
-| `src_part2.lua` | punti di zona, percorso, bersaglio, freccia |
-| `src_part3.lua` | dungeon, pulsanti, pannello |
-| `src_part3b.lua` | moduli in `X` (guida, AtlasQuest, AtlasLoot, voli, percorso, bottino) |
-| `src_part4.lua` | segnalini, viste mappa, mappa grande |
-| `src_part5.lua` | minimappa, aggancio, riga informazioni |
-| `src_part6.lua` | eventi, comandi `/gf` |
+| `data/dati_zone.lua` | `Grafite.WORLD`: zone e continenti. Primo file: crea la tabella `Grafite` |
+| `data/dati_dungeon.lua` | `Grafite.DUNGEONS`: i boss in ordine di percorso |
+| `src/core.lua` | utilità, dati salvati, zone e posizione, registro quest |
+| `src/percorso.lua` | punti di zona, percorso, bersaglio, freccia |
+| `src/dungeon.lua` | dungeon, pulsanti, pannello |
+| `src/moduli.lua` | moduli nella tabella `X`: guida, AtlasQuest, voli, bottino |
+| `src/mappa.lua` | segnalini, viste mappa, mappa grande |
+| `src/minimappa.lua` | minimappa, aggancio, riga informazioni |
+| `src/eventi.lua` | eventi e comandi `/gf` |
 
-`data/world.lua` tiene la posizione delle zone sui continenti, `data/dungeons.lua`
-i boss in ordine di percorso. `tools/upvals.py` conta gli upvalue di ogni
-funzione quando la build si lamenta.
+### Nomi condivisi
+
+Il client usa Lua 5.0: massimo 200 variabili locali per file e 32 upvalue per
+funzione. Da qui la divisione in file, e il fatto che **ogni file è un chunk a
+sé**: le variabili locali non si vedono da un file all'altro.
+
+L'unico globale nuovo è `Grafite`. Ogni file apre con `local G = Grafite`,
+importa quello che gli serve e in coda esporta quello che serve agli altri:
+
+```lua
+local Print, Round = G.Print, G.Round      -- in testa
+G.Print = Print  G.Round = Round           -- in coda
+```
+
+Tre trappole da conoscere:
+
+- Si importa **solo da un file precedente**: l'import copia il valore, quindi un
+  nome definito più avanti vale `nil`. Per quei casi si chiama `G.Nome(...)`,
+  che legge al momento della chiamata.
+- Lo **stato mutabile** sta in `Grafite.S` (`S.target`, `S.resolved`, …). Una
+  copia presa al caricamento resterebbe ferma mentre l'originale cambia.
+- Quello che nasce dentro un `do ... end` va esportato **dentro quel blocco**.
+
+Un import dimenticato non dà errore: diventa una lettura di globale che vale
+`nil`, e in gioco qualcosa smette di funzionare in silenzio. Per questo
+`tools/run_tests.py` segnala ogni lettura di globale sconosciuto.
+`tools/upvals.py` conta gli upvalue quando la build si lamenta.
 
 ## Le prove non vedono il gioco
 

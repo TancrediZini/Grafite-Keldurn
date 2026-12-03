@@ -5,40 +5,59 @@ Rispondi all'utente in italiano.
 
 ## Struttura
 
-- `src/src_part1.lua` … `src_part6.lua` (più `src_part3b.lua`): i sorgenti, in quest'ordine:
-  - 1: utilità, dati salvati, zone e posizione, registro quest
-  - 2: punti di zona, percorso, bersaglio, freccia
-  - 3: dungeon, pulsanti, pannello
-  - 3b: moduli in `X` (guida, AtlasQuest, AtlasLoot, voli, percorso, bottino)
-  - 4: segnalini, viste mappa, mappa grande
-  - 5: minimappa, aggancio, riga informazioni
-  - 6: eventi, comandi `/gf`
-- `data/world.lua`: posizione delle zone sul continente (dati di Astrolabe, LGPL 2.1, vedi `src/lgpl.txt`).
-- `data/dungeons.lua`: i boss in ordine di percorso.
-- `tools/build.py`: unisce tutto in `dist/Grafite/Grafite.lua`, controlla i limiti e crea `dist/Grafite.zip`.
+L'addon e' fatto di **nove file Lua** che il client carica nell'ordine del `.toc`.
+**Ogni file e' un chunk a se'**: le variabili locali non attraversano il confine fra file. Vedi "Nomi condivisi".
+
+- `data/dati_zone.lua`: `Grafite.WORLD`, posizione e dimensione delle zone sui continenti (dati di Astrolabe, LGPL 2.1, vedi `src/lgpl.txt`). E' il **primo** file caricato: crea la tabella `Grafite`.
+- `data/dati_dungeon.lua`: `Grafite.DUNGEONS`, i boss in ordine di percorso.
+- `src/core.lua`: utilita', dati salvati, zone e posizione, registro quest.
+- `src/percorso.lua`: punti di zona, percorso, bersaglio, freccia.
+- `src/dungeon.lua`: dungeon, pulsanti, pannello.
+- `src/moduli.lua`: moduli raccolti nella tabella `X` (guida, AtlasQuest, AtlasLoot, voli, percorso, bottino).
+- `src/mappa.lua`: segnalini, viste mappa, mappa grande.
+- `src/minimappa.lua`: minimappa, aggancio, riga informazioni.
+- `src/eventi.lua`: eventi e comandi `/gf`.
+- `tools/build.py`: copia i file in `dist/Grafite/`, controlla i limiti di Lua **file per file**, verifica che il `.toc` elenchi gli stessi file nello stesso ordine, e crea `dist/Grafite.zip`.
 - `tools/run_tests.py`: prove in un ambiente di gioco finto (`tests/mock.lua`).
 - `tools/upvals.py`: conta gli upvalue di ogni funzione.
 - `pfQuest/`, `Atlas/`, `AtlasQuest/`, `AtlasLoot/`, `Filoni/`: sorgenti degli altri addon, **in questa cartella**, solo da consultare (vedi "Obiettivo del progetto"). Non fanno parte della build.
 
-**Non modificare mai** `dist/Grafite/Grafite.lua` a mano: si rigenera. Modifica i file in `src/` e `data/`.
+**Non modificare mai** i file dentro `dist/`: sono copie e si rigenerano. Modifica `src/` e `data/`.
+
+### Nomi condivisi fra i file
+
+Un solo globale nuovo: **`Grafite`**. Ogni file inizia con `local G = Grafite`, poi importa quello che gli serve e in coda esporta quello che serve agli altri:
+
+```lua
+local Print, Round = G.Print, G.Round      -- in testa
+G.Print = Print  G.Round = Round           -- in coda
+```
+
+Tre regole, tutte imparate sbagliando durante la Fase 1:
+
+- **Si importa solo da un file precedente.** L'import copia il valore, quindi un nome definito in un file successivo vale `nil`. Se serve davvero qualcosa definito dopo (`ShowDungeonMap` sta in `mappa.lua` e serve a `dungeon.lua`), chiamalo come `G.Nome(...)`: la lettura avviene al momento della chiamata, non al caricamento.
+- **Lo stato mutabile sta in `Grafite.S`.** `local S = G.S`, poi `S.target`, `S.resolved`, `S.boardCache`, `S.previewDungeon`, `S.samples`, `S.lastReset`. Importarli per valore non funziona: la copia resta ferma al valore iniziale mentre l'originale cambia.
+- **Quello che nasce dentro un `do ... end` si esporta dentro quel blocco**, non a fine file, dove non e' piu' visibile. Vedi `zoomIn`/`zoomOut` in `mappa.lua`.
+
+Un import dimenticato **non da' errore in gioco**: il nome diventa una lettura di globale che vale `nil`, e la funzione smette di funzionare in silenzio. Per questo `tools/run_tests.py` registra ogni lettura di globale sconosciuto e la segnala; i nomi legittimi (addon facoltativi, API che il gioco finto non simula) stanno in `ALLOWED_MISSING`.
 
 ## Ciclo di lavoro
 
 1. Modifica `src/` o `data/`.
-2. `python tools/build.py`: deve dire 0 funzioni oltre il limite e almeno 5 variabili principali libere.
-3. `python tools/run_tests.py`: tutte le prove OK. Per una nuova funzione, aggiungi una prova in `tests/` e estendi `tests/mock.lua` con le API che servono.
-4. Aggiorna `local VERSION` in `src/src_part1.lua` e `## Version` in `src/Grafite.toc` (devono coincidere).
+2. `python tools/build.py`: nessun errore di compilazione, 0 funzioni oltre i 32 upvalue e almeno 20 variabili locali libere in ogni file.
+3. `python tools/run_tests.py`: tutte le prove OK e nessun "import dimenticato". Per una nuova funzione, aggiungi una prova in `tests/` e estendi `tests/mock.lua` con le API che servono.
+4. Aggiorna `local VERSION` in `src/core.lua` e `## Version` in `src/Grafite.toc` (devono coincidere).
    Se cambi o aggiungi una funzione visibile all'utente, aggiorna **tutti e tre** i README: `README.md` (italiano), `README.en.md`, `README.es.md`.
 5. L'utente installa `dist/Grafite.zip` dal sito di Keldurn (AddOns → Install ZIP) e ricarica con Ctrl+Shift+R.
 
 ## Regole del client Keldurn (scoperte a nostre spese)
 
-- **Lua 5.0**: massimo **32 upvalue per funzione** (l'errore è "too many upvalues (limit=32)") e massimo **200 variabili locali** nel blocco principale del file.
+- **Lua 5.0**: massimo **32 upvalue per funzione** (l'errore è "too many upvalues (limit=32)") e massimo **200 variabili locali** nel blocco principale di ogni file (dalla Fase 1 ogni file ha il suo spazio: la build riporta quante ne restano libere).
   - Per far spazio: raccogli le funzioni nuove nella tabella `X` (`X.Nome = function ... end`), oppure chiudile in `do ... end` esportando solo ciò che serve. Dividi le funzioni grandi (vedi la tabella `CMD` dei comandi).
 - **Sintassi Lua 5.0**: niente `#`, niente operatore `%` (usa `Mod`), niente `select`, `string.match`, `string.gmatch`, `...` nelle funzioni. Usa `table.getn` e `string.find`.
 - **Una funzione locale si usa solo dopo la sua definizione nel file.** Altrimenti diventa un globale nil e dà errore solo durante il gioco.
 - **Nessun nome globale** tranne `GrafiteDB`, `SLASH_GRAFITE1`, `SLASH_GRAFITE2` e `SlashCmdList["GRAFITE"]`. Niente frame con nome. Le prove controllano che non ne compaiano altri.
-- **Gestori degli eventi**: Keldurn li chiama sia nello stile 1.12 (globali `event`, `arg1`, `this`) sia come `(self, event, arg1)`. Accetta entrambi (vedi `Arg()` e il gestore in `src_part6.lua`). OnUpdate: `elapsed = b or arg1`.
+- **Gestori degli eventi**: Keldurn li chiama sia nello stile 1.12 (globali `event`, `arg1`, `this`) sia come `(self, event, arg1)`. Accetta entrambi (vedi `Arg()` e il gestore in `eventi.lua`). OnUpdate: `elapsed = b or arg1`.
 - **Gli errori dentro `pcall` possono comparire comunque a schermo.** Non contare su `pcall` per provare API incerte. Esempio: `GetQuestGreenRange` su Keldurn vuole argomenti diversi; Grafite calcola la formula da sé.
 - **Non chiamare `Minimap:SetZoom` per capire se sei al chiuso**: insieme allo stesso trucco di pfQuest fa lampeggiare la minimappa nelle città.
 - **Non reimpostare texture uguali** a ogni disegno: salva il percorso e chiama `SetTexture` solo quando cambia.
@@ -79,16 +98,16 @@ In questa cartella, accanto a `src/`, ci sono i sorgenti degli altri addon, **so
 - `Filoni/`: per il formato di `FiloniDB.nodes`.
 
 ### Licenze
-- **Deciso: GPL-2.0-or-later.** `COPYING` (testo GPL v2), `CREDITS.txt` e la nota di copyright in testa a `src_part1.lua` ci sono già, e il `.toc` dichiara `X-License` e `X-Credits`. Era obbligatorio comunque per la Fase 2, e scegliendola subito non si cambia licenza quando altri hanno già il codice.
+- **Deciso: GPL-2.0-or-later.** `COPYING` (testo GPL v2), `CREDITS.txt` e la nota di copyright in testa a `core.lua` ci sono già, e il `.toc` dichiara `X-License` e `X-Credits`. Era obbligatorio comunque per la Fase 2, e scegliendola subito non si cambia licenza quando altri hanno già il codice.
 - Chi aggiunge codice di terzi aggiorna `CREDITS.txt`: nome reale degli autori (presi dal loro `.toc`, non a memoria), licenza, e cosa Grafite usa di loro.
-- I dati di Astrolabe in `data/world.lua` sono LGPL 2.1 (`src/lgpl.txt`): compatibili con la GPL, ma la nota va tenuta.
+- I dati di Astrolabe in `data/dati_zone.lua` sono LGPL 2.1 (`src/lgpl.txt`): compatibili con la GPL, ma la nota va tenuta.
 - Il database di pfQuest è MIT: tieni la nota di copyright di Shagu.
 - **AtlasLoot non va incorporato**: i suoi autori non hanno dichiarato una licenza. Per i drop usa il database di pfQuest (`items` → `U`), che è già in Grafite.
 
-### Fase 1: struttura a più file
-- Il `.toc` elenca più file. Ogni file è sotto i 200 locali e ogni funzione sotto i 32 upvalue.
-- Un **solo globale condiviso**, `Grafite`, come spazio dei nomi tra i file (oltre a `GrafiteDB` e ai comandi). Aggiorna di conseguenza le prove dei globali in `tools/run_tests.py`.
-- Adatta `tools/build.py` per copiare più file e i dati in `dist/Grafite/`.
+### Fase 1: struttura a più file — **FATTA** (0.2.0)
+- Il `.toc` elenca nove file, ognuno con il suo spazio di 200 locali: da 9 locali libere in tutto si è passati a 119-200 per file. Vedi "Struttura" e "Nomi condivisi".
+- Un solo globale condiviso, `Grafite`, con `Grafite.S` per lo stato mutabile. Le prove accettano `Grafite` fra i globali nuovi e segnalano gli import dimenticati.
+- `tools/build.py` copia i file, controlla i limiti file per file e confronta il `.toc` con l'ordine di caricamento.
 
 ### Fase 2: incorporare Atlas e AtlasQuest
 - Copia le immagini delle mappe dei dungeon e delle guide (`Images/Maps`, circa 29 MB) e i dati `AtlasMaps`. Solo inglese.

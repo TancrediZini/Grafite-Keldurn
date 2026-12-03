@@ -1,4 +1,4 @@
-"""Costruisce Grafite: unisce i sorgenti, controlla i limiti di Lua 5.0 di Keldurn e crea lo ZIP.
+"""Costruisce Grafite: copia i file dell'addon, controlla i limiti di Lua 5.0 di Keldurn e crea lo ZIP.
 
 Uso:  python tools/build.py
 Richiede: pip install lupa
@@ -6,48 +6,103 @@ Richiede: pip install lupa
 import os, sys, shutil, zipfile, subprocess
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-PARTS = ["core.lua", "percorso.lua", "dungeon.lua", "moduli.lua",
-         "mappa.lua", "minimappa.lua", "eventi.lua"]
+
+# I file dell'addon nell'ordine in cui il client li carica: lo stesso del .toc.
+# I due file di dati vengono per primi perche' creano la tabella Grafite.
+FILES = [
+    ("data", "dati_zone.lua"),
+    ("data", "dati_dungeon.lua"),
+    ("src", "core.lua"),
+    ("src", "percorso.lua"),
+    ("src", "dungeon.lua"),
+    ("src", "moduli.lua"),
+    ("src", "mappa.lua"),
+    ("src", "minimappa.lua"),
+    ("src", "eventi.lua"),
+]
+# copiati nello ZIP senza controlli
+EXTRA = [("src", "Grafite.toc"), ("src", "lgpl.txt"), (".", "COPYING"), (".", "CREDITS.txt")]
+
+LOCAL_LIMIT = 200       # variabili locali nel blocco principale di un file (Lua 5.0)
+UPVAL_LIMIT = 32        # upvalue per funzione (Lua 5.0)
+MIN_MARGIN = 20         # quante locali devono restare libere in ogni file
 
 
 def build():
-    src = "".join(open(os.path.join(ROOT, "src", p), encoding="utf-8").read() for p in PARTS)
-    world = open(os.path.join(ROOT, "data", "dati_zone.lua"), encoding="utf-8").read().rstrip()
-    dungeons = open(os.path.join(ROOT, "data", "dati_dungeon.lua"), encoding="utf-8").read().rstrip()
-    src = src.replace("--@@WORLD@@", world).replace("--@@DUNGEONS@@", dungeons)
     out = os.path.join(ROOT, "dist", "Grafite")
     if os.path.isdir(out):
         shutil.rmtree(out)
     os.makedirs(out)
-    with open(os.path.join(out, "Grafite.lua"), "w", encoding="utf-8", newline="\n") as f:
-        f.write(src)
-    for extra in ("Grafite.toc", "lgpl.txt"):
-        shutil.copy(os.path.join(ROOT, "src", extra), out)
-    # la GPL vuole che la licenza accompagni il programma distribuito
-    for extra in ("COPYING", "CREDITS.txt"):
-        shutil.copy(os.path.join(ROOT, extra), out)
-    return os.path.join(out, "Grafite.lua")
+    for d, name in FILES + EXTRA:
+        shutil.copy(os.path.join(ROOT, d, name), os.path.join(out, name))
+    return out
 
 
-def check(path):
+def free_locals(compile_err, src):
+    """Quante altre variabili locali ci starebbero nel blocco principale del file.
+    Ricerca binaria: aggiunge n locali e guarda se compila ancora."""
+    def fits(n):
+        if n == 0:
+            return True
+        extra = "\nlocal " + ",".join("zz%d" % i for i in range(n)) + "\n"
+        return not compile_err(src + extra)
+
+    hi = LOCAL_LIMIT + 10
+    if fits(hi):
+        return hi           # file piccolo: piu' spazio del limite stesso
+    lo = 0
+    while lo < hi:
+        mid = (lo + hi + 1) // 2
+        if fits(mid):
+            lo = mid
+        else:
+            hi = mid - 1
+    return lo
+
+
+def check_toc():
+    """Il .toc deve elencare gli stessi file, nello stesso ordine di FILES:
+    e' il client a deciderne l'ordine di caricamento, e un ordine diverso fa
+    trovare le tabelle vuote al file che le usa."""
+    toc = os.path.join(ROOT, "src", "Grafite.toc")
+    listed = [l.strip() for l in open(toc, encoding="utf-8")
+              if l.strip() and not l.startswith("#")]
+    expected = [name for _, name in FILES]
+    if listed != expected:
+        print("Grafite.toc non corrisponde a FILES in build.py:")
+        print("  toc:      ", ", ".join(listed))
+        print("  atteso:   ", ", ".join(expected))
+        return False
+    return True
+
+
+def check(out):
     import lupa.lua51 as L
     lua = L.LuaRuntime()
     compile_err = lua.eval("function(s) local f, e = loadstring(s) return e end")
-    src = open(path, encoding="utf-8").read()
-    err = compile_err(src)
-    if err:
-        print("ERRORE di compilazione:", err)
-        return False
-    # margine sulle 200 variabili principali (limite uguale in Lua 5.0)
-    margin = 0
-    for k in range(1, 80):
-        extra = "\nlocal " + ",".join("zz%d" % i for i in range(k)) + "\n"
-        if compile_err(src + extra):
-            margin = k - 1
-            break
-    print("variabili principali libere:", margin, "(sotto 5: riorganizza in tabelle o do-block)")
-    r = subprocess.run([sys.executable, os.path.join(ROOT, "tools", "upvals.py"), path, "32"])
-    return r.returncode == 0
+    ok = True
+    print("%-20s %7s  %s" % ("file", "libere", "upvalue"))
+    for _, name in FILES:
+        path = os.path.join(out, name)
+        src = open(path, encoding="utf-8").read()
+        err = compile_err(src)
+        if err:
+            print("%-20s ERRORE di compilazione: %s" % (name, err))
+            ok = False
+            continue
+        free = free_locals(compile_err, src)
+        r = subprocess.run([sys.executable, os.path.join(ROOT, "tools", "upvals.py"),
+                            path, str(UPVAL_LIMIT)],
+                           capture_output=True, text=True)
+        if r.returncode != 0:
+            ok = False
+        up = (r.stdout or r.stderr).strip().replace("\n", "\n" + " " * 29)
+        print("%-20s %7d  %s" % (name, free, up))
+        if free < MIN_MARGIN:
+            print("  %s: restano solo %d locali libere (minimo %d): sposta qualcosa in una tabella"
+                  % (name, free, MIN_MARGIN))
+            ok = False
+    return ok
 
 
 def zipit():
@@ -64,7 +119,7 @@ def zipit():
 
 
 if __name__ == "__main__":
-    path = build()
-    ok = check(path)
+    out = build()
+    ok = check_toc() and check(out)
     zipit()
     sys.exit(0 if ok else 1)

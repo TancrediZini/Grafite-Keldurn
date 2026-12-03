@@ -2,6 +2,21 @@
 ---------------------------------------------------------------------------
 -- Segnalini di una zona (condivisi tra mappa grande e minimappa)
 ---------------------------------------------------------------------------
+
+---------------------------------------------------------------------------
+-- Ogni file e' un chunk a se': quello che viene da un altro file passa
+-- per la tabella Grafite. Vedi CLAUDE.md, "Struttura".
+---------------------------------------------------------------------------
+local G = Grafite
+local S = G.S   -- stato condiviso e mutabile: vedi CLAUDE.md
+
+local Arg, AtlasEntries, Backdrop, Button, Clamp, Compass = G.Arg, G.AtlasEntries, G.Backdrop, G.Button, G.Clamp, G.Compass
+local Ctrl, DB, Dist, DungeonInfo, DungeonName, Facing = G.Ctrl, G.DB, G.Dist, G.DungeonInfo, G.DungeonName, G.Facing
+local FollowQuest, Here, Img, IsGray, MapFile, MapOpen = G.FollowQuest, G.Here, G.Img, G.IsGray, G.MapFile, G.MapOpen
+local MiningSkill, Mod, P, Print, QuestBoard, ResolveTarget = G.MiningSkill, G.Mod, G.P, G.Print, G.QuestBoard, G.ResolveTarget
+local Round, SERVICES, SetTargetPoint, Shift, Solid, SpriteCoords = G.Round, G.SERVICES, G.SetTargetPoint, G.Shift, G.Solid, G.SpriteCoords
+local StripColors, VeinInfo, X, ZoneOrder, ZonePoints, arrow = G.StripColors, G.VeinInfo, G.X, G.ZoneOrder, G.ZonePoints, G.arrow
+
 local QuestColor
 do
 local QCOLORS = {
@@ -42,9 +57,9 @@ local function PinData(zone)
   local skill = MiningSkill()
   local level = UnitLevel("player") or 1
 
-  if resolved and resolved.x and resolved.zone == zone then
-    table.insert(list, { x = resolved.x, y = resolved.y, size = 22, tex = Img("node"), r = 1, g = 0.2, b = 1, level = 9,
-      tipTitle = "Freccia: " .. (resolved.label or ""), tipText = resolved.sub, isTarget = true })
+  if S.resolved and S.resolved.x and S.resolved.zone == zone then
+    table.insert(list, { x = S.resolved.x, y = S.resolved.y, size = 22, tex = Img("node"), r = 1, g = 0.2, b = 1, level = 9,
+      tipTitle = "Freccia: " .. (S.resolved.label or ""), tipText = S.resolved.sub, isTarget = true })
   end
 
   if layers.punti then
@@ -627,7 +642,7 @@ local function MapTitle()
   return "Grafite - " .. (big.zone or "?") .. (X.ZoneLevelText and X.ZoneLevelText(big.zone) or "")
 end
 
-ShowDungeonMap = function(dname)
+G.ShowDungeonMap = function(dname)
   if not dname then return end
   DB().follow = false
   if big.dungeon ~= dname then big.dindex = 1 end
@@ -762,6 +777,7 @@ zoomIn:SetScript("OnClick", function() DB().zoom = math.min(DB().zoom + 1, table
 local zoomOut = Button(win, "Zoom -", 54, { "Rimpicciolisci", "Anche con la rotella del mouse." })
 zoomOut:SetPoint("RIGHT", zoomIn, "LEFT", -3, 0)
 zoomOut:SetScript("OnClick", function() DB().zoom = math.max(DB().zoom - 1, 1) big.dirty = true end)
+G.zoomIn, G.zoomOut = zoomIn, zoomOut   -- dentro il do-block: esportati qui
 
 local function StepZone(step)
   if big.dungeon then
@@ -888,3 +904,12 @@ local function UpdateCoords()
   end
   coordText:SetText(s)
 end
+
+---------------------------------------------------------------------------
+-- Esportati per i file successivi
+---------------------------------------------------------------------------
+G.BigScale = BigScale G.CursorIn = CursorIn G.DrawDynamic = DrawDynamic G.FromView = FromView
+G.InsideDungeon = InsideDungeon G.InvalidatePins = InvalidatePins G.MAP_W = MAP_W G.MM_YARDS = MM_YARDS
+G.MapTitle = MapTitle G.NewView = NewView G.PlaceWin = PlaceWin G.RenderView = RenderView
+G.SaveNote = SaveNote G.SetViewZone = SetViewZone G.ToggleMap = ToggleMap G.UpdateCoords = UpdateCoords
+G.UpdateDrag = UpdateDrag G.big = big G.win = win G.winTitle = winTitle

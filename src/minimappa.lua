@@ -3,6 +3,20 @@
 -- Minimappa Grafite: mappa della zona + minimappa del gioco al centro +
 -- pulsanti della minimappa raccolti sotto
 ---------------------------------------------------------------------------
+
+---------------------------------------------------------------------------
+-- Ogni file e' un chunk a se': quello che viene da un altro file passa
+-- per la tabella Grafite. Vedi CLAUDE.md, "Struttura".
+---------------------------------------------------------------------------
+local G = Grafite
+
+local Arg, Backdrop, Button, Clamp, CursorIn, DB = G.Arg, G.Backdrop, G.Button, G.Clamp, G.CursorIn, G.DB
+local DrawDynamic, FromView, Here, InsideDungeon, InvalidatePins, MAP_W = G.DrawDynamic, G.FromView, G.Here, G.InsideDungeon, G.InvalidatePins, G.MAP_W
+local MM_YARDS, Mod, NewView, Print, QuestLog, RenderView = G.MM_YARDS, G.Mod, G.NewView, G.Print, G.QuestLog, G.RenderView
+local ResolveTarget, Round, SaveNote, SetTargetPoint, SetViewZone, Shift = G.ResolveTarget, G.Round, G.SaveNote, G.SetTargetPoint, G.SetViewZone, G.Shift
+local ShowTip, ToggleMap, UpdateArrow, UpdatePanel, X, ZoneData = G.ShowTip, G.ToggleMap, G.UpdateArrow, G.UpdatePanel, G.X, G.ZoneData
+local arrow, panel, zoomIn, zoomOut = G.arrow, G.panel, G.zoomIn, G.zoomOut
+
 local MINI_W, MINI_H = 220, 220
 
 local mini = CreateFrame("Frame", nil, UIParent)
@@ -529,3 +543,11 @@ local function CheckCompleted()
   end
   lastComplete = now
 end
+
+---------------------------------------------------------------------------
+-- Esportati per i file successivi
+---------------------------------------------------------------------------
+G.ButtonName = ButtonName G.CheckCompleted = CheckCompleted G.CollectButtons = CollectButtons G.DockMinimap = DockMinimap
+G.LayoutButtons = LayoutButtons G.PlaceMini = PlaceMini G.ResetXP = ResetXP G.TickMini = TickMini
+G.UndockMinimap = UndockMinimap G.UpdateMini = UpdateMini G.XPUpdate = XPUpdate G.dock = dock
+G.mini = mini G.small = small

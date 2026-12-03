@@ -1,4 +1,12 @@
-local WORLD = {
+-- Posizione e dimensione delle zone sui continenti, in iarde.
+-- { continente, file mappa, larghezza, altezza, x, y }
+-- Dati di Astrolabe (James Carrothers, LGPL 2.1, vedi lgpl.txt).
+--
+-- Primo file dell'addon: crea lo spazio dei nomi condiviso fra i file.
+if not Grafite then Grafite = {} end
+if not Grafite.S then Grafite.S = {} end
+
+Grafite.WORLD = {
   ["Ashenvale"] = { 1, "Ashenvale", 5766.67, 3843.75, 15366.60, 8126.98 },
   ["Azshara"] = { 1, "Aszhara", 5070.83, 3381.25, 20343.68, 7458.23 },
   ["The Barrens"] = { 1, "Barrens", 10133.33, 6756.25, 14443.68, 11187.40 },

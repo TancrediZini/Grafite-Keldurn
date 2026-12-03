@@ -1,4 +1,8 @@
-local DUNGEONS = {
+-- I boss di ogni dungeon, in ordine di percorso: { nome, opzionale, nota }
+if not Grafite then Grafite = {} end
+if not Grafite.S then Grafite.S = {} end
+
+Grafite.DUNGEONS = {
   ["Ragefire Chasm"] = { levels = "13-18", bosses = {
     { "Oggleflint", false, "" },
     { "Taragaman the Hungerer", false, "" },

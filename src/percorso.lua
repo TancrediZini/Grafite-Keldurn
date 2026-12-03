@@ -2,6 +2,19 @@
 ---------------------------------------------------------------------------
 -- Punti di una zona: quest, nuove quest, filoni, miniere, servizi, punti personali
 ---------------------------------------------------------------------------
+
+---------------------------------------------------------------------------
+-- Ogni file e' un chunk a se': quello che viene da un altro file passa
+-- per la tabella Grafite. Vedi CLAUDE.md, "Struttura".
+---------------------------------------------------------------------------
+local G = Grafite
+local S = G.S   -- stato condiviso e mutabile: vedi CLAUDE.md
+
+local Atan2, CONTINENTS, Compass, DB, Dist, DungeonName = G.Atan2, G.CONTINENTS, G.Compass, G.DB, G.Dist, G.DungeonName
+local Facing, Here, Img, Mod, Print, QuestLog = G.Facing, G.Here, G.Img, G.Mod, G.Print, G.QuestLog
+local Round, SpriteCoords, TWO_PI, TimeText, WORLD, X = G.Round, G.SpriteCoords, G.TWO_PI, G.TimeText, G.WORLD, G.X
+local ZoneData, ZoneNameByID, here = G.ZoneData, G.ZoneNameByID, G.here
+
 local SERVICES = {
   flight       = { label = "Maestro di volo",      short = "F", r = 0.30, g = 0.90, b = 0.30 },
   innkeeper    = { label = "Locandiere",           short = "L", r = 1.00, g = 0.80, b = 0.40 },
@@ -235,11 +248,11 @@ end
 ---------------------------------------------------------------------------
 -- Percorso: per ogni quest il punto utile piu' vicino (anche in altre zone)
 ---------------------------------------------------------------------------
-local boardCache, boardT = nil, -100
+local boardT = -100    -- S.boardCache: condiviso, parte da nil
 
 local function QuestBoard(force)
   local now = GetTime()
-  if boardCache and not force and now - boardT < 0.5 then return boardCache end
+  if S.boardCache and not force and now - boardT < 0.5 then return S.boardCache end
   boardT = now
   local zone, px, py = Here()
   local log, byIdx, byTitle = QuestLog()
@@ -288,38 +301,38 @@ local function QuestBoard(force)
     if b.dist then return false end
     return a.idx < b.idx
   end)
-  boardCache = { list = log, zone = zone, x = px, y = py, byTitle = byTitle }
-  return boardCache
+  S.boardCache = { list = log, zone = zone, x = px, y = py, byTitle = byTitle }
+  return S.boardCache
 end
 
 ---------------------------------------------------------------------------
 -- Bersaglio della freccia
 ---------------------------------------------------------------------------
 -- target = { mode = "auto" | "quest" | "point" | "none", title, zone, x, y, label }
-local target = { mode = "auto" }
-local resolved = nil -- { zone, x, y, label, sub, quest, corpse }
+S.target = { mode = "auto" }
+-- S.resolved = { zone, x, y, label, sub, quest, corpse }, condiviso
 
 local function SetTargetPoint(zone, x, y, label)
-  target = { mode = "point", zone = zone, x = x, y = y, label = label or "Punto" }
-  resolved = nil
+  S.target = { mode = "point", zone = zone, x = x, y = y, label = label or "Punto" }
+  S.resolved = nil
   DB().arrow = true
 end
 
 local function FollowQuest(title)
-  target = { mode = "quest", title = title }
-  resolved = nil
+  S.target = { mode = "quest", title = title }
+  S.resolved = nil
   DB().arrow = true
   DB().arrowSource = "quest"
 end
 
 local function SetAuto()
-  target = { mode = "auto" }
-  resolved = nil
+  S.target = { mode = "auto" }
+  S.resolved = nil
 end
 
 local function ClearTarget()
-  target = { mode = "none" }
-  resolved = nil
+  S.target = { mode = "none" }
+  S.resolved = nil
 end
 
 local function ObjectiveLine(q)
@@ -348,27 +361,27 @@ local function ResolveTarget()
   local db = DB()
   -- da morto: freccia sul cadavere
   if IsDead() and db.corpse and db.corpse.zone then
-    resolved = { zone = db.corpse.zone, x = db.corpse.x, y = db.corpse.y, label = "Il tuo cadavere", sub = "", corpse = true }
+    S.resolved = { zone = db.corpse.zone, x = db.corpse.x, y = db.corpse.y, label = "Il tuo cadavere", sub = "", corpse = true }
     return
   end
-  if target.mode == "none" then resolved = nil return end
-  if target.mode == "point" then
-    resolved = { zone = target.zone, x = target.x, y = target.y, label = target.label, sub = target.sub or "" }
+  if S.target.mode == "none" then S.resolved = nil return end
+  if S.target.mode == "point" then
+    S.resolved = { zone = S.target.zone, x = S.target.x, y = S.target.y, label = S.target.label, sub = S.target.sub or "" }
     return
   end
   -- sorgente della freccia: quest (percorso) o guida di livellamento
-  if db.arrowSource == "off" then resolved = nil return end
-  if db.arrowSource == "guida" and X.GuideTarget then resolved = X.GuideTarget() return end
+  if db.arrowSource == "off" then S.resolved = nil return end
+  if db.arrowSource == "guida" and X.GuideTarget then S.resolved = X.GuideTarget() return end
   local board = QuestBoard().list
   local pick
-  if target.mode == "quest" then
+  if S.target.mode == "quest" then
     for _, q in ipairs(board) do
-      if q.title == target.title then pick = q break end
+      if q.title == S.target.title then pick = q break end
     end
-    if not pick then target = { mode = "auto" } end
+    if not pick then S.target = { mode = "auto" } end
   end
-  if target.mode == "auto" then
-    if not db.auto then resolved = nil return end
+  if S.target.mode == "auto" then
+    if not db.auto then S.resolved = nil return end
     -- priorita': zona scelta col clic destro sul gruppo, poi la zona in cui sei, poi il resto
     local cur = here.zone
     for _, q in ipairs(board) do
@@ -391,11 +404,11 @@ local function ResolveTarget()
     end
   end
   if pick and pick.point then
-    resolved = { zone = pick.pzone, x = pick.point.x, y = pick.point.y, label = pick.title, sub = PointSub(pick), quest = pick.title }
+    S.resolved = { zone = pick.pzone, x = pick.point.x, y = pick.point.y, label = pick.title, sub = PointSub(pick), quest = pick.title }
   elseif pick and pick.elsewhere then
-    resolved = { zone = pick.elsewhere, label = pick.title, sub = "in " .. pick.elsewhere, quest = pick.title }
+    S.resolved = { zone = pick.elsewhere, label = pick.title, sub = "in " .. pick.elsewhere, quest = pick.title }
   else
-    resolved = nil
+    S.resolved = nil
   end
 end
 
@@ -446,7 +459,7 @@ arrow:SetScript("OnEnter", function()
 end)
 arrow:SetScript("OnLeave", function() GameTooltip:Hide() end)
 arrow:SetScript("OnClick", function()
-  if target.mode == "auto" then
+  if S.target.mode == "auto" then
     ClearTarget()
     Print("freccia in pausa (/gf auto per riprendere).")
   else
@@ -466,22 +479,23 @@ local function PlaceArrow()
   end
 end
 
-local samples, sampleT = {}, 0
+local sampleT = 0
+S.samples = {}         -- condiviso con eventi.lua
 
 local function TrackSpeed(zone, x, y)
   local now = GetTime()
   if now - sampleT < 0.5 then return end
   sampleT = now
-  local last = samples[table.getn(samples)]
-  if last and last.zone ~= zone then samples = {} end
-  table.insert(samples, { t = now, zone = zone, x = x, y = y })
-  while table.getn(samples) > 6 do table.remove(samples, 1) end
+  local last = S.samples[table.getn(S.samples)]
+  if last and last.zone ~= zone then S.samples = {} end
+  table.insert(S.samples, { t = now, zone = zone, x = x, y = y })
+  while table.getn(S.samples) > 6 do table.remove(S.samples, 1) end
 end
 
 local function Speed()
-  local n = table.getn(samples)
+  local n = table.getn(S.samples)
   if n < 2 then return nil end
-  local a, b = samples[1], samples[n]
+  local a, b = S.samples[1], S.samples[n]
   if b.t - a.t < 0.9 then return nil end
   local d = Dist(b.zone, a.x, a.y, b.zone, b.x, b.y)
   return d and d / (b.t - a.t)
@@ -489,36 +503,36 @@ end
 
 local function UpdateArrow()
   local db = DB()
-  if not db.arrow or not resolved then arrow:Hide() return end
+  if not db.arrow or not S.resolved then arrow:Hide() return end
   local zone, px, py = Here()
-  if not zone and DungeonName(GetRealZoneText and GetRealZoneText()) and not resolved.corpse then
+  if not zone and DungeonName(GetRealZoneText and GetRealZoneText()) and not S.resolved.corpse then
     arrow:Hide()
     return
   end
   arrow:Show()
-  A.title:SetText(resolved.label or "")
-  A.sub:SetText(resolved.sub or "")
+  A.title:SetText(S.resolved.label or "")
+  A.sub:SetText(S.resolved.sub or "")
   if not zone then
     A.tex:Hide()
     A.dist:SetText("|cffaaaaaaposizione non disponibile|r")
     return
   end
   A.hint:SetText(A.hintText or "")
-  if resolved.guideText then
+  if S.resolved.guideText then
     A.tex:Hide()
     A.dist:SetText("|cffaaaaaanessuna coordinata: segui il testo, poi Avanti|r")
     return
   end
-  if not resolved.x then
+  if not S.resolved.x then
     A.tex:Hide()
-    A.dist:SetText("|cffffcc00in " .. (resolved.zone or "un'altra zona") .. "|r")
+    A.dist:SetText("|cffffcc00in " .. (S.resolved.zone or "un'altra zona") .. "|r")
     return
   end
-  local d, dx, dy = Dist(zone, px, py, resolved.zone, resolved.x, resolved.y)
+  local d, dx, dy = Dist(zone, px, py, S.resolved.zone, S.resolved.x, S.resolved.y)
   if not d then
     A.tex:Hide()
-    local e = WORLD[resolved.zone]
-    local where = resolved.zone or "?"
+    local e = WORLD[S.resolved.zone]
+    local where = S.resolved.zone or "?"
     if e and CONTINENTS[e[1]] then where = where .. ", " .. CONTINENTS[e[1]] end
     A.dist:SetText("|cffffcc00in " .. where .. "|r")
     return
@@ -527,14 +541,14 @@ local function UpdateArrow()
   -- consiglio di volo (ricalcolato ogni 2 secondi)
   if GetTime() - A.hintT > 2 then
     A.hintT = GetTime()
-    A.hintText = X.FlightHint and X.FlightHint(zone, px, py, resolved.zone, resolved.x, resolved.y, d) or nil
+    A.hintText = X.FlightHint and X.FlightHint(zone, px, py, S.resolved.zone, S.resolved.x, S.resolved.y, d) or nil
   end
   if d < 8 then
     A.tex:Hide()
-    A.dist:SetText(resolved.guide and "|cff55ff55sei arrivato: Avanti per il passo successivo|r" or "|cff55ff55sei arrivato|r")
+    A.dist:SetText(S.resolved.guide and "|cff55ff55sei arrivato: Avanti per il passo successivo|r" or "|cff55ff55sei arrivato|r")
     return
   end
-  local approx = (resolved.zone == zone and ZoneData(zone).approx) and "~" or ""
+  local approx = (S.resolved.zone == zone and ZoneData(zone).approx) and "~" or ""
   local text = approx .. Round(d) .. " yd " .. Compass(dx, dy)
   local v = Speed()
   if v and v > 2 then
@@ -551,7 +565,7 @@ local function UpdateArrow()
     A.tex:SetTexCoord(l, r, t, b)
     local off = rel > math.pi and (TWO_PI - rel) or rel
     local perc = 1 - off / math.pi
-    if resolved.corpse then
+    if S.resolved.corpse then
       A.tex:SetVertexColor(0.7, 0.8, 1)
     else
       A.tex:SetVertexColor(math.min(1, 2 * (1 - perc)), math.min(1, 2 * perc), 0.1)
@@ -561,3 +575,12 @@ local function UpdateArrow()
     A.tex:Hide()
   end
 end
+
+---------------------------------------------------------------------------
+-- Esportati per i file successivi
+---------------------------------------------------------------------------
+G.A = A G.ClearTarget = ClearTarget G.FollowQuest = FollowQuest G.IsDead = IsDead
+G.MiningSkill = MiningSkill G.PlaceArrow = PlaceArrow G.QuestBoard = QuestBoard G.ResolveTarget = ResolveTarget
+G.SERVICES = SERVICES G.SERVICE_WORDS = SERVICE_WORDS G.SetAuto = SetAuto G.SetTargetPoint = SetTargetPoint
+G.Speed = Speed G.UpdateArrow = UpdateArrow G.VeinInfo = VeinInfo G.ZonePoints = ZonePoints
+G.arrow = arrow

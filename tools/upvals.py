@@ -1,6 +1,6 @@
 """Conta gli upvalue di ogni funzione dal bytecode Lua 5.1.
 Keldurn usa il limite di Lua 5.0: 32 upvalue per funzione.
-Uso: python tools/upvals.py dist/Grafite/Grafite.lua 32
+Uso: python tools/upvals.py dist/Grafite/core.lua 32   (un file per volta)
 """
 import sys, struct, lupa.lua51 as L
 lua = L.LuaRuntime(encoding=None)

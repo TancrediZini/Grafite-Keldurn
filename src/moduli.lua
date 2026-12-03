@@ -4,6 +4,18 @@
 -- dungeon (AtlasQuest), drop (AtlasLoot), voli, percorso, bottino all'ora.
 -- Tutto dentro la tabella X per restare sotto i limiti di Lua 5.0.
 ---------------------------------------------------------------------------
+
+---------------------------------------------------------------------------
+-- Ogni file e' un chunk a se': quello che viene da un altro file passa
+-- per la tabella Grafite. Vedi CLAUDE.md, "Struttura".
+---------------------------------------------------------------------------
+local G = Grafite
+
+local Clamp, Compass, DB, DiffColor, Dist, DungeonName = G.Clamp, G.Compass, G.DB, G.DiffColor, G.Dist, G.DungeonName
+local Here, Lower, Mod, P, QUALITY, QuestBoard = G.Here, G.Lower, G.Mod, G.P, G.QUALITY, G.QuestBoard
+local Round, Speed, StripColors, TimeText, Trim, WORLD = G.Round, G.Speed, G.StripColors, G.TimeText, G.Trim, G.WORLD
+local World, X, here = G.World, G.X, G.here
+
 X.ZONE_LEVELS = {
   ["Durotar"] = { 1, 10 }, ["Mulgore"] = { 1, 10 }, ["Teldrassil"] = { 1, 10 },
   ["Dun Morogh"] = { 1, 10 }, ["Elwynn Forest"] = { 1, 10 }, ["Tirisfal Glades"] = { 1, 10 },
@@ -230,7 +242,7 @@ do
   }
   local cache = {}
 
-  local function G(name)
+  local function Glob(name)
     if getglobal then return getglobal(name) end
     return nil
   end
@@ -240,21 +252,21 @@ do
     local out = {}
     local horde = (UnitFactionGroup and UnitFactionGroup("player")) == "Horde"
     for i = 1, 40 do
-      local caption = G("Inst" .. i .. "Caption")
+      local caption = Glob("Inst" .. i .. "Caption")
       if type(caption) == "string" then
         local d = DungeonName(AQ_CAPTION[caption] or caption)
         if d == dname then
-          local count = tonumber((string.gsub(G("Inst" .. i .. (horde and "QAH" or "QAA")) or "", "%D.*$", ""))) or 0
+          local count = tonumber((string.gsub(Glob("Inst" .. i .. (horde and "QAH" or "QAA")) or "", "%D.*$", ""))) or 0
           for k = 1, math.max(count, 1) + 3 do
             local base = "Inst" .. i .. "Quest" .. k .. (horde and "_HORDE" or "")
-            local title = G(base)
+            local title = Glob(base)
             if type(title) == "string" and title ~= "" then
-              local loc = StripColors(G(base .. "_Location") or "")
+              local loc = StripColors(Glob(base .. "_Location") or "")
               local q = {
                 title = Trim(string.gsub(title, "^%d+%.%s*", "")),
-                level = tonumber(G(base .. "_Level")), attain = tonumber(G(base .. "_Attain")),
-                aim = StripColors(G(base .. "_Aim") or ""), location = loc,
-                note = StripColors(G(base .. "_Note") or ""), prequest = StripColors(G(base .. "_Prequest") or ""),
+                level = tonumber(Glob(base .. "_Level")), attain = tonumber(Glob(base .. "_Attain")),
+                aim = StripColors(Glob(base .. "_Aim") or ""), location = loc,
+                note = StripColors(Glob(base .. "_Note") or ""), prequest = StripColors(Glob(base .. "_Prequest") or ""),
                 part = (AQ_CAPTION[caption] and caption) or nil,
               }
               q.zone = X.ZoneFromText(loc)

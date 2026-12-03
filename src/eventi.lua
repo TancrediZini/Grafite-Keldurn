@@ -2,6 +2,26 @@
 ---------------------------------------------------------------------------
 -- Eventi e aggiornamento periodico
 ---------------------------------------------------------------------------
+
+---------------------------------------------------------------------------
+-- Ogni file e' un chunk a se': quello che viene da un altro file passa
+-- per la tabella Grafite. Vedi CLAUDE.md, "Struttura".
+---------------------------------------------------------------------------
+local G = Grafite
+local S = G.S   -- stato condiviso e mutabile: vedi CLAUDE.md
+
+local ActiveDungeon, BigScale, ButtonName, CONTINENTS, CheckCompleted, CheckRun = G.ActiveDungeon, G.BigScale, G.ButtonName, G.CONTINENTS, G.CheckCompleted, G.CheckRun
+local Clamp, ClearTarget, CollectButtons, DB, DUNGEONS, Dist = G.Clamp, G.ClearTarget, G.CollectButtons, G.DB, G.DUNGEONS, G.Dist
+local DockMinimap, DrawDynamic, DungeonCandidates, DungeonName, FollowQuest, Here = G.DockMinimap, G.DrawDynamic, G.DungeonCandidates, G.DungeonName, G.FollowQuest, G.Here
+local InsideDungeon, InvalidatePins, IsDead, IsGray, LayoutButtons, Lower = G.InsideDungeon, G.InvalidatePins, G.IsDead, G.IsGray, G.LayoutButtons, G.Lower
+local MapTitle, MarkKilled, MiningSkill, PlaceArrow, PlaceMini, PlacePanel = G.MapTitle, G.MarkKilled, G.MiningSkill, G.PlaceArrow, G.PlaceMini, G.PlacePanel
+local PlaceWin, Print, QuestLog, RenderView, ResetXP, ResolveTarget = G.PlaceWin, G.Print, G.QuestLog, G.RenderView, G.ResetXP, G.ResolveTarget
+local Round, SERVICES, SERVICE_WORDS, SaveNote, SetAuto, SetTargetPoint = G.Round, G.SERVICES, G.SERVICE_WORDS, G.SaveNote, G.SetAuto, G.SetTargetPoint
+local SetViewZone, TickMini, ToggleMap, Trim, UndockMinimap, UpdateArrow = G.SetViewZone, G.TickMini, G.ToggleMap, G.Trim, G.UndockMinimap, G.UpdateArrow
+local UpdateCoords, UpdateDrag, UpdateMini, UpdatePanel, VERSION, VeinInfo = G.UpdateCoords, G.UpdateDrag, G.UpdateMini, G.UpdatePanel, G.VERSION, G.VeinInfo
+local X, XPUpdate, ZonePoints, arrow, big, dock = G.X, G.XPUpdate, G.ZonePoints, G.arrow, G.big, G.dock
+local mini, panel, small, win, winTitle = G.mini, G.panel, G.small, G.win, G.winTitle
+
 local core = CreateFrame("Frame")
 local EVENTS = {
   "VARIABLES_LOADED", "PLAYER_ENTERING_WORLD", "ZONE_CHANGED_NEW_AREA", "ZONE_CHANGED",
@@ -38,24 +58,24 @@ core:SetScript("OnEvent", function(a, b, c)
     Start()
     XPUpdate()
     X.LootStart()
-    lastReset = 0
+    S.lastReset = 0
     dockAt = GetTime() + 2 -- dopo che gli altri addon hanno creato i loro pulsanti
     small.yards = nil
   elseif e == "ZONE_CHANGED_NEW_AREA" or e == "ZONE_CHANGED" or e == "ZONE_CHANGED_INDOORS" then
-    lastReset = 0
-    if e == "ZONE_CHANGED_NEW_AREA" then samples = {} end
+    S.lastReset = 0
+    if e == "ZONE_CHANGED_NEW_AREA" then S.samples = {} end
     small.yards = nil
     small.dirty = true
     T.target, T.panel = 1, 1
     local d = DungeonName(GetRealZoneText and GetRealZoneText())
     if d then CheckRun(d) end
   elseif e == "QUEST_LOG_UPDATE" then
-    boardCache = nil
+    S.boardCache = nil
     InvalidatePins()
     T.target, T.panel = 1, 1
     T.questCheck = 0.6
   elseif e == "PLAYER_DEAD" then
-    samples = {}
+    S.samples = {}
     local zone, x, y = Here()
     if zone then
       DB().corpse = { zone = zone, x = x, y = y }
@@ -64,7 +84,7 @@ core:SetScript("OnEvent", function(a, b, c)
     end
     T.target = 1
   elseif e == "PLAYER_ALIVE" or e == "PLAYER_UNGHOST" then
-    samples = {}
+    S.samples = {}
     if not IsDead() then DB().corpse = nil end
     T.target = 1
   elseif e == "CHAT_MSG_COMBAT_HOSTILE_DEATH" then
@@ -282,7 +302,7 @@ end
 CMD.guida = function(rest, db)
   db.panelMode = (db.panelMode == "guida") and "quest" or "guida"
   db.panel = true
-  previewDungeon = nil
+  S.previewDungeon = nil
   UpdatePanel()
 end
 
@@ -435,7 +455,7 @@ local function ServiceCommand(kind)
     return
   end
   SetTargetPoint(zone, s.x, s.y, s.name)
-  target.sub = SERVICES[kind].label
+  S.target.sub = SERVICES[kind].label
   ResolveTarget()
   Print(SERVICES[kind].label .. ": " .. s.name .. ", " .. Round(d) .. " yd.")
 end
@@ -444,7 +464,7 @@ CMD.nuove = function()
   local p, d, zone = NearestGiver()
   if not p then Print("nessuna nuova quest adatta in questa zona.") return end
   SetTargetPoint(zone, p.x, p.y, p.title)
-  target.sub = p.spawn or ""
+  S.target.sub = p.spawn or ""
   ResolveTarget()
   Print("nuova quest: " .. p.title .. (p.spawn and (" da " .. p.spawn) or "") .. ", " .. Round(d) .. " yd.")
 end
@@ -461,11 +481,11 @@ CMD.miniera = CMD.filone
 
 CMD.dungeon = function(rest, db)
   if rest == "" then
-    if previewDungeon then
-      previewDungeon = nil
+    if S.previewDungeon then
+      S.previewDungeon = nil
     else
-      previewDungeon = DungeonCandidates()[1]
-      if not previewDungeon and not ActiveDungeon() then Print("nessun dungeon adatto (/gf dungeon <nome>).") end
+      S.previewDungeon = DungeonCandidates()[1]
+      if not S.previewDungeon and not ActiveDungeon() then Print("nessun dungeon adatto (/gf dungeon <nome>).") end
       db.panel = true
     end
   else
@@ -474,7 +494,7 @@ CMD.dungeon = function(rest, db)
       if string.find(Lower(name), Lower(rest), 1, true) then found = name break end
     end
     if not found then Print("dungeon non trovato: " .. rest) return end
-    previewDungeon = found
+    S.previewDungeon = found
     db.panel = true
   end
   UpdatePanel()

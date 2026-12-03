@@ -2,6 +2,19 @@
 ---------------------------------------------------------------------------
 -- Dungeon: boss, drop e quest dal database di pfQuest
 ---------------------------------------------------------------------------
+
+---------------------------------------------------------------------------
+-- Ogni file e' un chunk a se': quello che viene da un altro file passa
+-- per la tabella Grafite. Vedi CLAUDE.md, "Struttura".
+---------------------------------------------------------------------------
+local G = Grafite
+local S = G.S   -- stato condiviso e mutabile: vedi CLAUDE.md
+
+local Compass, DB, DUNGEONS, DiffColor, DungeonName, FollowQuest = G.Compass, G.DB, G.DUNGEONS, G.DiffColor, G.DungeonName, G.FollowQuest
+local Lower, Mod, Print, QuestBoard, QuestLog, ResolveTarget = G.Lower, G.Mod, G.Print, G.QuestBoard, G.QuestLog, G.ResolveTarget
+local Round, SetAuto, SetTargetPoint, Shift, Solid, X = G.Round, G.SetAuto, G.SetTargetPoint, G.Shift, G.Solid, G.X
+local ZoneData, arrow, here = G.ZoneData, G.arrow, G.here
+
 local unitIds -- [nome] = { id, ... }
 local function UnitIDs(name)
   if not unitIds then
@@ -159,12 +172,12 @@ local function MarkKilled(name)
   end
 end
 
-local previewDungeon = nil
+-- S.previewDungeon: condiviso con eventi.lua, parte da nil
 
 local function ActiveDungeon()
   local inside = DungeonName(GetRealZoneText and GetRealZoneText())
   if inside then return inside, true end
-  return previewDungeon, false
+  return S.previewDungeon, false
 end
 
 -- dungeon da proporre col pulsante: prima quelli delle tue quest, poi quelli del tuo livello
@@ -283,7 +296,7 @@ P.dungeon:SetPoint("LEFT", P.guide, "RIGHT", 3, 0)
 
 local rows = {}
 local PanelClick, PanelTip -- definite piu' sotto
-local ShowDungeonMap -- definita con la mappa grande
+-- G.ShowDungeonMap: definita in mappa.lua, letta al momento della chiamata
 
 local function GetRow(i)
   if rows[i] then return rows[i] end
@@ -347,15 +360,15 @@ end
 local function IsExpanded(q)
   local e = DB().expanded[q.title]
   if e ~= nil then return e end
-  return resolved and resolved.quest == q.title
+  return S.resolved and S.resolved.quest == q.title
 end
 
 local function AddQuestSpecs(specs, q)
   local db = DB()
   local exp = IsExpanded(q)
   local mark = ""
-  if resolved and resolved.quest == q.title then mark = "|cff55ff55> |r" end
-  if target.mode == "quest" and target.title == q.title then mark = "|cff55ff55>> |r" end
+  if S.resolved and S.resolved.quest == q.title then mark = "|cff55ff55> |r" end
+  if S.target.mode == "quest" and S.target.title == q.title then mark = "|cff55ff55>> |r" end
   local left = mark .. DiffColor(q.level) .. "[" .. (q.level or "?") .. "] " .. q.title .. "|r"
   if q.complete then left = left .. " |cff55ff55(fatta)|r" end
   if q.failed then left = left .. " |cffff5555(fallita)|r" end
@@ -478,7 +491,7 @@ local function BuildSpecs()
     if collapsed == nil then
       collapsed = not (g.name == board.zone or g.name == db.focusZone)
       for _, q in ipairs(g.list) do
-        if resolved and resolved.quest == q.title then collapsed = false end
+        if S.resolved and S.resolved.quest == q.title then collapsed = false end
       end
     end
     local right = X.ZoneLevelText and X.ZoneLevelText(g.name) or ""
@@ -647,7 +660,7 @@ PanelClick = function(s, button)
       db.focusZone = (db.focusZone ~= s.name) and s.name or nil
       db.collapsed[s.name] = false
       Print(db.focusZone and ("la freccia automatica sceglie solo quest di: " .. s.name) or "la freccia automatica sceglie di nuovo tra tutte le zone.")
-      boardCache = nil
+      S.boardCache = nil
       ResolveTarget()
     else
       db.collapsed[s.name] = not s.collapsed
@@ -655,7 +668,7 @@ PanelClick = function(s, button)
   elseif s.kind == "quest" then
     local q = s.q
     if button == "LeftButton" and not Shift() then
-      if target.mode == "quest" and target.title == q.title then
+      if S.target.mode == "quest" and S.target.title == q.title then
         SetAuto()
         Print("freccia: percorso automatico.")
       else
@@ -669,10 +682,10 @@ PanelClick = function(s, button)
         Print("seguo di nuovo: " .. q.title)
       else
         db.untracked[q.title] = true
-        if target.mode == "quest" and target.title == q.title then SetAuto() end
+        if S.target.mode == "quest" and S.target.title == q.title then SetAuto() end
         Print("non seguo piu': " .. q.title .. " (la ritrovi nel gruppo Nascoste in fondo)")
       end
-      boardCache = nil
+      S.boardCache = nil
       ResolveTarget()
     else
       db.expanded[q.title] = not IsExpanded(q)
@@ -681,7 +694,7 @@ PanelClick = function(s, button)
     local a = s.q
     if a.x and a.zone then
       SetTargetPoint(a.zone, a.x, a.y, a.giver)
-      target.sub = a.title
+      S.target.sub = a.title
       ResolveTarget()
       Print("freccia su " .. a.giver .. " (" .. a.title .. ")")
     else
@@ -699,8 +712,8 @@ PanelClick = function(s, button)
   elseif s.kind == "more" then
     if s.action == "showhidden" then db.showUntracked = true
     elseif s.action == "resetrun" then db.run = { zone = ActiveDungeon(), killed = {}, t = Now() } Print("boss azzerati.")
-    elseif s.action == "closepreview" then previewDungeon = nil
-    elseif s.action == "dmap" and ShowDungeonMap then ShowDungeonMap(s.dungeon)
+    elseif s.action == "closepreview" then S.previewDungeon = nil
+    elseif s.action == "dmap" and G.ShowDungeonMap then G.ShowDungeonMap(s.dungeon)
     elseif s.action == "hidehidden" then db.showUntracked = false
     elseif s.action == "gprev" then X.GuideMove(-1) ResolveTarget()
     elseif s.action == "gnext" then X.GuideMove(1) ResolveTarget()
@@ -741,7 +754,7 @@ end)
 P.guide:SetScript("OnClick", function()
   local db = DB()
   db.panelMode = (db.panelMode == "guida") and "quest" or "guida"
-  previewDungeon = nil
+  S.previewDungeon = nil
   UpdatePanel()
 end)
 
@@ -763,10 +776,10 @@ X.StepDungeon = function(delta)
   local list = X.DungeonList()
   local n = table.getn(list)
   local cur = 1
-  for i, e in ipairs(list) do if e.name == previewDungeon then cur = i break end end
+  for i, e in ipairs(list) do if e.name == S.previewDungeon then cur = i break end end
   cur = Mod(cur - 1 + delta, n) + 1
-  previewDungeon = list[cur].name
-  DB().lastDungeon = previewDungeon
+  S.previewDungeon = list[cur].name
+  DB().lastDungeon = S.previewDungeon
   UpdatePanel()
 end
 
@@ -776,14 +789,20 @@ P.dnext:SetScript("OnClick", function() X.StepDungeon(1) end)
 P.dungeon:SetScript("OnClick", function()
   local _, inside = ActiveDungeon()
   if inside then Print("sei dentro un dungeon: il pannello lo mostra gia'.") return end
-  if previewDungeon then
-    previewDungeon = nil
+  if S.previewDungeon then
+    S.previewDungeon = nil
   else
     local db = DB()
-    previewDungeon = db.lastDungeon or DungeonCandidates()[1] or X.DungeonList()[1].name
-    db.lastDungeon = previewDungeon
+    S.previewDungeon = db.lastDungeon or DungeonCandidates()[1] or X.DungeonList()[1].name
+    db.lastDungeon = S.previewDungeon
   end
   UpdatePanel()
 end)
 
-
+---------------------------------------------------------------------------
+-- Esportati per i file successivi
+---------------------------------------------------------------------------
+G.ActiveDungeon = ActiveDungeon G.AtlasEntries = AtlasEntries G.Backdrop = Backdrop G.Button = Button
+G.CheckRun = CheckRun G.DungeonCandidates = DungeonCandidates G.DungeonInfo = DungeonInfo G.MarkKilled = MarkKilled
+G.P = P G.PlacePanel = PlacePanel G.QUALITY = QUALITY G.ShowTip = ShowTip
+G.StripColors = StripColors G.UpdatePanel = UpdatePanel G.panel = panel

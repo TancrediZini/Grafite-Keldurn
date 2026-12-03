@@ -15,7 +15,17 @@
 -- Nomi globali: solo GrafiteDB (dati salvati) e i comandi /grafite e /gf.
 -- Codice compatibile con Lua 5.0 e 5.1: niente #, %, select, gmatch.
 
-local VERSION = "0.1.0"
+
+---------------------------------------------------------------------------
+-- Ogni file e' un chunk a se': quello che viene da un altro file passa
+-- per la tabella Grafite. Vedi CLAUDE.md, "Struttura".
+---------------------------------------------------------------------------
+local G = Grafite
+local S = G.S   -- stato condiviso e mutabile: vedi CLAUDE.md
+
+local DUNGEONS, WORLD = G.DUNGEONS, G.WORLD
+
+local VERSION = "0.2.0"
 
 local function Print(msg)
   DEFAULT_CHAT_FRAME:AddMessage("|cff9fb7c9Grafite|r: " .. msg)
@@ -145,9 +155,8 @@ local function DB()
 end
 
 ---------------------------------------------------------------------------
--- Zone sul continente (iarde). { continente, file mappa, larghezza, altezza, x, y }
+-- Zone sul continente: la tabella WORLD sta in dati_zone.lua
 ---------------------------------------------------------------------------
---@@WORLD@@
 
 local CONTINENTS = { [1] = "Kalimdor", [2] = "Regni Orientali" }
 
@@ -157,8 +166,7 @@ local DUNGEON_ALIAS = {
   ["Deadmines"] = "The Deadmines",
 }
 
--- boss in ordine di percorso: { nome, opzionale, nota }
---@@DUNGEONS@@
+-- I boss: la tabella DUNGEONS sta in dati_dungeon.lua
 
 local function DungeonName(zone)
   if not zone then return nil end
@@ -237,13 +245,13 @@ local function MapZoneName()
 end
 
 local here = { t = 0 }
-local lastReset = 0
+S.lastReset = 0        -- condiviso con eventi.lua
 
 -- zona, x, y (0..100) del giocatore, oppure nil (dungeon, posizione ignota)
 local function Here()
   local now = GetTime()
-  if not MapOpen() and (now - lastReset > 1 or not here.zone) then
-    lastReset = now
+  if not MapOpen() and (now - S.lastReset > 1 or not here.zone) then
+    S.lastReset = now
     if SetMapToCurrentZone then SetMapToCurrentZone() end
   end
   local x, y = GetPlayerMapPosition("player")
@@ -294,7 +302,7 @@ local function MapFile(zone)
       SetMapZoom(e.c, e.z)
       f = GetMapInfo()
       if SetMapToCurrentZone then SetMapToCurrentZone() end
-      lastReset = GetTime()
+      S.lastReset = GetTime()
       if f and f ~= "" then DB().files[zone] = f return f end
       return nil
     end
@@ -378,3 +386,16 @@ local function DiffColor(level)
   if c and c.r then return HexColor(c.r, c.g, c.b) end
   return "|cffffd200"
 end
+
+---------------------------------------------------------------------------
+-- Esportati per i file successivi
+---------------------------------------------------------------------------
+G.Arg = Arg G.Atan2 = Atan2 G.CONTINENTS = CONTINENTS G.Clamp = Clamp
+G.Compass = Compass G.Ctrl = Ctrl G.DB = DB G.DiffColor = DiffColor
+G.Dist = Dist G.DungeonName = DungeonName G.Facing = Facing G.Here = Here
+G.Img = Img G.IsGray = IsGray G.Lower = Lower G.MapFile = MapFile
+G.MapOpen = MapOpen G.Mod = Mod G.Print = Print G.QuestLog = QuestLog
+G.Round = Round G.Shift = Shift G.Solid = Solid G.SpriteCoords = SpriteCoords
+G.TWO_PI = TWO_PI G.TimeText = TimeText G.Trim = Trim G.VERSION = VERSION
+G.World = World G.X = X G.ZoneData = ZoneData G.ZoneNameByID = ZoneNameByID
+G.ZoneOrder = ZoneOrder G.here = here
