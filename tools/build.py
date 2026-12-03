@@ -6,14 +6,14 @@ Richiede: pip install lupa
 import os, sys, shutil, zipfile, subprocess
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-PARTS = ["src_part1.lua", "src_part2.lua", "src_part3.lua", "src_part3b.lua",
-         "src_part4.lua", "src_part5.lua", "src_part6.lua"]
+PARTS = ["core.lua", "percorso.lua", "dungeon.lua", "moduli.lua",
+         "mappa.lua", "minimappa.lua", "eventi.lua"]
 
 
 def build():
     src = "".join(open(os.path.join(ROOT, "src", p), encoding="utf-8").read() for p in PARTS)
-    world = open(os.path.join(ROOT, "data", "world.lua"), encoding="utf-8").read().rstrip()
-    dungeons = open(os.path.join(ROOT, "data", "dungeons.lua"), encoding="utf-8").read().rstrip()
+    world = open(os.path.join(ROOT, "data", "dati_zone.lua"), encoding="utf-8").read().rstrip()
+    dungeons = open(os.path.join(ROOT, "data", "dati_dungeon.lua"), encoding="utf-8").read().rstrip()
     src = src.replace("--@@WORLD@@", world).replace("--@@DUNGEONS@@", dungeons)
     out = os.path.join(ROOT, "dist", "Grafite")
     if os.path.isdir(out):
