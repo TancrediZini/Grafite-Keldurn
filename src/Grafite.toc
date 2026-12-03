@@ -2,14 +2,16 @@
 ## Title: Grafite
 ## Notes: Mappa e minimappa in stile Carbonite, percorso quest con freccia, dungeon, filoni (usa il database di pfQuest)
 ## Author: Tancredi & Claude
-## Version: 0.3.2
+## Version: 0.4.0
 ## X-License: GPL-2.0-or-later (vedi COPYING)
-## X-Credits: Astrolabe, James Carrothers (LGPL 2.1); database di pfQuest, Shagu (MIT)
+## X-Credits: Atlas e AtlasQuest (GPL v2+); Astrolabe, James Carrothers (LGPL 2.1); database di pfQuest, Shagu (MIT)
 ## Dependencies: pfQuest
-## OptionalDeps: Filoni, Atlas, AtlasLoot, AtlasQuest, KeldurnSellPrice
+## OptionalDeps: Filoni, AtlasLoot, KeldurnSellPrice
 ## SavedVariables: GrafiteDB
 dati_zone.lua
 dati_dungeon.lua
+dati_atlas.lua
+dati_aquest.lua
 core.lua
 percorso.lua
 dungeon.lua

@@ -7,7 +7,7 @@ servidor Keldurn**. El minimapa se amplía y se convierte en mapa, una flecha te
 lleva al objetivo de la misión aunque esté en otra zona, y un panel reúne las
 misiones, una guía de nivelación y las rutas de las mazmorras.
 
-Versión **0.3.2** · licencia GPL-2.0-or-later · necesita pfQuest
+Versión **0.4.0** · licencia GPL-2.0-or-later · necesita pfQuest
 
 > **Nota:** la interfaz y los mensajes del addon están en italiano. Esta página
 > explica qué hace; el texto dentro del juego aún no está traducido.
@@ -22,8 +22,8 @@ Versión **0.3.2** · licencia GPL-2.0-or-later · necesita pfQuest
 - **Panel de misiones** ampliable, con la misión más cercana a un clic.
 - **Guía de nivelación** paso a paso (`/gf guida`, luego `avanti` e
   `indietro`).
-- **Panel de mazmorras** con los jefes en orden de ruta y, si tienes los addons
-  correspondientes, las misiones y el botín de cada uno.
+- **Panel de mazmorras** con los jefes en orden de ruta, el mapa de la mazmorra
+  y las misiones que se hacen dentro: todo incluido, sin otros addons.
 - **Consejos** para tu nivel: dónde subir experiencia y qué mazmorras están a
   tu alcance (`/gf consigli`).
 - **Servicios de ciudad**: el más cercano entre maestro de vuelo, posada,
@@ -50,17 +50,20 @@ Versión **0.3.2** · licencia GPL-2.0-or-later · necesita pfQuest
 - El cliente de **Keldurn** (WoW 1.12.1, interfaz 11200).
 - **pfQuest para Keldurn**: obligatorio. Grafite lee su base de datos para
   saber dónde están las misiones, los PNJ, los objetos y los botines.
-- Opcionales, y sin ellos la función simplemente no aparece: **Atlas** (mapas y
-  guías de mazmorras), **AtlasQuest** (misiones de mazmorra),
-  **AtlasLoot Enhanced** (botín de los jefes), **Filoni** (vetas registradas),
-  **Keldurn Sell Price** (precios de venta).
+- Opcionales, y sin ellos la función simplemente no aparece:
+  **AtlasLoot Enhanced** (botín escogido de los jefes), **Filoni** (vetas
+  registradas), **Keldurn Sell Price** (precios de venta).
+- **Atlas y AtlasQuest ya no hacen falta**: desde la 0.4.0 los mapas de las
+  mazmorras, las guías de nivelación y las misiones de mazmorra están dentro de
+  Grafite. Tenerlos instalados no molesta, pero Grafite lee los suyos.
 
 ## Instalación
 
 1. Consigue `Grafite.zip`: en la página **Releases** si hay una versión
    publicada, o compílalo con `python tools/build.py` (ver
    [CONTRIBUTING.md](CONTRIBUTING.md), en italiano).
-2. En la web de Keldurn: **AddOns → Install ZIP** y elige el archivo.
+2. En la web de Keldurn: **AddOns → Install ZIP** y elige el archivo. Pesa
+   16 MB, casi todo imágenes de los mapas de mazmorra.
    También puedes descomprimir la carpeta `Grafite` en
    `%LOCALAPPDATA%\Keldurn\settings\AddOns`.
 3. En el cliente, pulsa Ctrl+Shift+R para recargar.

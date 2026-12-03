@@ -12,6 +12,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FILES = [
     ("data", "dati_zone.lua"),
     ("data", "dati_dungeon.lua"),
+    ("data", "dati_atlas.lua"),
+    ("data", "dati_aquest.lua"),
     ("src", "core.lua"),
     ("src", "percorso.lua"),
     ("src", "dungeon.lua"),
@@ -22,6 +24,8 @@ FILES = [
 ]
 # copiati nello ZIP senza controlli
 EXTRA = [("src", "Grafite.toc"), ("src", "lgpl.txt"), (".", "COPYING"), (".", "CREDITS.txt")]
+# cartelle copiate tali e quali: le immagini delle mappe dei dungeon (28 MB)
+TREES = ["Images"]
 
 LOCAL_LIMIT = 200       # variabili locali nel blocco principale di un file (Lua 5.0)
 UPVAL_LIMIT = 32        # upvalue per funzione (Lua 5.0)
@@ -35,6 +39,12 @@ def build():
     os.makedirs(out)
     for d, name in FILES + EXTRA:
         shutil.copy(os.path.join(ROOT, d, name), os.path.join(out, name))
+    for tree in TREES:
+        src = os.path.join(ROOT, tree)
+        if os.path.isdir(src):
+            shutil.copytree(src, os.path.join(out, tree))
+        else:
+            print("manca la cartella %s: rifalla con python tools/estrai_atlas.py" % tree)
     return out
 
 

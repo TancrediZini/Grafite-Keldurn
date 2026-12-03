@@ -17,6 +17,7 @@ local FollowQuest, Here, Img, IsGray, MapFile, MapOpen = G.FollowQuest, G.Here, 
 local MiningSkill, Mod, P, Print, QuestBoard, ResolveTarget = G.MiningSkill, G.Mod, G.P, G.Print, G.QuestBoard, G.ResolveTarget
 local Round, SERVICES, SetTargetPoint, Shift, Solid, SpriteCoords = G.Round, G.SERVICES, G.SetTargetPoint, G.Shift, G.Solid, G.SpriteCoords
 local StripColors, VeinInfo, X, ZoneOrder, ZonePoints, arrow = G.StripColors, G.VeinInfo, G.X, G.ZoneOrder, G.ZonePoints, G.arrow
+local ATLAS = G.ATLAS   -- mappe dei dungeon, dentro Grafite dalla 0.4.0
 
 local QuestColor
 do
@@ -437,7 +438,7 @@ end
 
 local RenderView
 do
--- mappa di un dungeon (immagine di Atlas): niente posizione dentro le istanze nella 1.12
+-- mappa di un dungeon (immagine in Images/Maps): niente posizione dentro le istanze nella 1.12
 local function HideZoneLayers(v)
   for i = 1, 12 do v.tiles[i]:Hide() end
   for i = 1, table.getn(v.pins) do v.pins[i]:Hide() v.pins[i].data = nil end
@@ -457,7 +458,7 @@ local function DrawDungeon(v)
   if not e then
     v.dmap:Hide()
     if v.legend then v.legend:Hide() end
-    v.noMap:SetText("Mappa di " .. (v.dungeon or "?") .. " non disponibile: serve l'addon Atlas")
+    v.noMap:SetText("Mappa di " .. (v.dungeon or "?") .. " non disponibile")
     v.noMap:Show()
     v.dirty = false
     return
@@ -466,7 +467,7 @@ local function DrawDungeon(v)
   local w, h = ViewSize(v)
   local lw = (not v.mini and w > 430) and 220 or 0
   local size = math.min(w - lw - 6, h - 6)
-  local dpath = "Interface\\AddOns\\Atlas\\Images\\Maps\\" .. e.key
+  local dpath = "Interface\\AddOns\\Grafite\\Images\\Maps\\" .. e.key
   if v.dmap.path ~= dpath then v.dmap:SetTexture(dpath) v.dmap.path = dpath end
   v.dmap:SetTexCoord(0, 1, 0, 1)
   v.dmap:SetAlpha(v.mini and 0.75 or 1)
@@ -485,7 +486,7 @@ local function DrawDungeon(v)
     local killed = (db.run.zone == v.dungeon) and db.run.killed or {}
     local info = DungeonInfo(v.dungeon)
     local lines = { "|cffffd200" .. e.name .. "|r" }
-    for _, line in ipairs(AtlasMaps[e.key]) do
+    for _, line in ipairs(ATLAS[e.key]) do
       if type(line) == "table" and line[1] and line[1] ~= "" and table.getn(lines) < 34 then
         local t = line[1]
         local boss = line[2] == 2 and line[3] and info and info.idset[line[3]]

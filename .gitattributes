@@ -1,3 +1,6 @@
 # tools/build.py scrive Grafite.lua con terminatori LF: teniamo LF anche nella
 # copia di lavoro, così i diff non si sporcano e la build resta identica.
 * text=auto eol=lf
+
+# Le immagini delle mappe sono binarie.
+*.blp binary

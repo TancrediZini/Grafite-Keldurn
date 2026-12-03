@@ -222,18 +222,10 @@ function pfMap:GetMapNameByID(id) return pfDB.zones.loc[id] end
 
 FiloniDB = { nodes = { ["The Barrens"] = { { t = "Copper Vein", x = 0.505, y = 0.495, c = 3 }, { t = "Iron Deposit", x = 0.6, y = 0.6, c = 1 } } } }
 pfDB.zones.loc[718] = "Wailing Caverns"
-AtlasMaps = {
-  WailingCaverns = { ZoneName = { "Wailing Caverns", 718 }, Acronym = "WC",
-    { "|cff6666ffA) Entrance" },
-    { "|cff9999991) Disciple of Naralex", 2, 3678 },
-    { "|cff9999992) Lord Cobrahn", 2, 3669 },
-    { "|cff9999993) Lady Anacondra", 2, 3671 },
-    { "|cff9999999) Mutanus the Devourer", 2, 3654 },
-    { "" },
-  },
-  WailingCavernsEnt = { ZoneName = { "Wailing Caverns (Entrance)", 718 }, { "|cff6666ffA) Entrance" } },
-  RagefireChasm = { ZoneName = { "Ragefire Chasm", 2437 } },
-}
+pfDB.zones.loc[2437] = "Ragefire Chasm"
+-- Niente AtlasMaps ne' variabili Inst... finte: dalla 0.4.0 i dati di Atlas
+-- e AtlasQuest stanno dentro Grafite (data/dati_atlas.lua, data/dati_aquest.lua)
+-- e le prove girano su quelli veri.
 function getglobal(n) return _G[n] end
 function UnitRace() return "Tauren", "Tauren" end
 function GetXPExhaustion() return 3200 end
@@ -242,34 +234,8 @@ function GetContainerItemCooldown(b, s) if _hsBag == b and _hsSlot == s then ret
 _hsBag, _hsSlot = 0, 1
 local oldLink = GetContainerItemLink
 function GetContainerItemLink(b, s) if b == 0 and s == 1 then return "|cffffffff|Hitem:6948:0:0:0|h[Hearthstone]|h|r" end return oldLink(b, s) end
--- guida Atlas
-AtlasMaps.HordeLeveling5 = { ZoneName = { "Horde Leveling Guide (20-21)" }, Location = { "Stonetalon Mountains" },
-  { "|cffffffff01) run to malaka'jin (at 71.94)" }, { "" },
-  { "|cffffffff02) accept blood feeders." }, { "" },
-  { "|cffffffff03) turn in letter to jin'zil (74.97 in the cave)" }, { "|cffffffffaccept jin'zil's forest magic." }, { "" },
-  { "|cffffffff15) turn in goblin invaders at 35.27 in the " }, { "|cffffffffbarrens accept shredding machines" }, { "" },
-  { "|cffffffff16) hearth to xrs." },
-}
-AtlasMaps.HordeLeveling4 = { ZoneName = { "Horde Leveling Guide (18-20)" }, Location = { "The Barrens" }, { "|cffffffff01) do stuff at 52.30" } }
-AtlasMaps.TaurenLeveling1 = { ZoneName = { "Tauren Leveling Guide (1-6)" }, Location = { "Mulgore" }, { "|cffffffff01) start 44.76" } }
-AtlasMaps.UndeadLeveling1 = { ZoneName = { "Undead Leveling Guide (1-6)" }, Location = { "Tirisfal Glades" }, { "|cffffffff01) x 30.71" } }
-AtlasMaps.AllianceX = { ZoneName = { "Alliance Leveling Guide (20-21)" }, { "|cffffffff01) nope 1.1" } }
--- AtlasQuest
-Inst2Caption = "Wailing Caverns"
-Inst2QAH = "2 Quests"
-Inst2Quest1_HORDE = "1. Deviate Hides"
-Inst2Quest1_HORDE_Level = "17"
-Inst2Quest1_HORDE_Attain = "13"
-Inst2Quest1_HORDE_Aim = "Nalpak wants 20 Deviate Hides."
-Inst2Quest1_HORDE_Location = "Nalpak (Barrens - Wailing Caverns; |cffffff0047,36|cffffffff)"
-Inst2Quest1_HORDE_Prequest = "No"
-Inst2Quest2_HORDE = "2. Leaders of the Fang"
-Inst2Quest2_HORDE_Level = "22"
-Inst2Quest2_HORDE_Attain = "11"
-Inst2Quest2_HORDE_Location = "Nara Wildmane (Thunder Bluff - Elder Rise; |cffffff0075,31|cffffffff)"
-Inst2Quest2_HORDE_Prequest = "The Barrens Oases -> Nara Wildmane"
 -- AtlasLoot
-AtlasLootBossButtons = { WailingCaverns = { "", "", "WCLordCobrahn", "WCLadyAnacondra" } }
+AtlasLootBossButtons = { WailingCaverns = { "", "", "", "WCLordCobrahn", "WCLadyAnacondra" } }
 AtlasLoot_Data = { AtlasLootItems = { WCLadyAnacondra = { { 10412, "INV", "=q2=Belt of the Fang", "=ds=", "8.63%" }, { 0, "", "", "" }, { 5404, "INV", "=q1=Serpent's Shoulders", "", "58.61%" } } } }
 KeldurnSellPriceDB = { prices = { [4865] = 5, [2589] = 13 } }
 -- voli

@@ -13,7 +13,11 @@ sorgenti.
 3. Facoltativo, per consultare i sorgenti degli altri addon: copia in questa
    cartella `pfQuest/`, `Atlas/`, `AtlasQuest/`, `AtlasLoot/`, `Filoni/`. Sono
    esclusi dal repository (`.gitignore`) perché sono codice di terzi e pesano
-   76 MB. Niente di tutto questo serve per compilare.
+   76 MB. Niente di tutto questo serve per compilare: i dati che Grafite ha
+   preso da Atlas e AtlasQuest (`data/dati_atlas.lua`, `data/dati_aquest.lua`,
+   `Images/Maps`) sono già nel repository. Si rifanno con
+   `python tools/estrai_atlas.py`, e solo allora servono `Atlas/` e
+   `AtlasQuest/`.
 
 ## Ciclo di lavoro
 
@@ -32,7 +36,7 @@ sorgenti.
 
 ## Com'è fatto
 
-L'addon è fatto di **nove file Lua** che il client carica nell'ordine elencato nel
+L'addon è fatto di **undici file Lua** che il client carica nell'ordine elencato nel
 `.toc`. `tools/build.py` li copia in `dist/Grafite/` e ne controlla i limiti uno
 per uno. L'ordine conta, perché ogni file usa quello che i precedenti hanno
 messo a disposizione:
@@ -41,6 +45,8 @@ messo a disposizione:
 | --- | --- |
 | `data/dati_zone.lua` | `Grafite.WORLD`: zone e continenti. Primo file: crea la tabella `Grafite` |
 | `data/dati_dungeon.lua` | `Grafite.DUNGEONS`: i boss in ordine di percorso |
+| `data/dati_atlas.lua` | `Grafite.ATLAS`: mappe dei dungeon e guide, da Atlas. Generato |
+| `data/dati_aquest.lua` | `Grafite.AQUEST`: quest dei dungeon, da AtlasQuest. Generato |
 | `src/core.lua` | utilità, dati salvati, zone e posizione, registro quest |
 | `src/percorso.lua` | punti di zona, percorso, bersaglio, freccia |
 | `src/dungeon.lua` | dungeon, pulsanti, pannello |

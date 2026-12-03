@@ -15,7 +15,7 @@ for _, r in ipairs(rs) do if string.find(r.txt, "Apri la mappa") then r.f._scrip
 tick(10, 0.05)
 local function show(view, label)
   local t
-  for _, f in ipairs(_allFrames) do if f._parent == view and f._kind == "Texture" and f._shown and f._tex and string.find(f._tex, "Atlas") then t = f end end
+  for _, f in ipairs(_allFrames) do if f._parent == view and f._kind == "Texture" and f._shown and f._tex and string.find(f._tex, "Images") then t = f end end
   local tiles = 0
   for _, f in ipairs(_allFrames) do if f._parent == view and f._kind == "Texture" and f._shown and f._tex and string.find(f._tex, "WorldMap") then tiles = tiles + 1 end end
   print(label, "atlas:", t and t._tex, t and (t._w .. "x" .. t._h), "tessere visibili:", tiles)
@@ -38,7 +38,8 @@ for _, f in ipairs(_allFrames) do if f._kind == "FontString" and f._shown and f.
 panelRows()
 _player.zone = "The Barrens"; core._scripts.OnEvent(core, "ZONE_CHANGED_NEW_AREA"); tick(30, 0.05)
 show(bigv, "GRANDE fuori"); show(smallv, "MINI fuori")
--- senza Atlas
-AtlasMaps = nil
+-- un altro dungeon: la mappa c'e' sempre, i dati di Atlas sono dentro Grafite
 gf("dungeon ragefire"); tick(21, 0.05)
-for _, r in ipairs(panelRows()) do if string.find(r.txt, "Apri la mappa") then print("riga mappa presente senza Atlas (errore)") end end
+local riga = false
+for _, r in ipairs(panelRows()) do if string.find(r.txt, "Apri la mappa") then riga = true end end
+print("riga della mappa per Ragefire Chasm:", riga)

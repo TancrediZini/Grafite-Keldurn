@@ -5,11 +5,14 @@ Rispondi all'utente in italiano.
 
 ## Struttura
 
-L'addon e' fatto di **nove file Lua** che il client carica nell'ordine del `.toc`.
+L'addon e' fatto di **undici file Lua** che il client carica nell'ordine del `.toc`.
 **Ogni file e' un chunk a se'**: le variabili locali non attraversano il confine fra file. Vedi "Nomi condivisi".
 
 - `data/dati_zone.lua`: `Grafite.WORLD`, posizione e dimensione delle zone sui continenti (dati di Astrolabe, LGPL 2.1, vedi `src/lgpl.txt`). E' il **primo** file caricato: crea la tabella `Grafite`.
 - `data/dati_dungeon.lua`: `Grafite.DUNGEONS`, i boss in ordine di percorso.
+- `data/dati_atlas.lua`: `Grafite.ATLAS`, le voci di `AtlasMaps` (mappe dei dungeon e guide di livellamento). **Generato**, vedi `tools/estrai_atlas.py`.
+- `data/dati_aquest.lua`: `Grafite.AQUEST`, le variabili `Inst...` di AtlasQuest (quest dei dungeon). **Generato**.
+- `Images/Maps/*.blp`: le 115 immagini delle mappe, da Atlas. La chiave del file e' quella di `ATLAS`.
 - `src/core.lua`: utilita', dati salvati, zone e posizione, registro quest.
 - `src/percorso.lua`: punti di zona, percorso, bersaglio, freccia.
 - `src/dungeon.lua`: dungeon, pulsanti, pannello.
@@ -20,6 +23,7 @@ L'addon e' fatto di **nove file Lua** che il client carica nell'ordine del `.toc
 - `tools/build.py`: copia i file in `dist/Grafite/`, controlla i limiti di Lua **file per file**, verifica che il `.toc` elenchi gli stessi file nello stesso ordine, e crea `dist/Grafite.zip`.
 - `tools/run_tests.py`: prove in un ambiente di gioco finto (`tests/mock.lua`).
 - `tools/upvals.py`: conta gli upvalue di ogni funzione.
+- `tools/estrai_atlas.py`: rifa' `data/dati_atlas.lua`, `data/dati_aquest.lua` e `Images/Maps` leggendo `Atlas/` e `AtlasQuest/`. Serve solo se un giorno si aggiorna Atlas: i file generati sono gia' nel repository.
 - `pfQuest/`, `Atlas/`, `AtlasQuest/`, `AtlasLoot/`, `Filoni/`: sorgenti degli altri addon, **in questa cartella**, solo da consultare (vedi "Obiettivo del progetto"). Non fanno parte della build.
 
 **Non modificare mai** i file dentro `dist/`: sono copie e si rigenerano. Modifica `src/` e `data/`.
@@ -69,9 +73,8 @@ Un import dimenticato **non da' errore in gioco**: il nome diventa una lettura d
 - **pfQuest-Keldurn**: obbligatorio oggi. Grafite legge `pfDB` (database) e `pfMap.nodes["PFQUEST"]` (punti delle quest del registro).
   - Per rendere Grafite indipendente: copiare il database (licenza MIT, tenere il copyright di Shagu, solo enUS ≈ 11 MB) e riscrivere il collegamento registro → obiettivi → coordinate. Rifare anche le correzioni di pfQuest-Keldurn, elencate in `pfQuest/README-Keldurn.md`.
   - Grafite e pfQuest non devono restare attivi insieme con due database.
+- **Atlas e AtlasQuest**: non sono piu' dipendenze. Dalla 0.4.0 i loro dati stanno dentro Grafite (`Grafite.ATLAS`, `Grafite.AQUEST`, `Images/Maps`). Se l'utente li tiene installati non succede niente: Grafite non legge piu' i loro globali.
 - **Facoltativi, solo in lettura** (senza di loro la funzione semplicemente non compare):
-  - **Atlas**: `AtlasMaps`, cioè mappe dei dungeon e guide di livellamento.
-  - **AtlasQuest**: globali `InstNQuestK_HORDE...`.
   - **AtlasLoot Enhanced**: `AtlasLoot_Data["AtlasLootItems"]`, `AtlasLootBossButtons`.
   - **Keldurn Sell Price**: `KeldurnSellPriceDB.prices`.
   - **Filoni**: `FiloniDB.nodes`.
@@ -120,11 +123,13 @@ Due cose che l'utente ha visto provando la 0.2.0:
 - Resta `/gf cerchio nascondi NOME` per i riquadri (`DB().hideFrames`).
 - `tests/mock.lua` ha ora `GetRegions`/`GetObjectType`, due texture finte su `Minimap`, i riquadri di Blizzard, e `CreateFrame` registra i riquadri con nome in `_G` come fa il gioco. La prova e' `tests/tcerchio.lua`.
 
-### Fase 2: incorporare Atlas e AtlasQuest
-- Copia le immagini delle mappe dei dungeon e delle guide (`Images/Maps`, circa 29 MB) e i dati `AtlasMaps`. Solo inglese.
-- Rinomina le tabelle globali dentro lo spazio `Grafite`, così non entrano in conflitto se l'utente tiene installato anche Atlas.
-- AtlasQuest: solo le variabili inglesi delle quest Horde e Alliance, convertite in una tabella.
-- Le funzioni di Grafite che oggi leggono `AtlasMaps` e `InstN...` devono leggere i dati interni.
+### Fase 2: incorporare Atlas e AtlasQuest — **FATTA** (0.4.0)
+- `tools/estrai_atlas.py` esegue `Atlas/AtlasMaps.lua` in lupa con `AceLibrary` finta: le librerie Babble e AceLocale diventano tabelle che restituiscono la chiave, e le chiavi **sono gia' l'inglese**. Poi serializza in `data/dati_atlas.lua` (115 voci, 206 KB) con le chiavi in ordine alfabetico, cosi' due estrazioni di seguito danno lo stesso file. Stessa cosa per i globali `Inst...` di `AtlasQuest/Locale/localization.en.lua` in `data/dati_aquest.lua` (4573 variabili, 351 KB), e copia le 115 immagini in `Images/Maps` (28 MB; nello ZIP diventano 16 MB).
+- Chi li leggeva da fuori ora li legge da dentro: `AtlasEntries` e `DungeonInfo` in `dungeon.lua`, `DrawDungeon` e la legenda in `mappa.lua`, `X.Guides` e `X.AQ` in `moduli.lua` (dove `Glob(nome)` e' diventata `AQV(nome)`, una lettura di `AQUEST`). Il percorso delle immagini e' `Interface\\AddOns\\Grafite\\Images\\Maps\\<chiave>`.
+- `build.py` copia la cartella `Images` tale e quale (lista `TREES`).
+- **Le guide di livellamento sono solo dell'Orda**: Atlas non ne ha per l'Alleanza (60 voci "Leveling Guide", tutte Orda/Tauren/Troll-Orco/Non morto). Il messaggio quando manca lo dice.
+- **AtlasLoot resta fuori** (licenza non dichiarata): i drop curati si vedono solo se l'utente ha l'addon.
+- Le prove girano sui dati veri: `tests/mock.lua` non ha piu' `AtlasMaps` ne' `Inst...` finti, e `tests/tdati.lua` controlla che i conti tornino (115 mappe, 7 quest a Wailing Caverns, 54 sezioni di guida per un Tauren).
 
 ### Fase 3: database proprio (al posto di pfQuest)
 - Parti dal database di pfQuest in inglese: `pfQuest/db/*.lua` più `pfQuest/db/enUS`, circa 11 MB.

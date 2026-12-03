@@ -11,10 +11,27 @@ codice.
 
 Codice e dati di altri, inclusi in Grafite
 ------------------------------------------
+Atlas 1.13.0 - Dan Gilbert, Daviesh, Thandrenn, Asurn, Loather, Rabidmax,
+Dazerdude, laytya, Lichery
+  Licenza GPL versione 2 o successiva, la stessa di Grafite.
+  https://github.com/laytya/Atlas
+  Da Atlas vengono le immagini delle mappe dei dungeon (Images/Maps, le
+  stesse 115 immagini) e i dati che le accompagnano: nomi e numeri dei
+  punti, livelli, posizione dell'ingresso, e le guide di livellamento.
+  Stanno in data/dati_atlas.lua (tabella Grafite.ATLAS), estratti dalla
+  tabella AtlasMaps con tools/estrai_atlas.py. Solo l'inglese.
+
+AtlasQuest 4.1.3 - Asurn, Thandrenn
+  Licenza GPL versione 2 o successiva, la stessa di Grafite.
+  Da AtlasQuest vengono le quest dei dungeon: titolo, livello, obiettivo,
+  chi la da', note e prerequisiti, per Orda e Alleanza. Erano variabili
+  globali (Inst1Quest1_Aim...), ora sono le chiavi di Grafite.AQUEST in
+  data/dati_aquest.lua. Solo l'inglese.
+
 Astrolabe - James Carrothers (Esamynn)
   Licenza LGPL 2.1, testo in src/lgpl.txt.
   Da Astrolabe vengono i dati di posizione e dimensione delle zone sui
-  continenti, riportati nella tabella WORLD (data/world.lua). Servono a
+  continenti, riportati nella tabella WORLD (data/dati_zone.lua). Servono a
   disegnare la mappa grande e a calcolare un percorso che attraversa piu'
   zone.
 
@@ -25,14 +42,6 @@ pfQuest - Shagu (licenza MIT)
   PNG, degli oggetti e dei drop, e i segnalini del registro
   (pfMap.nodes["PFQUEST"]). Oggi e' una dipendenza obbligatoria.
   https://github.com/shagu/pfQuest
-
-Atlas - Dan Gilbert, Daviesh, Thandrenn, Asurn, Loather, Rabidmax,
-Dazerdude, laytya, Lichery (GPL 2 o successiva)
-  Mappe dei dungeon e guide di livellamento (AtlasMaps), lette se l'addon
-  e' installato.
-
-AtlasQuest - Asurn, Thandrenn (GPL 2 o successiva)
-  Quest dei dungeon, lette se l'addon e' installato.
 
 AtlasLoot Enhanced - Daviesh, laytya, Lichery
   Bottino dei boss, letto se l'addon e' installato. Il codice di AtlasLoot

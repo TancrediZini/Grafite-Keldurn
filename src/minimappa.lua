@@ -726,7 +726,7 @@ local function TickMini(force)
       small.dirty = true
     end
   end
-  -- dentro un dungeon: mappa di Atlas sotto la minimappa
+  -- dentro un dungeon: mappa del dungeon sotto la minimappa
   local inside = InsideDungeon()
   if inside ~= small.dungeon then
     small.dungeon, small.dindex = inside, 1

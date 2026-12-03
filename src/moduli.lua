@@ -16,6 +16,7 @@ local Clamp, Compass, DB, DiffColor, Dist, DungeonName = G.Clamp, G.Compass, G.D
 local Here, Lower, Mod, P, QUALITY, QuestBoard = G.Here, G.Lower, G.Mod, G.P, G.QUALITY, G.QuestBoard
 local Round, Speed, StripColors, TimeText, Trim, WORLD = G.Round, G.Speed, G.StripColors, G.TimeText, G.Trim, G.WORLD
 local World, X, here = G.World, G.X, G.here
+local ATLAS, AQUEST = G.ATLAS, G.AQUEST   -- dati di Atlas e AtlasQuest, dentro Grafite dalla 0.4.0
 
 X.ZONE_LEVELS = {
   ["Durotar"] = { 1, 10 }, ["Mulgore"] = { 1, 10 }, ["Teldrassil"] = { 1, 10 },
@@ -71,7 +72,8 @@ X.CoordsFromText = function(text, sep)
 end
 
 ---------------------------------------------------------------------------
--- Guida di livellamento (dalle mappe "Leveling Guide" di Atlas)
+-- Guida di livellamento (dalle mappe "Leveling Guide" di Atlas, ora in ATLAS).
+-- Atlas ne ha solo per l'Orda: per l'Alleanza la guida non c'e'.
 ---------------------------------------------------------------------------
 do
   local guides
@@ -123,8 +125,8 @@ do
   X.Guides = function()
     if guides then return guides end
     guides = {}
-    if type(AtlasMaps) ~= "table" then return guides end
-    for key, t in pairs(AtlasMaps) do
+    if type(ATLAS) ~= "table" then return guides end
+    for key, t in pairs(ATLAS) do
       local name = type(t) == "table" and type(t.ZoneName) == "table" and t.ZoneName[1]
       if type(name) == "string" and string.find(name, "Leveling Guide") and ForMe(name) then
         local _, _, lo, hi = string.find(name, "%((%d+)%-(%d+)%)")
@@ -200,7 +202,7 @@ do
   X.GuideTarget = function()
     local g, s, _, si = X.GuideCurrent()
     if not g then
-      return { label = "Guida non disponibile", sub = "serve l'addon Atlas", guideText = true }
+      return { label = "Guida non disponibile", sub = "Atlas ne ha solo per l'Orda", guideText = true }
     end
     local label = "Guida " .. (s.n or si) .. ")"
     if s.x and s.zone then
@@ -243,9 +245,10 @@ do
   }
   local cache = {}
 
-  local function Glob(name)
-    if getglobal then return getglobal(name) end
-    return nil
+  -- un valore di AtlasQuest: prima erano globali (Inst1Quest1_Aim...),
+  -- adesso sono chiavi di AQUEST, dentro Grafite.
+  local function AQV(name)
+    return AQUEST and AQUEST[name]
   end
 
   X.AQ = function(dname)
@@ -253,21 +256,21 @@ do
     local out = {}
     local horde = (UnitFactionGroup and UnitFactionGroup("player")) == "Horde"
     for i = 1, 40 do
-      local caption = Glob("Inst" .. i .. "Caption")
+      local caption = AQV("Inst" .. i .. "Caption")
       if type(caption) == "string" then
         local d = DungeonName(AQ_CAPTION[caption] or caption)
         if d == dname then
-          local count = tonumber((string.gsub(Glob("Inst" .. i .. (horde and "QAH" or "QAA")) or "", "%D.*$", ""))) or 0
+          local count = tonumber((string.gsub(AQV("Inst" .. i .. (horde and "QAH" or "QAA")) or "", "%D.*$", ""))) or 0
           for k = 1, math.max(count, 1) + 3 do
             local base = "Inst" .. i .. "Quest" .. k .. (horde and "_HORDE" or "")
-            local title = Glob(base)
+            local title = AQV(base)
             if type(title) == "string" and title ~= "" then
-              local loc = StripColors(Glob(base .. "_Location") or "")
+              local loc = StripColors(AQV(base .. "_Location") or "")
               local q = {
                 title = Trim(string.gsub(title, "^%d+%.%s*", "")),
-                level = tonumber(Glob(base .. "_Level")), attain = tonumber(Glob(base .. "_Attain")),
-                aim = StripColors(Glob(base .. "_Aim") or ""), location = loc,
-                note = StripColors(Glob(base .. "_Note") or ""), prequest = StripColors(Glob(base .. "_Prequest") or ""),
+                level = tonumber(AQV(base .. "_Level")), attain = tonumber(AQV(base .. "_Attain")),
+                aim = StripColors(AQV(base .. "_Aim") or ""), location = loc,
+                note = StripColors(AQV(base .. "_Note") or ""), prequest = StripColors(AQV(base .. "_Prequest") or ""),
                 part = (AQ_CAPTION[caption] and caption) or nil,
               }
               q.zone = X.ZoneFromText(loc)
@@ -469,7 +472,7 @@ X.GuideSpecs = function(specs)
   local g, s, gi, si = X.GuideCurrent()
   if not g then
     SetHead("Guida", "")
-    table.insert(specs, { kind = "obj", left = "|cff888888Serve l'addon Atlas (mappe \"Leveling Guide\")|r" })
+    table.insert(specs, { kind = "obj", left = "|cff888888Guida di livellamento: Atlas ne ha solo per l'Orda|r" })
     return
   end
   SetHead("Guida " .. g.lo .. "-" .. g.hi .. " |cffaaaaaa" .. (g.zone or "") .. "|r", si .. "/" .. table.getn(g.steps))

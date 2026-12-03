@@ -15,6 +15,7 @@ local Compass, DB, DUNGEONS, DiffColor, DungeonName, FollowQuest = G.Compass, G.
 local Lower, Mod, Print, QuestBoard, QuestLog, ResolveTarget = G.Lower, G.Mod, G.Print, G.QuestBoard, G.QuestLog, G.ResolveTarget
 local Round, SetAuto, SetTargetPoint, Shift, Solid, X = G.Round, G.SetAuto, G.SetTargetPoint, G.Shift, G.Solid, G.X
 local ZoneData, arrow, here = G.ZoneData, G.arrow, G.here
+local ATLAS = G.ATLAS   -- mappe dei dungeon, dentro Grafite dalla 0.4.0
 
 local unitIds -- [nome] = { id, ... }
 local function UnitIDs(name)
@@ -48,14 +49,15 @@ local function ItemText(id)
   return color .. (name or ("oggetto " .. id)) .. "|r"
 end
 
--- mappe dei dungeon dell'addon Atlas (se installato): AtlasMaps[chiave] con ZoneName = { nome, id area }
+-- mappe dei dungeon: ATLAS[chiave] con ZoneName = { nome, id area }.
+-- I dati vengono da Atlas e stanno in data/dati_atlas.lua; le immagini in Images/Maps.
 local function AtlasEntries(dname)
-  if type(AtlasMaps) ~= "table" or not dname then return {} end
+  if type(ATLAS) ~= "table" or not dname then return {} end
   local zd = ZoneData(dname)
   local id = zd and zd.id
   local out = {}
   if not id then return out end
-  for key, t in pairs(AtlasMaps) do
+  for key, t in pairs(ATLAS) do
     if type(t) == "table" and type(t.ZoneName) == "table" and t.ZoneName[2] == id then
       table.insert(out, { key = key, name = t.ZoneName[1] or key, ent = string.find(key, "Ent$") and true or false })
     end
@@ -89,10 +91,10 @@ local function DungeonInfo(dname)
     end
     info.bosses[i] = boss
   end
-  -- numeri dei boss sulle mappe di Atlas
+  -- numeri dei boss sulle mappe dei dungeon
   info.atlas = AtlasEntries(dname)
   for _, e in ipairs(info.atlas) do
-    for li, line in ipairs(AtlasMaps[e.key]) do
+    for li, line in ipairs(ATLAS[e.key]) do
       if type(line) == "table" and line[2] == 2 and line[3] and info.idset[line[3]] then
         local _, _, lab = string.find(StripColors(line[1]), "^%s*(%w+)%)")
         local boss = info.idset[line[3]]
@@ -325,7 +327,7 @@ P.auto = Button(panel, "Freccia: Quest", 96, { "Cosa segue la freccia", "Quest: 
 P.auto:SetPoint("TOPLEFT", panel, "TOPLEFT", 6, -22)
 P.map = Button(panel, "Mappa", 46, { "Mappa grande", "Apre o chiude la mappa Grafite." })
 P.map:SetPoint("LEFT", P.auto, "RIGHT", 3, 0)
-P.guide = Button(panel, "Guida", 46, { "Guida di livellamento", "Mostra nel pannello la guida (dalle mappe di Atlas) invece delle quest.", "Clic di nuovo: torna alle quest." })
+P.guide = Button(panel, "Guida", 46, { "Guida di livellamento", "Mostra nel pannello la guida di livellamento invece delle quest.", "Clic di nuovo: torna alle quest." })
 P.guide:SetPoint("LEFT", P.map, "RIGHT", 3, 0)
 P.dungeon = Button(panel, "Dungeon", 62, { "Dungeon", "Clic: mostra / nasconde boss, drop e quest dei dungeon.", "Con le frecce < > in alto passi da un dungeon all'altro.", "Dentro un dungeon si apre da solo." })
 P.dungeon:SetPoint("LEFT", P.guide, "RIGHT", 3, 0)
@@ -475,7 +477,7 @@ local function BuildSpecs()
     end
     if not any then table.insert(specs, { kind = "obj", left = "  |cff888888nessuna nel registro|r" }) end
     if table.getn(info.atlas) > 0 then
-      table.insert(specs, { kind = "more", left = "|cff88aaffApri la mappa del dungeon (Atlas)|r", action = "dmap", dungeon = dname })
+      table.insert(specs, { kind = "more", left = "|cff88aaffApri la mappa del dungeon|r", action = "dmap", dungeon = dname })
     end
     if inside then
       table.insert(specs, { kind = "more", left = "|cff88aaffAzzera i boss uccisi|r", action = "resetrun" })
@@ -664,7 +666,7 @@ PanelTip = function(row, s)
   elseif s.kind == "boss" then
     local b = s.boss
     local lines = { b.name, "Livello " .. (b.lvl or "?") .. (b.opt and ", opzionale" or "") }
-    if b.atlas then table.insert(lines, "|cff88ccffNumero " .. b.atlas .. " sulla mappa di Atlas" .. (b.atlasMap and (" (" .. b.atlasMap .. ")") or "") .. "|r") end
+    if b.atlas then table.insert(lines, "|cff88ccffNumero " .. b.atlas .. " sulla mappa" .. (b.atlasMap and (" (" .. b.atlasMap .. ")") or "") .. "|r") end
     if b.note ~= "" then table.insert(lines, "|cffcccccc" .. b.note .. "|r") end
     local n = 0
     local loot = X.LootFor and X.LootFor(b)
