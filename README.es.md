@@ -1,0 +1,84 @@
+# Grafite
+
+[Italiano](README.md) · [English](README.en.md) · **Español**
+
+Mapa y minimapa al estilo Carbonite para **World of Warcraft 1.12.1 en el
+servidor Keldurn**. El minimapa se amplía y se convierte en mapa, una flecha te
+lleva al objetivo de la misión aunque esté en otra zona, y un panel reúne las
+misiones, una guía de nivelación y las rutas de las mazmorras.
+
+Versión **0.1.0** · licencia GPL-2.0-or-later · necesita pfQuest
+
+> **Nota:** la interfaz y los mensajes del addon están en italiano. Esta página
+> explica qué hace; el texto dentro del juego aún no está traducido.
+
+## Qué hace
+
+- **Minimapa** con las marcas de las misiones dentro del círculo, zoom y
+  anclaje a los bordes de la pantalla.
+- **Mapa grande** con `/gf`: marcas de misiones, puntos guardados, tu cadáver.
+- **Flecha** hacia el objetivo, incluso si está en otra zona: calcula la ruta y
+  la distancia. Sigue las misiones o el paso actual de la guía, como prefieras.
+- **Panel de misiones** ampliable, con la misión más cercana a un clic.
+- **Guía de nivelación** paso a paso (`/gf guida`, luego `avanti` e
+  `indietro`).
+- **Panel de mazmorras** con los jefes en orden de ruta y, si tienes los addons
+  correspondientes, las misiones y el botín de cada uno.
+- **Consejos** para tu nivel: dónde subir experiencia y qué mazmorras están a
+  tu alcance (`/gf consigli`).
+- **Servicios de ciudad**: el más cercano entre maestro de vuelo, posada,
+  reparación, vendedor, buzón, casa de subastas, banco, sanador de espíritu o
+  establo.
+- **Vetas y hierbas** que hayas registrado, si usas el addon Filoni
+  (`/gf filone` busca la más cercana).
+- **Puntos propios**: `/gf salva <nombre>` donde estás, o
+  `/gf punto 45.2 61.0`.
+- **Vuelos** que ya has tomado, con la duración registrada (`/gf voli`).
+- **Línea de información**: experiencia por hora, botín por hora, tiempo
+  estimado para subir de nivel.
+
+`/gf aiuto` muestra todos los comandos en el juego.
+
+## Qué necesitas
+
+- El cliente de **Keldurn** (WoW 1.12.1, interfaz 11200).
+- **pfQuest para Keldurn**: obligatorio. Grafite lee su base de datos para
+  saber dónde están las misiones, los PNJ, los objetos y los botines.
+- Opcionales, y sin ellos la función simplemente no aparece: **Atlas** (mapas y
+  guías de mazmorras), **AtlasQuest** (misiones de mazmorra),
+  **AtlasLoot Enhanced** (botín de los jefes), **Filoni** (vetas registradas),
+  **Keldurn Sell Price** (precios de venta).
+
+## Instalación
+
+1. Consigue `Grafite.zip`: en la página **Releases** si hay una versión
+   publicada, o compílalo con `python tools/build.py` (ver
+   [CONTRIBUTING.md](CONTRIBUTING.md), en italiano).
+2. En la web de Keldurn: **AddOns → Install ZIP** y elige el archivo.
+   También puedes descomprimir la carpeta `Grafite` en
+   `%LOCALAPPDATA%\Keldurn\settings\AddOns`.
+3. En el cliente, pulsa Ctrl+Shift+R para recargar.
+4. `/gf` abre el mapa, `/gf aiuto` muestra los comandos.
+
+## Estado
+
+Esta es la primera versión pública. Las anteriores eran de uso personal, y por
+eso la numeración empieza de nuevo en 0.1.0.
+
+Hoy Grafite **no funciona sin pfQuest**. El plan es hacerlo autosuficiente: base
+de datos propia, mapas de mazmorras incorporados y, sobre todo, las correcciones
+que Keldurn necesita, donde algunas misiones tienen coordenadas equivocadas y
+los PNJ que recorren una ruta a menudo no están marcados. La **1.0.0** será esa
+versión. El plan por fases está en [CLAUDE.md](CLAUDE.md), en italiano.
+
+Fallos e ideas: abre una issue. Si es un error dentro del juego, adjunta la
+captura con el número de línea.
+
+## Licencia y créditos
+
+GPL-2.0-or-later, texto completo en [COPYING](COPYING).
+
+Las posiciones y tamaños de las zonas en los continentes vienen de **Astrolabe**
+de James Carrothers (LGPL 2.1, `src/lgpl.txt`). La base de datos de misiones se
+lee de **pfQuest** de Shagu (MIT). La lista completa está en
+[CREDITS.txt](CREDITS.txt).

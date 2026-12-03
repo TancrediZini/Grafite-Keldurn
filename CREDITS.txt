@@ -1,0 +1,48 @@
+Grafite - crediti
+=================
+
+Grafite e' distribuito con licenza GNU General Public License versione 2 o
+successiva. Il testo completo e' in COPYING.
+
+Autori
+------
+Tancredi Zini, con Claude (Anthropic) come assistente alla scrittura del
+codice.
+
+Codice e dati di altri, inclusi in Grafite
+------------------------------------------
+Astrolabe - James Carrothers (Esamynn)
+  Licenza LGPL 2.1, testo in src/lgpl.txt.
+  Da Astrolabe vengono i dati di posizione e dimensione delle zone sui
+  continenti, riportati nella tabella WORLD (data/world.lua). Servono a
+  disegnare la mappa grande e a calcolare un percorso che attraversa piu'
+  zone.
+
+Addon letti da Grafite, non inclusi
+-----------------------------------
+pfQuest - Shagu (licenza MIT)
+  Grafite legge il database di pfQuest (pfDB) per i punti delle quest, dei
+  PNG, degli oggetti e dei drop, e i segnalini del registro
+  (pfMap.nodes["PFQUEST"]). Oggi e' una dipendenza obbligatoria.
+  https://github.com/shagu/pfQuest
+
+Atlas - Dan Gilbert, Daviesh, Thandrenn, Asurn, Loather, Rabidmax,
+Dazerdude, laytya, Lichery (GPL 2 o successiva)
+  Mappe dei dungeon e guide di livellamento (AtlasMaps), lette se l'addon
+  e' installato.
+
+AtlasQuest - Asurn, Thandrenn (GPL 2 o successiva)
+  Quest dei dungeon, lette se l'addon e' installato.
+
+AtlasLoot Enhanced - Daviesh, laytya, Lichery
+  Bottino dei boss, letto se l'addon e' installato. Il codice di AtlasLoot
+  non e' incluso in Grafite e non lo sara': i suoi autori non hanno
+  dichiarato una licenza.
+
+Filoni, Keldurn Sell Price
+  Filoni registrati e prezzi di vendita, letti se gli addon ci sono.
+
+Ringraziamenti
+--------------
+A Carbonite per l'idea di una minimappa che diventa mappa, e alla comunita'
+di Keldurn per le segnalazioni in gioco.

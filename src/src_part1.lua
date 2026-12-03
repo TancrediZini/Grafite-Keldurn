@@ -1,6 +1,12 @@
--- Grafite 1.1 - mappa in stile Carbonite per WoW 1.12 (Keldurn)
+-- Grafite - mappa in stile Carbonite per WoW 1.12 (Keldurn)
 -- Minimappa integrata, mappa grande, percorso quest con freccia (anche tra zone),
 -- pannello quest espandibile, pannello dungeon, filoni, punti personali, cadavere.
+--
+-- Copyright (C) 2026 Tancredi Zini
+-- Questo programma e' software libero: puoi ridistribuirlo e modificarlo
+-- secondo i termini della GNU General Public License pubblicata dalla Free
+-- Software Foundation, versione 2 o, a tua scelta, una successiva.
+-- Distribuito senza alcuna garanzia. Testo completo in COPYING.
 --
 -- Usa il database di pfQuest (nodi quest, PNG, oggetti, drop, dimensioni zone)
 -- e i filoni registrati da Filoni, se c'e'.
@@ -9,7 +15,7 @@
 -- Nomi globali: solo GrafiteDB (dati salvati) e i comandi /grafite e /gf.
 -- Codice compatibile con Lua 5.0 e 5.1: niente #, %, select, gmatch.
 
-local VERSION = "1.4.2"
+local VERSION = "0.1.0"
 
 local function Print(msg)
   DEFAULT_CHAT_FRAME:AddMessage("|cff9fb7c9Grafite|r: " .. msg)

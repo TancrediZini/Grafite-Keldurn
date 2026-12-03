@@ -23,6 +23,9 @@ def build():
         f.write(src)
     for extra in ("Grafite.toc", "lgpl.txt"):
         shutil.copy(os.path.join(ROOT, "src", extra), out)
+    # la GPL vuole che la licenza accompagni il programma distribuito
+    for extra in ("COPYING", "CREDITS.txt"):
+        shutil.copy(os.path.join(ROOT, extra), out)
     return os.path.join(out, "Grafite.lua")
 
 

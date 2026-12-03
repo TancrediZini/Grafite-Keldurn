@@ -27,7 +27,8 @@ Rispondi all'utente in italiano.
 1. Modifica `src/` o `data/`.
 2. `python tools/build.py`: deve dire 0 funzioni oltre il limite e almeno 5 variabili principali libere.
 3. `python tools/run_tests.py`: tutte le prove OK. Per una nuova funzione, aggiungi una prova in `tests/` e estendi `tests/mock.lua` con le API che servono.
-4. Aggiorna `local VERSION` in `src/src_part1.lua` e `## Version` in `src/Grafite.toc`.
+4. Aggiorna `local VERSION` in `src/src_part1.lua` e `## Version` in `src/Grafite.toc` (devono coincidere).
+   Se cambi o aggiungi una funzione visibile all'utente, aggiorna **tutti e tre** i README: `README.md` (italiano), `README.en.md`, `README.es.md`.
 5. L'utente installa `dist/Grafite.zip` dal sito di Keldurn (AddOns → Install ZIP) e ricarica con Ctrl+Shift+R.
 
 ## Regole del client Keldurn (scoperte a nostre spese)
@@ -57,6 +58,15 @@ Rispondi all'utente in italiano.
   - **Filoni**: `FiloniDB.nodes`.
 - **Addon dell'utente con cui non entrare in conflitto**: aux e Bagshui (niente modifiche ai tooltip degli oggetti), Bartender2, OmniCC, WarHelper, Keldurn Frames/Timers/Desk e gli altri addon di sistema Keldurn. Questie va lasciato disattivato.
 
+## Pubblicazione
+
+Grafite è pubblico: repository **`Grafite-Keldurn`** su GitHub, per altri giocatori di Keldurn, non più solo a uso personale.
+
+- **La cartella dell'addon resta `Grafite`**, come il `.toc` e lo ZIP. Il client ricava da quel nome il file dei dati salvati: rinominarla farebbe perdere `GrafiteDB` a chi usa già l'addon. Il nome del repository non c'entra con il nome dell'addon.
+- **Versioni**: serie **0.x** finché Grafite dipende da pfQuest. Il **1.0.0** è il traguardo della Fase 3, cioè la prima versione che funziona da sola. Le versioni fino alla 1.4.2 erano private e non contano: si è ripartiti da 0.1.0.
+- **Tre README da tenere allineati**: `README.md` (italiano, quello che GitHub mostra), `README.en.md`, `README.es.md`. L'interfaccia dell'addon è solo in italiano, e i due README stranieri lo dicono.
+- `CONTRIBUTING.md` è per chi vuole compilare o contribuire; `CLAUDE.md` (questo file) resta il documento interno di lavoro.
+
 ## Obiettivo del progetto: Grafite unico, senza dipendenze
 
 Decisione dell'utente: un solo addon che contenga tutto. L'unica dipendenza facoltativa che resta è **Keldurn Sell Price**, solo per leggere i prezzi di vendita.
@@ -69,7 +79,9 @@ In questa cartella, accanto a `src/`, ci sono i sorgenti degli altri addon, **so
 - `Filoni/`: per il formato di `FiloniDB.nodes`.
 
 ### Licenze
-- Incorporando Atlas o AtlasQuest, Grafite diventa **GPL v2 o successiva**. Aggiungi `COPYING` (GPL v2) e i crediti degli autori nel `.toc` e in un `CREDITS.txt`.
+- **Deciso: GPL-2.0-or-later.** `COPYING` (testo GPL v2), `CREDITS.txt` e la nota di copyright in testa a `src_part1.lua` ci sono già, e il `.toc` dichiara `X-License` e `X-Credits`. Era obbligatorio comunque per la Fase 2, e scegliendola subito non si cambia licenza quando altri hanno già il codice.
+- Chi aggiunge codice di terzi aggiorna `CREDITS.txt`: nome reale degli autori (presi dal loro `.toc`, non a memoria), licenza, e cosa Grafite usa di loro.
+- I dati di Astrolabe in `data/world.lua` sono LGPL 2.1 (`src/lgpl.txt`): compatibili con la GPL, ma la nota va tenuta.
 - Il database di pfQuest è MIT: tieni la nota di copyright di Shagu.
 - **AtlasLoot non va incorporato**: i suoi autori non hanno dichiarato una licenza. Per i drop usa il database di pfQuest (`items` → `U`), che è già in Grafite.
 

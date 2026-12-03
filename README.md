@@ -1,20 +1,78 @@
-# Kit di sviluppo di Grafite
+# Grafite
 
-## Preparazione (una volta)
+**Italiano** · [English](README.en.md) · [Español](README.es.md)
 
-1. Installa Python 3, poi apri il terminale e scrivi `pip install lupa`.
-2. Metti questa cartella `grafite-dev` e la cartella `pfQuest` di Keldurn una accanto all'altra:
-   ```
-   progetto/
-     grafite-dev/   (questo kit)
-     pfQuest/       (pfQuest per Keldurn, solo da consultare)
-   ```
-   Non lavorare dentro la cartella AddOns del gioco.
-3. Apri Claude Code nella cartella `grafite-dev`. Legge da solo `CLAUDE.md`, dove ci sono le regole di Keldurn.
+Mappa e minimappa in stile Carbonite per **World of Warcraft 1.12.1 sul server
+Keldurn**. La minimappa si ingrandisce e diventa mappa, una freccia ti porta
+all'obiettivo della quest attraverso le zone, e un pannello tiene insieme
+quest, guida di livellamento e dungeon.
 
-## Comandi
+Versione **0.1.0** · licenza GPL-2.0-or-later · richiede pfQuest
 
-- `python tools/build.py`: crea `dist/Grafite.zip` e controlla i limiti di Lua di Keldurn.
-- `python tools/run_tests.py`: prova Grafite in un gioco finto.
+## Cosa fa
 
-Lo ZIP in `dist/` si installa dal sito: AddOns → Install ZIP, poi Ctrl+Shift+R.
+- **Minimappa** integrata con i segnalini delle quest dentro al cerchio, zoom e
+  aggancio ai bordi dello schermo.
+- **Mappa grande** con `/gf`: segnalini delle quest, punti salvati, cadavere.
+- **Freccia** verso l'obiettivo, anche quando sta in un'altra zona: calcola il
+  percorso e la distanza. Segue le quest o il passo della guida, come preferisci.
+- **Pannello quest** espandibile, con la quest più vicina a portata di clic.
+- **Guida di livellamento** passo per passo (`/gf guida`, poi `avanti` e
+  `indietro`).
+- **Pannello dungeon** con i boss in ordine di percorso e, se hai gli addon
+  giusti, le quest e il bottino di ognuno.
+- **Consigli** per il tuo livello: dove andare a fare esperienza, quali dungeon
+  sono alla tua portata (`/gf consigli`).
+- **Servizi delle città**: il più vicino fra volo, locanda, riparazione,
+  mercante, posta, asta, banca, spirito, stalla.
+- **Filoni** registrati, se usi l'addon Filoni (`/gf filone` per il più vicino).
+- **Punti personali**: `/gf salva <nome>` dove sei, oppure
+  `/gf punto 45.2 61.0`.
+- **Voli** che hai già preso, con la durata registrata (`/gf voli`).
+- **Riga informazioni**: esperienza all'ora, bottino all'ora, tempo stimato al
+  livello.
+
+`/gf aiuto` elenca tutti i comandi in gioco.
+
+## Cosa serve
+
+- Il client di **Keldurn** (WoW 1.12.1, interfaccia 11200).
+- **pfQuest per Keldurn**: obbligatorio. Grafite legge il suo database per
+  sapere dove sono le quest, i PNG, gli oggetti e i drop.
+- Facoltativi, e senza di loro la funzione semplicemente non compare:
+  **Atlas** (mappe dei dungeon e guide), **AtlasQuest** (quest dei dungeon),
+  **AtlasLoot Enhanced** (bottino dei boss), **Filoni** (filoni registrati),
+  **Keldurn Sell Price** (prezzi di vendita).
+
+## Installazione
+
+1. Prendi `Grafite.zip`: dalla pagina **Releases** se c'è una versione
+   pubblicata, altrimenti compilalo con `python tools/build.py` (vedi
+   [CONTRIBUTING.md](CONTRIBUTING.md)).
+2. Sul sito di Keldurn: **AddOns → Install ZIP**, e scegli il file.
+   In alternativa, scompatta la cartella `Grafite` dentro
+   `%LOCALAPPDATA%\Keldurn\settings\AddOns`.
+3. Nel client, Ctrl+Shift+R per ricaricare.
+4. `/gf` apre la mappa, `/gf aiuto` mostra i comandi.
+
+## Stato
+
+Questa è la prima versione pubblica. Le precedenti erano a uso personale, ed è
+per questo che si riparte da 0.1.0.
+
+Oggi Grafite **non funziona senza pfQuest**. Il piano è renderlo autosufficiente:
+database proprio, mappe dei dungeon incorporate, e soprattutto le correzioni per
+Keldurn, dove alcune quest hanno punti sbagliati e i PNG che camminano lungo un
+percorso spesso non sono segnalati. Il **1.0.0** sarà quella versione. Il piano
+diviso in fasi sta in [CLAUDE.md](CLAUDE.md).
+
+Segnalazioni e idee: apri una issue. Se è un errore in gioco, allega lo
+screenshot con il numero di riga.
+
+## Licenza e crediti
+
+GPL-2.0-or-later, testo completo in [COPYING](COPYING).
+
+I dati di posizione delle zone sui continenti vengono da **Astrolabe** di James
+Carrothers (LGPL 2.1, `src/lgpl.txt`). Il database delle quest è letto da
+**pfQuest** di Shagu (MIT). L'elenco completo è in [CREDITS.txt](CREDITS.txt).

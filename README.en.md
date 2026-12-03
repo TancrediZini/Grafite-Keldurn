@@ -1,0 +1,82 @@
+# Grafite
+
+[Italiano](README.md) · **English** · [Español](README.es.md)
+
+A Carbonite-style map and minimap for **World of Warcraft 1.12.1 on the Keldurn
+server**. The minimap expands into a full map, an arrow walks you to your quest
+objective across zones, and one panel holds your quests, a levelling guide and
+dungeon routes together.
+
+Version **0.1.0** · GPL-2.0-or-later · requires pfQuest
+
+> **Note:** the addon's own interface and messages are in Italian. This page
+> explains what it does; the in-game text is not translated yet.
+
+## What it does
+
+- **Minimap** with quest markers drawn inside the circle, zoom, and docking to
+  the screen edges.
+- **Full map** with `/gf`: quest markers, your saved spots, your corpse.
+- **Arrow** pointing at the objective even when it sits in another zone: it
+  works out the route and the distance. It follows your quests or the current
+  step of the guide, whichever you prefer.
+- **Quest panel**, expandable, with the nearest quest one click away.
+- **Levelling guide**, step by step (`/gf guida`, then `avanti` and `indietro`).
+- **Dungeon panel** listing bosses in route order, with each one's quests and
+  loot when the matching addons are installed.
+- **Suggestions** for your level: where to grind, which dungeons you can handle
+  (`/gf consigli`).
+- **City services**: the nearest flight master, inn, repair, vendor, mailbox,
+  auction house, bank, spirit healer or stable.
+- **Mining and herb nodes** you have recorded, if you use the Filoni addon
+  (`/gf filone` finds the closest one).
+- **Personal waypoints**: `/gf salva <name>` where you stand, or
+  `/gf punto 45.2 61.0`.
+- **Flight paths** you have already taken, with the recorded duration
+  (`/gf voli`).
+- **Info line**: experience per hour, loot per hour, estimated time to level.
+
+`/gf aiuto` lists every command in game.
+
+## Requirements
+
+- The **Keldurn** client (WoW 1.12.1, interface 11200).
+- **pfQuest for Keldurn**: required. Grafite reads its database to know where
+  quests, NPCs, objects and drops are.
+- Optional, and the related feature simply does not show up without them:
+  **Atlas** (dungeon maps and guides), **AtlasQuest** (dungeon quests),
+  **AtlasLoot Enhanced** (boss loot), **Filoni** (recorded nodes),
+  **Keldurn Sell Price** (sell prices).
+
+## Installing
+
+1. Get `Grafite.zip`: from the **Releases** page if a version has been
+   published, otherwise build it with `python tools/build.py` (see
+   [CONTRIBUTING.md](CONTRIBUTING.md), which is in Italian).
+2. On the Keldurn website: **AddOns → Install ZIP**, then pick the file.
+   Alternatively, unpack the `Grafite` folder into
+   `%LOCALAPPDATA%\Keldurn\settings\AddOns`.
+3. In the client, press Ctrl+Shift+R to reload.
+4. `/gf` opens the map, `/gf aiuto` shows the commands.
+
+## Status
+
+This is the first public release. Earlier versions were for personal use, which
+is why the numbering restarts at 0.1.0.
+
+Today Grafite **does not work without pfQuest**. The plan is to make it
+self-sufficient: its own database, dungeon maps built in, and above all the
+fixes Keldurn needs, where some quests have wrong coordinates and NPCs that
+walk a patrol route often are not marked at all. **1.0.0** will be that
+release. The phased plan lives in [CLAUDE.md](CLAUDE.md) (in Italian).
+
+Bug reports and ideas: open an issue. For an in-game error, attach the
+screenshot with the line number.
+
+## Licence and credits
+
+GPL-2.0-or-later, full text in [COPYING](COPYING).
+
+Zone positions and sizes on the continents come from **Astrolabe** by James
+Carrothers (LGPL 2.1, `src/lgpl.txt`). The quest database is read from
+**pfQuest** by Shagu (MIT). The full list is in [CREDITS.txt](CREDITS.txt).
