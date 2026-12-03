@@ -8,8 +8,9 @@ print("texture di cornice trovate:", n)
 print("  la cornice sparisce:", _mmBorder:IsShown() == false)
 print("  la texture che non e' una cornice resta:", _mmBlob:IsShown() == true)
 
+print("  i pulsanti di zoom di Blizzard spariscono:", MinimapZoomIn:IsShown() == false)
 Grafite.HideRing(false)
-print("  si puo' rimettere:", _mmBorder:IsShown() == true)
+print("  si puo' rimettere tutto:", _mmBorder:IsShown() == true, MinimapZoomIn:IsShown() == true)
 
 -- /gf cerchio texture N: ripiego se la cornice non si chiama "border"
 Grafite.RingTexture(2)

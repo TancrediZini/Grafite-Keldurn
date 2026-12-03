@@ -115,10 +115,10 @@ Due cose che l'utente ha visto provando la 0.2.0:
 - **Titolo del pannello che non va a capo**: `SetHead(sinistra, destra)` in `dungeon.lua` mette il conteggio dei boss in un campo suo allineato a destra e accorcia il nome con i puntini se non ci sta. Misura con `P.m`, una FontString nascosta: la larghezza di una scritta che gia' va a capo non direbbe quanto serve.
 ### Cerchio dorato della minimappa — **CHIUSO** (0.3.1)
 `/gf cerchio` in gioco non ha trovato nessun riquadro grande quanto l'anello: la cornice **non e' un riquadro, e' una texture di `Minimap`**. `MinimapCluster:Hide()` non la tocca perche' Grafite riaggancia `Minimap` dentro di se', e le texture seguono il riquadro.
-- `HideRing(hide)` in `minimappa.lua` nasconde le texture di `Minimap`, `MinimapBackdrop` e `MinimapCluster` il cui file contiene "border". La mappa non sparisce: quella la disegna il motore, non una texture. Si chiama all'aggancio e si annulla allo sgancio; `DB().ring` (predefinito `true`) la spegne con `/gf cerchio bordo`.
+- `HideRing(hide)` in `minimappa.lua` nasconde le texture di `Minimap`, `MinimapBackdrop` e `MinimapCluster` il cui file contiene "border", e i riquadri di `RING_FRAMES` (`MinimapZoomIn`, `MinimapZoomOut`, `MinimapNorthTag`, `MinimapBorderTop`, `MinimapToggleButton`, `MinimapZoneTextButton`). Quei pulsanti sono ancorati al cluster nascosto ma **appesi a `Minimap`**: Grafite se li porta dietro e restano a galleggiare in alto a destra (visto in gioco nella 0.3.1). Di chi era visibile si tiene nota, cosi' lo sgancio rimette solo quelli. La mappa non sparisce: quella la disegna il motore, non una texture. Si chiama all'aggancio e si annulla allo sgancio; `DB().ring` (predefinito `true`) la spegne con `/gf cerchio bordo`.
 - Ripiego se un giorno la cornice si chiamasse altrimenti: `/gf cerchio` elenca anche le texture numerate con il loro file, e `/gf cerchio texture N` ne nasconde una, ricordata in `DB().hideRegions`.
 - Resta `/gf cerchio nascondi NOME` per i riquadri (`DB().hideFrames`).
-- `tests/mock.lua` ha ora `GetRegions`/`GetObjectType` e due texture finte su `Minimap`; la prova e' `tests/tcerchio.lua`.
+- `tests/mock.lua` ha ora `GetRegions`/`GetObjectType`, due texture finte su `Minimap`, i riquadri di Blizzard, e `CreateFrame` registra i riquadri con nome in `_G` come fa il gioco. La prova e' `tests/tcerchio.lua`.
 
 ### Fase 2: incorporare Atlas e AtlasQuest
 - Copia le immagini delle mappe dei dungeon e delle guide (`Images/Maps`, circa 29 MB) e i dati `AtlasMaps`. Solo inglese.

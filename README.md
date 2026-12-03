@@ -7,7 +7,7 @@ Keldurn**. La minimappa si ingrandisce e diventa mappa, una freccia ti porta
 all'obiettivo della quest attraverso le zone, e un pannello tiene insieme
 quest, guida di livellamento e dungeon.
 
-Versione **0.3.1** · licenza GPL-2.0-or-later · richiede pfQuest
+Versione **0.3.2** · licenza GPL-2.0-or-later · richiede pfQuest
 
 ## Cosa fa
 
@@ -34,9 +34,9 @@ Versione **0.3.1** · licenza GPL-2.0-or-later · richiede pfQuest
 - **Trasparenza regolabile**: il pulsante con il numero sulla minimappa rende i
   riquadri più trasparenti (clic destro: più opachi), così si vede il gioco
   attraverso. Anche `/gf trasparenza 70`.
-- **Senza la cornice dorata**: la minimappa agganciata perde l'anello di
-  Blizzard, cosi' sta dentro il riquadro di Grafite. `/gf cerchio bordo` lo
-  rimette.
+- **Senza la cornice dorata**: la minimappa agganciata perde l'anello e i
+  pulsanti di zoom di Blizzard, così sta dentro il riquadro di Grafite (lo zoom
+  Grafite ce l'ha suo). `/gf cerchio bordo` li rimette.
 
 `/gf aiuto` elenca tutti i comandi in gioco.
 

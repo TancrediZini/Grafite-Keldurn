@@ -69,7 +69,9 @@ local meta = { __index = function(t, k) if M[k] then return M[k] end if string.f
 function CreateFrame(kind, name, parent)
   local o = { _name = name, _kind = kind, _shown = true, _scripts = {}, _points = {}, _w = 0, _h = 0, _parent = parent, _level = 1 }
   table.insert(allFrames, o)
-  return setmetatable(o, meta)
+  setmetatable(o, meta)
+  if name then _G[name] = o end   -- come nel gioco: un riquadro con nome e un globale
+  return o
 end
 -- redefine newObj with same metatable
 newObj = function(kind, parent)
@@ -103,6 +105,10 @@ local function namedBtn(name, parent, w) local b = CreateFrame("Button", name, p
 _btns = { namedBtn("GameTimeFrame", MinimapCluster, 34), namedBtn("MiniMapTrackingFrame", MinimapBackdrop, 33),
   namedBtn("KeldurnDungeonFinderButton", Minimap, 32), namedBtn("pfMiniMapPin1", Minimap, 16), namedBtn("MinimapZoomIn", MinimapCluster, 32),
   namedBtn("AtlasButtonFrame", Minimap, 32) }
+-- quello che Blizzard appende alla minimappa e che Grafite nasconde all'aggancio
+_mmExtra = { CreateFrame("Button", "MinimapZoomOut", MinimapCluster), CreateFrame("Frame", "MinimapNorthTag", Minimap),
+  CreateFrame("Frame", "MinimapBorderTop", MinimapCluster), CreateFrame("Button", "MinimapToggleButton", MinimapCluster),
+  CreateFrame("Button", "MinimapZoneTextButton", MinimapCluster) }
 _btns[2]._shown = false -- tracking nascosto finche' non attivo
 function GetCVar(k) if k == "minimapZoom" then return "0" end if k == "minimapInsideZoom" then return "3" end end
 function UnitXP() return _xp or 1000 end

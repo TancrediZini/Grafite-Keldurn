@@ -7,7 +7,7 @@ server**. The minimap expands into a full map, an arrow walks you to your quest
 objective across zones, and one panel holds your quests, a levelling guide and
 dungeon routes together.
 
-Version **0.3.1** · GPL-2.0-or-later · requires pfQuest
+Version **0.3.2** · GPL-2.0-or-later · requires pfQuest
 
 > **Note:** the addon's own interface and messages are in Italian. This page
 > explains what it does; the in-game text is not translated yet.
@@ -38,8 +38,9 @@ Version **0.3.1** · GPL-2.0-or-later · requires pfQuest
 - **Adjustable transparency**: the numbered button on the minimap makes the
   frames more see-through (right-click for more opaque), so the game shows
   through them. Also `/gf trasparenza 70`.
-- **No golden ring**: the docked minimap drops Blizzard's round border so it
-  sits inside Grafite's frame. `/gf cerchio bordo` brings it back.
+- **No golden ring**: the docked minimap drops Blizzard's round border and
+  zoom buttons so it sits inside Grafite's frame (Grafite has its own zoom).
+  `/gf cerchio bordo` brings them back.
 
 `/gf aiuto` lists every command in game.
 

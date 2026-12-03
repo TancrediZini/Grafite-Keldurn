@@ -220,6 +220,15 @@ local function IsBorder(r)
   return string.find(string.lower(file), "border", 1, true) and true or false
 end
 
+-- Pulsanti e scritte che Blizzard appende alla minimappa. Sono ancorati al
+-- cluster nascosto, ma appesi a Minimap: Grafite se li porta dietro e
+-- restano a galleggiare in alto a destra. Lo zoom Grafite ce l'ha gia' suo.
+local RING_FRAMES = {
+  "MinimapZoomIn", "MinimapZoomOut", "MinimapNorthTag", "MinimapBorderTop",
+  "MinimapToggleButton", "MinimapZoneTextButton",
+}
+local ringShown = {}   -- quali erano visibili prima che li nascondessimo
+
 HideRing = function(hide)
   local n = 0
   for _, pair in ipairs(RingFrames()) do
@@ -227,6 +236,21 @@ HideRing = function(hide)
       if IsBorder(r) and r.Hide then
         pcall(function() if hide then r:Hide() else r:Show() end end)
         n = n + 1
+      end
+    end
+  end
+  for _, nm in ipairs(RING_FRAMES) do
+    local f = getglobal(nm)
+    if f and f.Hide then
+      if hide then
+        if f:IsShown() then
+          ringShown[nm] = true
+          pcall(function() f:Hide() end)
+          n = n + 1
+        end
+      elseif ringShown[nm] then
+        ringShown[nm] = nil
+        pcall(function() f:Show() end)
       end
     end
   end
@@ -337,7 +361,7 @@ RingReport = function()
   Print("MinimapCluster visibile: " .. tostring(MinimapCluster and MinimapCluster:IsVisible() and true or false)
         .. "   Minimap dentro Grafite: " .. tostring(Minimap and small.frame and Minimap:GetParent() == small.frame)
         .. "   cornici nascoste: " .. tostring(DB().ring ~= false))
-  Print("/gf cerchio bordo  nasconde le cornici    /gf cerchio texture N  una sola texture di Minimap")
+  Print("/gf cerchio bordo  nasconde cornice e pulsanti di Blizzard    /gf cerchio texture N  una sola texture")
   Print("/gf cerchio nascondi NomeRiquadro  (e /gf cerchio mostra NomeRiquadro)")
 end
 
@@ -392,7 +416,7 @@ DockMinimap = function()
     Minimap:SetPoint("CENTER", small.frame, "CENTER", 0, 0)
     Minimap:SetFrameLevel(small.frame:GetFrameLevel() + 2)
     MinimapCluster:Hide()
-    HideRing(DB().ring ~= false)   -- la cornice dorata e' una texture di Minimap, viene dietro all'aggancio
+    HideRing(DB().ring ~= false)   -- cornice e pulsanti di Blizzard: vengono dietro a Minimap
   end)
   if ok then
     dock.docked = true
