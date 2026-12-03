@@ -9,6 +9,7 @@
 -- per la tabella Grafite. Vedi CLAUDE.md, "Struttura".
 ---------------------------------------------------------------------------
 local G = Grafite
+local S = G.S   -- stato condiviso e mutabile: vedi CLAUDE.md
 local Fade, ApplyFade, Arg2 = G.Fade, G.ApplyFade, G.Arg   -- trasparenza
 
 local Arg, Backdrop, Button, Clamp, CursorIn, DB = G.Arg, G.Backdrop, G.Button, G.Clamp, G.CursorIn, G.DB
@@ -17,12 +18,13 @@ local MM_YARDS, Mod, NewView, Print, QuestLog, RenderView = G.MM_YARDS, G.Mod, G
 local ResolveTarget, Round, SaveNote, SetTargetPoint, SetViewZone, Shift = G.ResolveTarget, G.Round, G.SaveNote, G.SetTargetPoint, G.SetViewZone, G.Shift
 local ShowTip, ToggleMap, UpdateArrow, UpdatePanel, X, ZoneData = G.ShowTip, G.ToggleMap, G.UpdateArrow, G.UpdatePanel, G.X, G.ZoneData
 local arrow, panel, zoomIn, zoomOut = G.arrow, G.panel, G.zoomIn, G.zoomOut
+local ToggleDungeon = G.ToggleDungeon
 
 local MINI_W, MINI_H = 220, 220
 
 local mini = CreateFrame("Frame", nil, UIParent)
 mini:SetWidth(MINI_W + 8)
-mini:SetHeight(MINI_H + 70)
+mini:SetHeight(MINI_H + 91)   -- ricalcolata da LayoutButtons
 mini:SetMovable(true)
 mini:EnableMouse(true)
 mini:RegisterForDrag("LeftButton")
@@ -97,10 +99,78 @@ M.alpha:SetScript("OnClick", function(a, b)
   AlphaSet(v)
 end)
 
+---------------------------------------------------------------------------
+-- Seconda riga: dungeon, raid e campi di battaglia. Prima ci si arrivava dai
+-- pulsanti di Atlas e AtlasLoot sulla minimappa; adesso i dati sono dentro
+-- Grafite e l'accesso deve esserci lo stesso.
+---------------------------------------------------------------------------
+M.tools2 = CreateFrame("Frame", nil, mini)
+M.tools2:SetWidth(MINI_W)
+M.tools2:SetHeight(18)
+M.tools2:SetPoint("TOPLEFT", M.tools, "BOTTOMLEFT", 0, -3)
+
+M.dungeon = Button(M.tools2, "Dungeon", 62, { "Dungeon",
+  "Clic: apre o chiude nel pannello boss, quest e bottino di un dungeon.",
+  "Clic destro: il dungeon successivo, in ordine di livello." })
+M.dungeon:SetPoint("LEFT", M.tools2, "LEFT", 0, 0)
+M.raid = Button(M.tools2, "Raid", 44, { "Raid e boss del mondo",
+  "Clic: Molten Core, Blackwing Lair, Naxxramas, i due Ahn'Qiraj, Zul'Gurub,",
+  "Onyxia, Azuregos, Kazzak, i draghi di smeraldo.",
+  "Clic destro: il successivo." })
+M.raid:SetPoint("LEFT", M.dungeon, "RIGHT", 3, 0)
+M.pvp = Button(M.tools2, "PvP", 40, { "Campi di battaglia",
+  "Clic: Warsong Gulch, Arathi Basin, Alterac Valley.",
+  "Clic destro: il successivo.", "Mappa, punti e quest del campo." })
+M.pvp:SetPoint("LEFT", M.raid, "RIGHT", 3, 0)
+
+M.dungeon:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+M.raid:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+M.pvp:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+
+-- apre un raid o un campo di battaglia; con passo, scorre l'elenco
+local function ShowInstance(kind, passo)
+  local list = X.InstanceList and X.InstanceList(kind) or {}
+  local n = table.getn(list)
+  if n == 0 then Print("non ho mappe di questo tipo.") return end
+  local db = DB()
+  local memo = (kind == "pvp") and "lastPvp" or "lastRaid"
+  local i = 1
+  for k, e in ipairs(list) do if e.key == db[memo] then i = k end end
+  if passo then
+    i = i + passo
+    if i > n then i = 1 end
+    if i < 1 then i = n end
+  elseif S.previewInstance == list[i].key then
+    S.previewInstance = nil        -- gia' aperto: il clic lo chiude
+    UpdatePanel()
+    return
+  end
+  db[memo] = list[i].key
+  db.panel = true
+  S.previewDungeon = nil
+  S.previewInstance = list[i].key
+  UpdatePanel()
+end
+
+M.dungeon:SetScript("OnClick", function(a, b)
+  if Arg2(a, b) == "RightButton" and X.StepDungeon then
+    S.previewInstance = nil
+    if not S.previewDungeon then ToggleDungeon() else X.StepDungeon(1) end
+  else
+    ToggleDungeon()
+  end
+end)
+M.raid:SetScript("OnClick", function(a, b)
+  ShowInstance("raid", (Arg2(a, b) == "RightButton") and 1 or nil)
+end)
+M.pvp:SetScript("OnClick", function(a, b)
+  ShowInstance("pvp", (Arg2(a, b) == "RightButton") and 1 or nil)
+end)
+
 M.bar = CreateFrame("Frame", nil, mini)
 M.bar:SetWidth(MINI_W)
 M.bar:SetHeight(1)
-M.bar:SetPoint("TOPLEFT", M.tools, "BOTTOMLEFT", 0, -3)
+M.bar:SetPoint("TOPLEFT", M.tools2, "BOTTOMLEFT", 0, -3)
 
 M.info = mini:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
 M.info:SetPoint("TOPLEFT", M.bar, "BOTTOMLEFT", 2, -3)
@@ -178,7 +248,7 @@ LayoutButtons = function()
   end
   local rowsN = math.ceil(i / per)
   M.bar:SetHeight(math.max(1, rowsN * cell))
-  mini:SetHeight(MINI_H + 20 + 21 + math.max(1, rowsN * cell) + 6 + (DB().info and 28 or 0) + 4)
+  mini:SetHeight(MINI_H + 20 + 21 + 21 + math.max(1, rowsN * cell) + 6 + (DB().info and 28 or 0) + 4)
 end
 
 ---------------------------------------------------------------------------

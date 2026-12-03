@@ -94,6 +94,14 @@ function DumpLoot()
   local out = { "Grafite.LOOTBOSS = {" }
   local function add(s) out[table.getn(out) + 1] = s end
 
+  -- i boss del mondo stanno in tabelle a parte: le uniamo, le chiavi non si pestano
+  if AtlasLootWBBossButtons then
+    for k, v in pairs(AtlasLootWBBossButtons) do AtlasLootBossButtons[k] = v end
+  end
+  if AtlasLoot_Data["AtlasLootWBItems"] then
+    for k, v in pairs(AtlasLoot_Data["AtlasLootWBItems"]) do AtlasLoot_Data["AtlasLootItems"][k] = v end
+  end
+
   local keys = {}
   for k in pairs(AtlasLootBossButtons) do keys[table.getn(keys) + 1] = k end
   table.sort(keys)
@@ -210,7 +218,9 @@ def quests():
 def loot():
     # instances.en.lua riempie AtlasLootBossButtons e AtlasLoot_Data["AtlasLootItems"],
     # che il Core di AtlasLoot dichiara: qui basta la tabella vuota.
-    lua = lua_run("AtlasLoot_Data = {}", read("AtlasLoot", "Instances", "instances.en.lua"))
+    lua = lua_run("AtlasLoot_Data = {}",
+                  read("AtlasLoot", "Instances", "instances.en.lua"),
+                  read("AtlasLoot", "WorldBosses", "worldbosses.en.lua"))
     text = lua.globals().DumpLoot()
     write("dati_bottino.lua", HEAD_LOOT + text + "\n")
     print("  %d oggetti" % lua.globals()._loot_count)

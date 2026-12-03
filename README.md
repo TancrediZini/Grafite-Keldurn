@@ -7,7 +7,7 @@ Keldurn**. La minimappa si ingrandisce e diventa mappa, una freccia ti porta
 all'obiettivo della quest attraverso le zone, e un pannello tiene insieme
 quest, guida di livellamento e dungeon.
 
-Versione **0.5.0** · licenza GPL-2.0-or-later · richiede pfQuest
+Versione **0.6.0** · licenza GPL-2.0-or-later · richiede pfQuest
 
 ## Cosa fa
 
@@ -22,6 +22,10 @@ Versione **0.5.0** · licenza GPL-2.0-or-later · richiede pfQuest
 - **Pannello dungeon** con i boss in ordine di percorso, la mappa del dungeon,
   le quest che ci si fanno dentro e il bottino di ogni boss con la probabilità:
   tutto incluso, senza altri addon.
+- **Raid e campi di battaglia** con i loro pulsanti sulla minimappa: Molten
+  Core, Blackwing Lair, Naxxramas, i due Ahn'Qiraj, Zul'Gurub, Onyxia e i boss
+  del mondo; Warsong Gulch, Arathi Basin, Alterac Valley. Mappa, boss, bottino
+  e quest. Anche `/gf raid molten`, `/gf pvp arathi`.
 - **Consigli** per il tuo livello: dove andare a fare esperienza, quali dungeon
   sono alla tua portata (`/gf consigli`).
 - **Servizi delle città**: il più vicino fra volo, locanda, riparazione,

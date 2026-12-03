@@ -252,15 +252,14 @@ do
     return AQUEST and AQUEST[name]
   end
 
-  X.AQ = function(dname)
-    if cache[dname] then return cache[dname] end
+  -- tutte le quest delle istanze la cui didascalia soddisfa Vuoi()
+  local function Raccogli(Vuoi)
     local out = {}
     local horde = (UnitFactionGroup and UnitFactionGroup("player")) == "Horde"
     for i = 1, 40 do
       local caption = AQV("Inst" .. i .. "Caption")
       if type(caption) == "string" then
-        local d = DungeonName(AQ_CAPTION[caption] or caption)
-        if d == dname then
+        if Vuoi(caption) then
           local count = tonumber((string.gsub(AQV("Inst" .. i .. (horde and "QAH" or "QAA")) or "", "%D.*$", ""))) or 0
           for k = 1, math.max(count, 1) + 3 do
             local base = "Inst" .. i .. "Quest" .. k .. (horde and "_HORDE" or "")
@@ -284,8 +283,95 @@ do
         end
       end
     end
-    cache[dname] = out
     return out
+  end
+
+  X.AQ = function(dname)
+    if cache[dname] then return cache[dname] end
+    cache[dname] = Raccogli(function(cap) return DungeonName(AQ_CAPTION[cap] or cap) == dname end)
+    return cache[dname]
+  end
+
+  -- per raid e campi di battaglia la didascalia la sappiamo gia'
+  X.AQCap = function(want)
+    if not want then return {} end
+    local k = "#" .. want
+    if cache[k] then return cache[k] end
+    cache[k] = Raccogli(function(cap) return cap == want end)
+    return cache[k]
+  end
+end
+
+---------------------------------------------------------------------------
+-- Raid e campi di battaglia
+---------------------------------------------------------------------------
+-- Per i 19 dungeon Grafite ha un percorso dei boss scritto a mano
+-- (data/dati_dungeon.lua). Per raid e PvP non ce l'ha, ma le mappe di Atlas
+-- hanno le righe numerate con l'id del PNG: bastano per elenco, livelli,
+-- bottino (stessa riga in LOOTBOSS) e quest.
+---------------------------------------------------------------------------
+do
+  local RAID = { "MoltenCore", "BlackwingLair", "OnyxiasLair", "ZulGurub",
+    "TheRuinsofAhnQiraj", "TheTempleofAhnQiraj", "Naxxramas",
+    "Azuregos", "LordKazzak", "FourDragons" }
+  local PVP = { "WarsongGulch", "ArathiBasin", "AlteracValleyNorth", "AlteracValleySouth" }
+  -- didascalia con cui AtlasQuest le chiama
+  local CAP = {
+    MoltenCore = "Molten Core", BlackwingLair = "Blackwing Lair",
+    OnyxiasLair = "Onyxias Lair", ZulGurub = "Zul'Gurub",
+    TheRuinsofAhnQiraj = "Ruins of Ahn'Qiraj", TheTempleofAhnQiraj = "Temple of Ahn'Qiraj",
+    Naxxramas = "Naxxramas", Azuregos = "Azuregos", LordKazzak = "Lord Kazzak",
+    FourDragons = "Dragons of Nightmare", WarsongGulch = "Warsong Gulch",
+    ArathiBasin = "Arathi Basin", AlteracValleyNorth = "Alterac Valley",
+    AlteracValleySouth = "Alterac Valley",
+  }
+  local cache = {}
+
+  local function Nome(key, t)
+    return (type(t.ZoneName) == "table" and t.ZoneName[1]) or key
+  end
+
+  X.InstanceKind = function(key)
+    for _, k in ipairs(RAID) do if k == key then return "raid" end end
+    for _, k in ipairs(PVP) do if k == key then return "pvp" end end
+    return nil
+  end
+
+  X.InstanceList = function(kind)
+    local out = {}
+    for _, key in ipairs((kind == "pvp") and PVP or RAID) do
+      local t = ATLAS and ATLAS[key]
+      if t then
+        table.insert(out, { key = key, kind = kind, name = Nome(key, t), levels = t.LevelRange or "" })
+      end
+    end
+    return out
+  end
+
+  X.InstanceInfo = function(key)
+    if cache[key] then return cache[key] end
+    local t = ATLAS and ATLAS[key]
+    if not t then return nil end
+    local e = { key = key, kind = X.InstanceKind(key), name = Nome(key, t),
+                levels = t.LevelRange or "", caption = CAP[key], bosses = {}, lines = {} }
+    for i, line in ipairs(t) do
+      if type(line) == "table" and line[1] then
+        local text = Trim(StripColors(line[1]))
+        if text ~= "" then table.insert(e.lines, text) end
+        if line[2] == 2 and line[3] then
+          local _, _, num, nome = string.find(text, "^(%w+)%)%s*(.+)$")
+          if num and nome then
+            local b = { name = Trim(nome), ids = { line[3] }, atlas = num,
+                        atlasKey = key, atlasIndex = i, note = "", drops = {} }
+            local data = pfDB and pfDB["units"] and pfDB["units"]["data"] and pfDB["units"]["data"][line[3]]
+            if data and data["lvl"] then b.lvl = data["lvl"] end
+            table.insert(e.bosses, b)
+          end
+        end
+      end
+    end
+    cache[key] = e
+    return e
   end
 end
 

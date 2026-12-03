@@ -53,6 +53,12 @@ end
 -- I dati vengono da Atlas e stanno in data/dati_atlas.lua; le immagini in Images/Maps.
 local function AtlasEntries(dname)
   if type(ATLAS) ~= "table" or not dname then return {} end
+  -- raid e campi di battaglia: il nome e' gia' la chiave della mappa
+  if ATLAS[dname] then
+    local t = ATLAS[dname]
+    return { { key = dname, ent = false,
+               name = (type(t.ZoneName) == "table" and t.ZoneName[1]) or dname } }
+  end
   local zd = ZoneData(dname)
   local id = zd and zd.id
   local out = {}
@@ -430,6 +436,52 @@ local function BuildSpecs()
   local specs = {}
   local board = QuestBoard()
   local dname, inside = ActiveDungeon()
+
+  -- raid o campo di battaglia scelto dai pulsanti: ha la precedenza sui
+  -- dungeon in anteprima, non su quello in cui sei davvero dentro
+  local inst = (not inside) and S.previewInstance and X.InstanceInfo and X.InstanceInfo(S.previewInstance)
+  if inst then
+    local killed = (db.run.zone == inst.key) and db.run.killed or {}
+    SetHead(inst.name .. " |cffaaaaaa(" .. inst.levels .. ")|r",
+            (inst.kind == "pvp") and "PvP" or "raid")
+    if table.getn(inst.bosses) > 0 then
+      for i, b in ipairs(inst.bosses) do
+        local k = killed[b.name]
+        local left = (k and "|cff777777" or "|cffffffff") .. i .. ". " .. b.name .. "|r"
+        local right = k and "|cff55ff55ucciso|r" or ("|cffaaaaaalv " .. (b.lvl or "?") .. "|r")
+        if b.atlas then right = "|cff88ccffmappa " .. b.atlas .. "|r  " .. right end
+        table.insert(specs, { kind = "boss", boss = b, dungeon = inst.key, left = left, right = right })
+      end
+    else
+      -- i campi di battaglia non hanno boss: vale la legenda della mappa
+      for _, l in ipairs(inst.lines) do
+        if table.getn(specs) < 20 then
+          table.insert(specs, { kind = "obj", left = "  |cffcccccc" .. l .. "|r" })
+        end
+      end
+    end
+    table.insert(specs, { kind = "sep", left = "|cffffd200Quest|r" })
+    local aq = (inst.caption and X.AQCap) and X.AQCap(inst.caption) or {}
+    local byLow = {}
+    for _, q in ipairs(board.list) do byLow[Lower(q.title)] = q end
+    local level = UnitLevel("player") or 1
+    for _, a in ipairs(aq) do
+      local q = byLow[Lower(a.title)]
+      if q then
+        AddQuestSpecs(specs, q)
+      else
+        local right = (a.attain and a.attain > level) and ("|cffff6666liv. " .. a.attain .. "|r") or "|cffffcc00da prendere|r"
+        table.insert(specs, { kind = "aq", q = a, left = "  " .. DiffColor(a.level or level) .. "[" .. (a.level or "?") .. "] " .. a.title .. "|r", right = right })
+      end
+    end
+    if table.getn(aq) == 0 then
+      table.insert(specs, { kind = "obj", left = "  |cff888888nessuna|r" })
+    end
+    table.insert(specs, { kind = "more", left = "|cff88aaffApri la mappa|r", action = "dmap", dungeon = inst.key })
+    table.insert(specs, { kind = "more", left = "|cff88aaffTorna alle quest|r", action = "closepreview" })
+    return specs
+  end
+
   if dname then
     local info = DungeonInfo(dname)
     if inside then CheckRun(dname) end
@@ -752,7 +804,7 @@ PanelClick = function(s, button)
   elseif s.kind == "more" then
     if s.action == "showhidden" then db.showUntracked = true
     elseif s.action == "resetrun" then db.run = { zone = ActiveDungeon(), killed = {}, t = Now() } Print("boss azzerati.")
-    elseif s.action == "closepreview" then S.previewDungeon = nil
+    elseif s.action == "closepreview" then S.previewDungeon = nil S.previewInstance = nil
     elseif s.action == "dmap" and G.ShowDungeonMap then G.ShowDungeonMap(s.dungeon)
     elseif s.action == "hidehidden" then db.showUntracked = false
     elseif s.action == "gprev" then X.GuideMove(-1) ResolveTarget()
@@ -826,9 +878,10 @@ end
 P.dprev:SetScript("OnClick", function() X.StepDungeon(-1) end)
 P.dnext:SetScript("OnClick", function() X.StepDungeon(1) end)
 
-P.dungeon:SetScript("OnClick", function()
+local function ToggleDungeon()
   local _, inside = ActiveDungeon()
   if inside then Print("sei dentro un dungeon: il pannello lo mostra gia'.") return end
+  S.previewInstance = nil
   if S.previewDungeon then
     S.previewDungeon = nil
   else
@@ -837,9 +890,10 @@ P.dungeon:SetScript("OnClick", function()
     db.lastDungeon = S.previewDungeon
   end
   UpdatePanel()
-end)
+end
+P.dungeon:SetScript("OnClick", ToggleDungeon)
 
-G.SetHead = SetHead
+G.SetHead = SetHead G.ToggleDungeon = ToggleDungeon
 
 ---------------------------------------------------------------------------
 -- Esportati per i file successivi

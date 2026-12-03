@@ -266,7 +266,8 @@ local function Help()
   Print("  /gf volo | locanda | riparazione | mercante | posta | asta | banca | spirito | stalla")
   Print("  /gf nuove  -  nuova quest piu' vicina     /gf filone  -  filone piu' vicino")
   Print("  /gf salva <nome>  -  salva un punto qui     /gf punti  -  elenco     /gf cancella <nome>")
-  Print("  /gf dungeon [nome]  -  pannello dungeon     /gf grigie  -  mostra/nasconde quest grigie")
+  Print("  /gf dungeon [nome]  -  pannello dungeon     /gf raid [nome]     /gf pvp [nome]")
+  Print("  /gf grigie  -  mostra/nasconde quest grigie")
   Print("  /gf righe N     /gf bottoni  -  pulsanti raccolti     /gf reset  -  riposiziona tutto")
   Print("  /gf trasparenza 70  -  quanto si vede il gioco attraverso i riquadri (anche dal pulsante sulla minimappa)")
   Print("  /gf cerchio  -  chi disegna la cornice rotonda     /gf cerchio bordo  -  la mostra o la nasconde")
@@ -485,7 +486,37 @@ CMD.filone = function()
 end
 CMD.miniera = CMD.filone
 
+-- raid, boss del mondo e campi di battaglia: stessa logica dei pulsanti
+-- Raid e PvP sulla minimappa, ma col nome si va diretti.
+local function OpenInstance(kind, rest)
+  local list = X.InstanceList and X.InstanceList(kind) or {}
+  if table.getn(list) == 0 then Print("non ho mappe di questo tipo.") return end
+  local db = DB()
+  local memo = (kind == "pvp") and "lastPvp" or "lastRaid"
+  local pick
+  if rest and rest ~= "" then
+    for _, e in ipairs(list) do
+      if string.find(Lower(e.name), Lower(rest), 1, true) then pick = e break end
+    end
+    if not pick then Print("non trovo: " .. rest) return end
+  else
+    pick = list[1]
+    for _, e in ipairs(list) do if e.key == db[memo] then pick = e end end
+  end
+  db[memo] = pick.key
+  db.panel = true
+  S.previewDungeon = nil
+  S.previewInstance = pick.key
+  UpdatePanel()
+  Print(pick.name .. " nel pannello.")
+end
+
+CMD.raid = function(rest) OpenInstance("raid", rest) end
+CMD.pvp = function(rest) OpenInstance("pvp", rest) end
+CMD.bg = CMD.pvp
+
 CMD.dungeon = function(rest, db)
+  S.previewInstance = nil
   if rest == "" then
     if S.previewDungeon then
       S.previewDungeon = nil

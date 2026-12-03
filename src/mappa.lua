@@ -641,7 +641,11 @@ local function FollowPlayer()
 end
 
 local function MapTitle()
-  if big.dungeon then return "Grafite - " .. big.dungeon end
+  if big.dungeon then
+    -- per raid e campi di battaglia big.dungeon e' la chiave della mappa
+    local inst = X.InstanceInfo and X.InstanceInfo(big.dungeon)
+    return "Grafite - " .. ((inst and inst.name) or big.dungeon)
+  end
   return "Grafite - " .. (big.zone or "?") .. (X.ZoneLevelText and X.ZoneLevelText(big.zone) or "")
 end
 

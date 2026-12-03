@@ -123,6 +123,15 @@ Due cose che l'utente ha visto provando la 0.2.0:
 - Resta `/gf cerchio nascondi NOME` per i riquadri (`DB().hideFrames`).
 - `tests/mock.lua` ha ora `GetRegions`/`GetObjectType`, due texture finte su `Minimap`, i riquadri di Blizzard, e `CreateFrame` registra i riquadri con nome in `_G` come fa il gioco. La prova e' `tests/tcerchio.lua`.
 
+### Raid e campi di battaglia — 0.6.0
+I 19 dungeon hanno un percorso dei boss scritto a mano in `data/dati_dungeon.lua`. Raid e PvP no, e non lo avranno: `X.InstanceInfo(chiave)` in `moduli.lua` ricava l'elenco dalle **righe numerate della mappa di Atlas** (quelle con tipo PNG e l'id), e da li' vengono nome, livello (da `pfDB`), numero sulla mappa e bottino (`LOOTBOSS[chiave][riga]`, stessa riga).
+- `X.InstanceList("raid"|"pvp")` legge due elenchi scritti a mano in `moduli.lua`: 10 raid (compresi i tre boss del mondo) e 4 voci PvP. Scritti a mano e non dedotti da `PlayerLimit` perche' LBRS e UBRS risultano da 10 e sono gia' nei dungeon, e i campi di battaglia non si distinguono dai raid.
+- `CAP` traduce la chiave della mappa nella didascalia con cui AtlasQuest chiama l'istanza (`MoltenCore` → `"Molten Core"`), e `X.AQCap(didascalia)` ne prende le quest. Warsong Gulch non ne ha nemmeno in AtlasQuest ("No Quests"): il pannello scrive "nessuna", ed e' giusto cosi'.
+- I campi di battaglia non hanno boss numerati: il pannello mostra la **legenda della mappa** (`inst.lines`) al posto dell'elenco.
+- `AtlasEntries(nome)` accetta ora anche una chiave di `ATLAS`: cosi' `ShowDungeonMap("MoltenCore")` e la legenda funzionano senza altro codice. `MapTitle` usa `X.InstanceInfo` per scrivere "Molten Core" invece di "MoltenCore".
+- Interfaccia: **seconda riga di pulsanti sulla minimappa** (`M.tools2`: Dungeon, Raid, PvP; clic apre, clic destro scorre). Rimpiazza i pulsanti di Atlas e AtlasLoot che l'utente aveva perso spegnendo quegli addon. Anche `/gf raid [nome]` e `/gf pvp [nome]`. Se aggiungi una riga di pulsanti, ricordati di `mini:SetHeight` in `LayoutButtons`.
+- Il bottino dei boss del mondo sta in tabelle a parte di AtlasLoot (`AtlasLootWBBossButtons`, `AtlasLootWBItems`): l'estrattore le unisce alle altre.
+
 ### Fase 2: incorporare Atlas e AtlasQuest — **FATTA** (0.4.0)
 - `tools/estrai_atlas.py` esegue `Atlas/AtlasMaps.lua` in lupa con `AceLibrary` finta: le librerie Babble e AceLocale diventano tabelle che restituiscono la chiave, e le chiavi **sono gia' l'inglese**. Poi serializza in `data/dati_atlas.lua` (115 voci, 206 KB) con le chiavi in ordine alfabetico, cosi' due estrazioni di seguito danno lo stesso file. Stessa cosa per i globali `Inst...` di `AtlasQuest/Locale/localization.en.lua` in `data/dati_aquest.lua` (4573 variabili, 351 KB), e copia le 115 immagini in `Images/Maps` (28 MB; nello ZIP diventano 16 MB).
 - Chi li leggeva da fuori ora li legge da dentro: `AtlasEntries` e `DungeonInfo` in `dungeon.lua`, `DrawDungeon` e la legenda in `mappa.lua`, `X.Guides` e `X.AQ` in `moduli.lua` (dove `Glob(nome)` e' diventata `AQV(nome)`, una lettura di `AQUEST`). Il percorso delle immagini e' `Interface\\AddOns\\Grafite\\Images\\Maps\\<chiave>`.
