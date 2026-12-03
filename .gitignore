@@ -1,0 +1,18 @@
+# Sorgenti di altri addon: stanno qui solo da consultare, non fanno parte di
+# Grafite e non vanno nel repository (76 MB, licenze di terzi; AtlasLoot non
+# dichiara nessuna licenza). Vedi CLAUDE.md, "Obiettivo del progetto".
+/Atlas/
+/AtlasLoot/
+/AtlasQuest/
+/Filoni/
+/pfQuest/
+
+# Generati da tools/build.py: si rifanno con un comando.
+/dist/
+
+# Cartella vuota rimasta da un vecchio spostamento.
+/grafite-dev/
+
+# Python
+__pycache__/
+*.pyc

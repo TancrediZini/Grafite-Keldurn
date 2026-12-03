@@ -1,0 +1,9 @@
+## Interface: 11200
+## Title: Grafite
+## Notes: Mappa e minimappa in stile Carbonite, percorso quest con freccia, dungeon, filoni (usa il database di pfQuest)
+## Author: Tancredi & Claude
+## Version: 1.4.2
+## Dependencies: pfQuest
+## OptionalDeps: Filoni, Atlas, AtlasLoot, AtlasQuest, KeldurnSellPrice
+## SavedVariables: GrafiteDB
+Grafite.lua

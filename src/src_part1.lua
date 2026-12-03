@@ -1,0 +1,374 @@
+-- Grafite 1.1 - mappa in stile Carbonite per WoW 1.12 (Keldurn)
+-- Minimappa integrata, mappa grande, percorso quest con freccia (anche tra zone),
+-- pannello quest espandibile, pannello dungeon, filoni, punti personali, cadavere.
+--
+-- Usa il database di pfQuest (nodi quest, PNG, oggetti, drop, dimensioni zone)
+-- e i filoni registrati da Filoni, se c'e'.
+-- Posizione delle zone sul continente: dati di Astrolabe (James Carrothers,
+-- LGPL 2.1, vedi lgpl.txt), riportati nella tabella WORLD.
+-- Nomi globali: solo GrafiteDB (dati salvati) e i comandi /grafite e /gf.
+-- Codice compatibile con Lua 5.0 e 5.1: niente #, %, select, gmatch.
+
+local VERSION = "1.4.2"
+
+local function Print(msg)
+  DEFAULT_CHAT_FRAME:AddMessage("|cff9fb7c9Grafite|r: " .. msg)
+end
+
+-- funzioni dei moduli aggiunti (guida, voli, bottino...), raccolte in una tabella
+local X = {}
+
+---------------------------------------------------------------------------
+-- Utilita'
+---------------------------------------------------------------------------
+local TWO_PI = 2 * math.pi
+local WHITE = "Interface\\Buttons\\WHITE8X8"
+
+local function Mod(a, b) return a - math.floor(a / b) * b end
+
+local function Clamp(v, lo, hi)
+  if v < lo then return lo elseif v > hi then return hi end
+  return v
+end
+
+local function Atan2(y, x)
+  if math.atan2 then return math.atan2(y, x) end
+  return math.atan(y, x)
+end
+
+local function Round(v) return math.floor(v + 0.5) end
+local function Lower(s) return s and string.lower(s) or "" end
+
+local function Trim(s)
+  s = string.gsub(s or "", "^%s+", "")
+  s = string.gsub(s, "%s+$", "")
+  return s
+end
+
+-- cella dello sprite della freccia di pfQuest (9 x 12 = 108 pose).
+-- angle: radianti in senso antiorario, 0 = avanti / nord.
+local function SpriteCoords(angle)
+  local cell = Mod(math.floor(Mod(angle, TWO_PI) / TWO_PI * 108 + 0.5), 108)
+  local col = Mod(cell, 9)
+  local row = math.floor(cell / 9)
+  return col * 56 / 512, (col + 1) * 56 / 512, row * 42 / 512, (row + 1) * 42 / 512
+end
+
+local function PfPath()
+  if pfQuestConfig and pfQuestConfig.path then return pfQuestConfig.path end
+  return "Interface\\AddOns\\pfQuest"
+end
+
+local function Img(name) return PfPath() .. "\\img\\" .. name end
+
+local function Facing()
+  if GetPlayerFacing then
+    local f = GetPlayerFacing()
+    if f then return f end
+  end
+  if pfQuestCompat and pfQuestCompat.GetPlayerFacing then
+    local ok, f = pcall(pfQuestCompat.GetPlayerFacing)
+    if ok and type(f) == "number" then return f end
+  end
+  return nil
+end
+
+local DIRS = { "N", "NO", "O", "SO", "S", "SE", "E", "NE" }
+
+-- direzione cardinale da uno spostamento in iarde (y verso sud)
+local function Compass(dx, dy)
+  local a = Mod(-Atan2(dx, -dy), TWO_PI)
+  local idx = Mod(math.floor(a / (TWO_PI / 8) + 0.5), 8)
+  return DIRS[idx + 1]
+end
+
+local function TimeText(s)
+  if not s or s > 359999 then return nil end
+  s = math.floor(s)
+  if s >= 3600 then
+    return string.format("%d:%02d:%02d", math.floor(s / 3600), Mod(math.floor(s / 60), 60), Mod(s, 60))
+  end
+  return string.format("%d:%02d", math.floor(s / 60), Mod(s, 60))
+end
+
+local function Solid(tex, r, g, b, a)
+  tex:SetTexture(WHITE)
+  tex:SetVertexColor(r, g, b)
+  tex:SetAlpha(a or 1)
+end
+
+local function HexColor(r, g, b)
+  return string.format("|cff%02x%02x%02x", math.floor(r * 255), math.floor(g * 255), math.floor(b * 255))
+end
+
+local function Shift() return IsShiftKeyDown and IsShiftKeyDown() end
+local function Ctrl() return IsControlKeyDown and IsControlKeyDown() end
+
+-- argomenti dei gestori: funziona con lo stile 1.12 (arg1) e con quello di Keldurn (self, arg)
+local function Arg(a, b)
+  if b ~= nil then return b end
+  if a ~= nil and type(a) ~= "table" then return a end
+  return arg1
+end
+
+---------------------------------------------------------------------------
+-- Dati salvati
+---------------------------------------------------------------------------
+local LAYERS = { "quest", "nuove", "filoni", "miniere", "servizi", "punti", "gruppo" }
+
+local function DB()
+  if type(GrafiteDB) ~= "table" then GrafiteDB = {} end
+  local d = GrafiteDB
+  local tables = { "files", "layers", "expanded", "untracked", "notes", "run", "collapsed" }
+  for _, k in ipairs(tables) do
+    if type(d[k]) ~= "table" then d[k] = {} end
+  end
+  for _, l in ipairs(LAYERS) do
+    if d.layers[l] == nil then d.layers[l] = true end
+  end
+  if type(d.run.killed) ~= "table" then d.run.killed = {} end
+  local defaults = {
+    auto = true, arrow = true, panel = true, zoom = 2, follow = true,
+    panelRows = 10, mini = true, info = true, hideGray = true, showUntracked = false,
+    arrowSource = "quest", panelMode = "quest", warnings = true, panelLines = 26,
+  }
+  for k, v in pairs(defaults) do
+    if d[k] == nil then d[k] = v end
+  end
+  return d
+end
+
+---------------------------------------------------------------------------
+-- Zone sul continente (iarde). { continente, file mappa, larghezza, altezza, x, y }
+---------------------------------------------------------------------------
+--@@WORLD@@
+
+local CONTINENTS = { [1] = "Kalimdor", [2] = "Regni Orientali" }
+
+local DUNGEON_ALIAS = {
+  ["Sunken Temple"] = "The Temple of Atal'Hakkar",
+  ["Stormwind Stockade"] = "The Stockade",
+  ["Deadmines"] = "The Deadmines",
+}
+
+-- boss in ordine di percorso: { nome, opzionale, nota }
+--@@DUNGEONS@@
+
+local function DungeonName(zone)
+  if not zone then return nil end
+  zone = DUNGEON_ALIAS[zone] or zone
+  if DUNGEONS[zone] then return zone end
+  return nil
+end
+
+---------------------------------------------------------------------------
+-- Zone e posizione
+---------------------------------------------------------------------------
+local zoneCache = {}
+
+-- id pfQuest e dimensioni in iarde di una zona
+local function ZoneData(name)
+  if not name then return nil end
+  local z = zoneCache[name]
+  if z then return z end
+  z = {}
+  if pfMap and pfMap.GetMapIDByName then z.id = pfMap:GetMapIDByName(name) end
+  local size = z.id and pfDB and pfDB["minimap"] and pfDB["minimap"][z.id]
+  if size and size[1] and size[2] then
+    z.w, z.h = size[1], size[2]
+  elseif WORLD[name] then
+    z.w, z.h = WORLD[name][3], WORLD[name][4]
+  else
+    z.w, z.h, z.approx = 3000, 2000, true
+  end
+  zoneCache[name] = z
+  return z
+end
+
+local function ZoneNameByID(id)
+  if pfMap and pfMap.GetMapNameByID then return pfMap:GetMapNameByID(id) end
+  return pfDB and pfDB["zones"] and pfDB["zones"]["loc"] and pfDB["zones"]["loc"][id]
+end
+
+-- posizione sul continente in iarde
+local function World(zone, x, y)
+  local e = WORLD[zone]
+  if not e then return nil end
+  return e[1], e[5] + x / 100 * e[3], e[6] + y / 100 * e[4]
+end
+
+-- distanza in iarde e spostamento (dx est, dy sud) tra due punti, anche in zone diverse
+-- dello stesso continente. nil se non calcolabile.
+local function Dist(z1, x1, y1, z2, x2, y2)
+  if not z1 or not z2 then return nil end
+  local dx, dy
+  if z1 == z2 then
+    local z = ZoneData(z1)
+    dx = (x2 - x1) / 100 * z.w
+    dy = (y2 - y1) / 100 * z.h
+  else
+    local c1, a1, b1 = World(z1, x1, y1)
+    local c2, a2, b2 = World(z2, x2, y2)
+    if not c1 or not c2 or c1 ~= c2 then return nil end
+    dx, dy = a2 - a1, b2 - b1
+  end
+  return math.sqrt(dx * dx + dy * dy), dx, dy
+end
+
+local function MapOpen()
+  return WorldMapFrame and WorldMapFrame:IsVisible()
+end
+
+local function MapZoneName()
+  if GetCurrentMapContinent and GetCurrentMapZone and GetMapZones then
+    local c, z = GetCurrentMapContinent(), GetCurrentMapZone()
+    if c and z and c > 0 and z > 0 then
+      local zones = { GetMapZones(c) }
+      if zones[z] then return zones[z] end
+    end
+  end
+  return nil
+end
+
+local here = { t = 0 }
+local lastReset = 0
+
+-- zona, x, y (0..100) del giocatore, oppure nil (dungeon, posizione ignota)
+local function Here()
+  local now = GetTime()
+  if not MapOpen() and (now - lastReset > 1 or not here.zone) then
+    lastReset = now
+    if SetMapToCurrentZone then SetMapToCurrentZone() end
+  end
+  local x, y = GetPlayerMapPosition("player")
+  if x and y and (x > 0 or y > 0) then
+    local zone = MapZoneName()
+    local fromMap = zone and true
+    if not zone and not MapOpen() then zone = GetRealZoneText and GetRealZoneText() end
+    if zone and zone ~= "" then
+      if fromMap and here.zone ~= zone and not MapOpen() and GetMapInfo and not WORLD[zone] then
+        local f = GetMapInfo()
+        if f and f ~= "" then DB().files[zone] = f end
+      end
+      here.zone, here.x, here.y, here.t = zone, x * 100, y * 100, now
+      return zone, here.x, here.y
+    end
+  end
+  if MapOpen() and here.zone and now - here.t < 60 then
+    return here.zone, here.x, here.y
+  end
+  if not MapOpen() then here.zone = nil end
+  return nil
+end
+
+local zoneOrder
+local function ZoneOrder()
+  if zoneOrder then return zoneOrder end
+  zoneOrder = {}
+  if GetMapZones then
+    for c = 1, 2 do
+      local zs = { GetMapZones(c) }
+      for z = 1, table.getn(zs) do
+        table.insert(zoneOrder, { name = zs[z], c = c, z = z })
+      end
+    end
+  end
+  return zoneOrder
+end
+
+-- nome del file delle tessere della mappa di una zona
+local function MapFile(zone)
+  if not zone then return nil end
+  if WORLD[zone] then return WORLD[zone][2] end
+  local f = DB().files[zone]
+  if f then return f end
+  if MapOpen() or not SetMapZoom or not GetMapInfo then return nil end
+  for _, e in ipairs(ZoneOrder()) do
+    if e.name == zone then
+      SetMapZoom(e.c, e.z)
+      f = GetMapInfo()
+      if SetMapToCurrentZone then SetMapToCurrentZone() end
+      lastReset = GetTime()
+      if f and f ~= "" then DB().files[zone] = f return f end
+      return nil
+    end
+  end
+  return nil
+end
+
+---------------------------------------------------------------------------
+-- Registro delle quest
+---------------------------------------------------------------------------
+local function QuestLogTitle(i)
+  if pfQuestCompat and pfQuestCompat.GetQuestLogTitle then
+    return pfQuestCompat.GetQuestLogTitle(i)
+  end
+  return GetQuestLogTitle(i)
+end
+
+-- id delle quest dal registro interno di pfQuest (senza toccare la selezione del registro)
+local function PfQuestIDs()
+  local byIdx, byTitle = {}, {}
+  if pfQuest and type(pfQuest.questlog) == "table" then
+    for qid, e in pairs(pfQuest.questlog) do
+      if type(e) == "table" then
+        if e.qlogid then byIdx[e.qlogid] = qid end
+        if e.title then byTitle[e.title] = qid end
+      end
+    end
+  end
+  return byIdx, byTitle
+end
+
+-- { idx, title, level, header, complete, failed, objectives = { {text, done} }, qid }
+local function QuestLog()
+  local list, byIdx, byTitle = {}, {}, {}
+  local n = GetNumQuestLogEntries and GetNumQuestLogEntries() or 0
+  local header
+  local idByIdx, idByTitle = PfQuestIDs()
+  for i = 1, n do
+    local title, level, _, isHeader, _, complete = QuestLogTitle(i)
+    if title and isHeader then
+      header = title
+    elseif title then
+      local q = { idx = i, title = title, level = level or 0, header = header, objectives = {} }
+      local num = GetNumQuestLeaderBoards(i) or 0
+      local allDone = true
+      for j = 1, num do
+        local text, _, done = GetQuestLogLeaderBoard(j, i)
+        table.insert(q.objectives, { text = text or "", done = done and true or false })
+        if not done then allDone = false end
+      end
+      q.complete = (complete and complete == 1) or (num > 0 and allDone) or (num == 0) or false
+      if complete and complete == -1 then q.failed = true q.complete = false end
+      q.qid = idByTitle[title] or idByIdx[i]
+      table.insert(list, q)
+      byIdx[i] = q
+      byTitle[title] = q
+    end
+  end
+  return list, byIdx, byTitle
+end
+
+-- formula della 1.12 calcolata qui: la GetQuestGreenRange del client Keldurn
+-- vuole argomenti diversi e da' errore
+local function GreenRange(level)
+  if level <= 5 then return 5 end
+  if level <= 39 then return math.floor(level / 10) + 4 end
+  return math.floor(level / 5)
+end
+
+local function IsGray(qlvl)
+  qlvl = tonumber(qlvl)
+  if not qlvl then return false end
+  local level = UnitLevel("player") or 1
+  return (level - qlvl) > GreenRange(level)
+end
+
+local function DiffColor(level)
+  local c
+  if GetDifficultyColor then c = GetDifficultyColor(level or 0) end
+  if not c and pfQuestCompat and pfQuestCompat.GetDifficultyColor then c = pfQuestCompat.GetDifficultyColor(level or 0) end
+  if c and c.r then return HexColor(c.r, c.g, c.b) end
+  return "|cffffd200"
+end

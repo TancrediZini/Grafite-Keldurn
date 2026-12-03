@@ -1,0 +1,563 @@
+
+---------------------------------------------------------------------------
+-- Punti di una zona: quest, nuove quest, filoni, miniere, servizi, punti personali
+---------------------------------------------------------------------------
+local SERVICES = {
+  flight       = { label = "Maestro di volo",      short = "F", r = 0.30, g = 0.90, b = 0.30 },
+  innkeeper    = { label = "Locandiere",           short = "L", r = 1.00, g = 0.80, b = 0.40 },
+  repair       = { label = "Riparazioni",          short = "R", r = 0.80, g = 0.80, b = 0.80 },
+  vendor       = { label = "Mercante",             short = "V", r = 0.90, g = 0.90, b = 0.50 },
+  mailbox      = { label = "Cassetta postale",     short = "P", r = 0.40, g = 0.70, b = 1.00 },
+  auctioneer   = { label = "Casa d'aste",          short = "A", r = 1.00, g = 0.60, b = 0.20 },
+  banker       = { label = "Banca",                short = "B", r = 1.00, g = 0.95, b = 0.30 },
+  spirithealer = { label = "Guaritore spirituale", short = "S", r = 0.60, g = 0.90, b = 1.00 },
+  stablemaster = { label = "Stalliere",            short = "T", r = 0.70, g = 0.50, b = 0.30 },
+}
+
+local SERVICE_WORDS = {
+  volo = "flight", flight = "flight", grifone = "flight", wyvern = "flight",
+  locanda = "innkeeper", inn = "innkeeper", oste = "innkeeper",
+  riparazione = "repair", riparazioni = "repair", ripara = "repair", repair = "repair",
+  mercante = "vendor", vendor = "vendor", vendi = "vendor",
+  posta = "mailbox", mail = "mailbox", cassetta = "mailbox",
+  asta = "auctioneer", aste = "auctioneer", ah = "auctioneer",
+  banca = "banker", bank = "banker",
+  spirito = "spirithealer", guaritore = "spirithealer",
+  stalla = "stablemaster", stalliere = "stablemaster",
+}
+
+local VEINS = {
+  ["Copper Vein"]               = { req = 1,   r = 0.95, g = 0.55, b = 0.20 },
+  ["Tin Vein"]                  = { req = 65,  r = 0.70, g = 0.80, b = 0.80 },
+  ["Incendicite Mineral Vein"]  = { req = 65,  r = 1.00, g = 0.30, b = 0.10 },
+  ["Silver Vein"]               = { req = 75,  r = 0.85, g = 0.85, b = 1.00 },
+  ["Lesser Bloodstone Deposit"] = { req = 75,  r = 0.80, g = 0.10, b = 0.10 },
+  ["Iron Deposit"]              = { req = 125, r = 0.60, g = 0.60, b = 0.60 },
+  ["Indurium Mineral Vein"]     = { req = 150, r = 0.50, g = 0.60, b = 0.90 },
+  ["Gold Vein"]                 = { req = 155, r = 1.00, g = 0.85, b = 0.10 },
+  ["Mithril Deposit"]           = { req = 175, r = 0.30, g = 0.80, b = 0.90 },
+  ["Truesilver Deposit"]        = { req = 230, r = 0.95, g = 0.95, b = 1.00 },
+  ["Dark Iron Deposit"]         = { req = 230, r = 0.50, g = 0.20, b = 0.20 },
+  ["Small Thorium Vein"]        = { req = 245, r = 0.30, g = 0.90, b = 0.40 },
+  ["Rich Thorium Vein"]         = { req = 275, r = 0.10, g = 1.00, b = 0.50 },
+}
+
+local function VeinInfo(name)
+  if name and VEINS[name] then return VEINS[name] end
+  if name then
+    for base, info in pairs(VEINS) do
+      if string.find(name, base, 1, true) then return info end
+    end
+  end
+  return { req = 0, r = 1, g = 1, b = 1 }
+end
+
+local skillCache, skillT = nil, -100
+local function MiningSkill()
+  if GetTime() - skillT < 10 then return skillCache end
+  skillT = GetTime()
+  skillCache = nil
+  if not GetNumSkillLines then return nil end
+  for i = 1, GetNumSkillLines() do
+    local name, _, _, rank = GetSkillLineInfo(i)
+    if name == "Mining" or name == "Estrazione" then skillCache = rank end
+  end
+  return skillCache
+end
+
+local function MyFaction()
+  local f = UnitFactionGroup and UnitFactionGroup("player")
+  if f == "Horde" then return "H" elseif f == "Alliance" then return "A" end
+  return nil
+end
+
+local function NodeKind(node)
+  local q = node.QTYPE
+  if q == "NPC_START" or q == "OBJECT_START" then return "giver" end
+  if q == "NPC_END" or q == "OBJECT_END" then return "turnin" end
+  local tex = node.texture
+  if tex then
+    if string.find(tex, "available", 1, true) then return "giver" end
+    if string.find(tex, "complete", 1, true) then return "turnin" end
+  end
+  return "objective"
+end
+
+local ZonePoints, InvalidatePoints
+do
+local function DBName(entry)
+  if entry < 0 then
+    return pfDB["objects"] and pfDB["objects"]["loc"] and pfDB["objects"]["loc"][-entry]
+  end
+  return pfDB["units"] and pfDB["units"]["loc"] and pfDB["units"]["loc"][entry]
+end
+
+local function DBCoords(entry)
+  local data
+  if entry < 0 then
+    data = pfDB["objects"] and pfDB["objects"]["data"] and pfDB["objects"]["data"][-entry]
+  else
+    data = pfDB["units"] and pfDB["units"]["data"] and pfDB["units"]["data"][entry]
+  end
+  return data and data["coords"]
+end
+
+local staticCache = {}
+
+local function StaticPoints(zoneId)
+  if not zoneId or not pfDB or not pfDB["meta"] then return { services = {}, mines = {} } end
+  local s = staticCache[zoneId]
+  if s then return s end
+  s = { services = {}, mines = {} }
+  local fac = MyFaction()
+  for kind in pairs(SERVICES) do
+    local list = pfDB["meta"][kind]
+    if list then
+      for entry, side in pairs(list) do
+        if not fac or type(side) ~= "string" or string.find(side, fac, 1, true) then
+          local coords = DBCoords(entry)
+          if coords then
+            for _, c in pairs(coords) do
+              if c[3] == zoneId and c[1] and c[2] then
+                table.insert(s.services, { x = c[1], y = c[2], kind = kind, name = DBName(entry) or SERVICES[kind].label })
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+  local mines = pfDB["meta"]["mines"]
+  if mines then
+    for entry, req in pairs(mines) do
+      local coords = DBCoords(entry)
+      if coords then
+        local name = DBName(entry) or "Filone"
+        for _, c in pairs(coords) do
+          if c[3] == zoneId and c[1] and c[2] then
+            table.insert(s.mines, { x = c[1], y = c[2], name = name, req = tonumber(req) or 0 })
+          end
+        end
+      end
+    end
+  end
+  staticCache[zoneId] = s
+  return s
+end
+
+local function NodeXY(coords, node)
+  local x, y = tonumber(node.x), tonumber(node.y)
+  if x and y then return x, y end
+  local _, _, sx, sy = string.find(coords or "", "^([%d%.]+)|([%d%.]+)$")
+  return tonumber(sx), tonumber(sy)
+end
+
+local function QuestPoints(zoneId)
+  local out = {}
+  local nodes = zoneId and pfMap and pfMap.nodes and pfMap.nodes["PFQUEST"] and pfMap.nodes["PFQUEST"][zoneId]
+  if not nodes then return out end
+  for coords, titles in pairs(nodes) do
+    for title, node in pairs(titles) do
+      local x, y = NodeXY(coords, node)
+      if x and y then
+        table.insert(out, {
+          x = x, y = y, title = title, kind = NodeKind(node), qlogid = node.qlogid,
+          spawn = node.spawn, desc = node.description, texture = node.texture,
+          qlvl = node.qlvl, qmin = node.qmin,
+        })
+      end
+    end
+  end
+  return out
+end
+
+local function FiloniPoints(zone)
+  local out = {}
+  local list = FiloniDB and FiloniDB.nodes and FiloniDB.nodes[zone]
+  if type(list) ~= "table" then return out end
+  for _, n in ipairs(list) do
+    if n.x and n.y then
+      table.insert(out, { x = n.x * 100, y = n.y * 100, name = n.t or "Filone", count = n.c })
+    end
+  end
+  return out
+end
+
+local zonePointCache = {}
+
+ZonePoints = function(zone)
+  local c = zonePointCache[zone]
+  local now = GetTime()
+  if c and now - c.t < 1.5 then return c end
+  local zd = ZoneData(zone)
+  local st = StaticPoints(zd.id)
+  c = {
+    t = now, zone = zone,
+    quests = QuestPoints(zd.id),
+    filoni = FiloniPoints(zone),
+    mines = st.mines,
+    services = st.services,
+  }
+  zonePointCache[zone] = c
+  return c
+end
+
+InvalidatePoints = function()
+  zonePointCache = {}
+end
+
+end
+
+-- in quali zone una quest ha punti: [titolo] = { [zoneId] = { objective = true, turnin = true } }
+local questZones, questZonesT = {}, -100
+local function QuestZones()
+  local now = GetTime()
+  if now - questZonesT < 5 then return questZones end
+  questZonesT = now
+  questZones = {}
+  local all = pfMap and pfMap.nodes and pfMap.nodes["PFQUEST"]
+  if not all then return questZones end
+  for zoneId, nodes in pairs(all) do
+    for _, titles in pairs(nodes) do
+      for title, node in pairs(titles) do
+        local kind = NodeKind(node)
+        if kind ~= "giver" then
+          if not questZones[title] then questZones[title] = {} end
+          if not questZones[title][zoneId] then questZones[title][zoneId] = {} end
+          questZones[title][zoneId][kind] = true
+        end
+      end
+    end
+  end
+  return questZones
+end
+
+---------------------------------------------------------------------------
+-- Percorso: per ogni quest il punto utile piu' vicino (anche in altre zone)
+---------------------------------------------------------------------------
+local boardCache, boardT = nil, -100
+
+local function QuestBoard(force)
+  local now = GetTime()
+  if boardCache and not force and now - boardT < 0.5 then return boardCache end
+  boardT = now
+  local zone, px, py = Here()
+  local log, byIdx, byTitle = QuestLog()
+  local db = DB()
+  local qz = QuestZones()
+
+  local scan = {}
+  if zone then scan[zone] = true end
+  for _, q in ipairs(log) do
+    q.tracked = not db.untracked[q.title]
+    local zs = qz[q.title]
+    if zs then
+      for id in pairs(zs) do
+        local name = ZoneNameByID(id)
+        if name then scan[name] = true end
+      end
+    end
+  end
+
+  for zname in pairs(scan) do
+    for _, p in ipairs(ZonePoints(zname).quests) do
+      if p.kind ~= "giver" then
+        local q = byTitle[p.title] or (p.qlogid and byIdx[p.qlogid])
+        if q then
+          local want = (q.complete and p.kind == "turnin") or (not q.complete and p.kind == "objective")
+          if want then
+            local d, dx, dy
+            if zone then d, dx, dy = Dist(zone, px, py, zname, p.x, p.y) end
+            if d then
+              if not q.dist or d < q.dist then
+                q.dist, q.dx, q.dy, q.point, q.pzone = d, dx, dy, p, zname
+              end
+            elseif zname ~= zone and not q.elsewhere then
+              q.elsewhere = zname
+            end
+          end
+        end
+      end
+    end
+  end
+
+  table.sort(log, function(a, b)
+    if a.tracked ~= b.tracked then return a.tracked end
+    if a.dist and b.dist then return a.dist < b.dist end
+    if a.dist then return true end
+    if b.dist then return false end
+    return a.idx < b.idx
+  end)
+  boardCache = { list = log, zone = zone, x = px, y = py, byTitle = byTitle }
+  return boardCache
+end
+
+---------------------------------------------------------------------------
+-- Bersaglio della freccia
+---------------------------------------------------------------------------
+-- target = { mode = "auto" | "quest" | "point" | "none", title, zone, x, y, label }
+local target = { mode = "auto" }
+local resolved = nil -- { zone, x, y, label, sub, quest, corpse }
+
+local function SetTargetPoint(zone, x, y, label)
+  target = { mode = "point", zone = zone, x = x, y = y, label = label or "Punto" }
+  resolved = nil
+  DB().arrow = true
+end
+
+local function FollowQuest(title)
+  target = { mode = "quest", title = title }
+  resolved = nil
+  DB().arrow = true
+  DB().arrowSource = "quest"
+end
+
+local function SetAuto()
+  target = { mode = "auto" }
+  resolved = nil
+end
+
+local function ClearTarget()
+  target = { mode = "none" }
+  resolved = nil
+end
+
+local function ObjectiveLine(q)
+  if q.complete then return "|cff55ff55completata|r" end
+  for _, o in ipairs(q.objectives) do
+    if not o.done then return o.text end
+  end
+  return ""
+end
+
+local function PointSub(q)
+  local p = q.point
+  if not p then return "" end
+  local s
+  if p.kind == "turnin" then s = "consegna" .. (p.spawn and (": " .. p.spawn) or "")
+  else s = p.spawn or ObjectiveLine(q) end
+  if q.pzone and q.pzone ~= here.zone then s = s .. " (" .. q.pzone .. ")" end
+  return s
+end
+
+local function IsDead()
+  return UnitIsDeadOrGhost and UnitIsDeadOrGhost("player")
+end
+
+local function ResolveTarget()
+  local db = DB()
+  -- da morto: freccia sul cadavere
+  if IsDead() and db.corpse and db.corpse.zone then
+    resolved = { zone = db.corpse.zone, x = db.corpse.x, y = db.corpse.y, label = "Il tuo cadavere", sub = "", corpse = true }
+    return
+  end
+  if target.mode == "none" then resolved = nil return end
+  if target.mode == "point" then
+    resolved = { zone = target.zone, x = target.x, y = target.y, label = target.label, sub = target.sub or "" }
+    return
+  end
+  -- sorgente della freccia: quest (percorso) o guida di livellamento
+  if db.arrowSource == "off" then resolved = nil return end
+  if db.arrowSource == "guida" and X.GuideTarget then resolved = X.GuideTarget() return end
+  local board = QuestBoard().list
+  local pick
+  if target.mode == "quest" then
+    for _, q in ipairs(board) do
+      if q.title == target.title then pick = q break end
+    end
+    if not pick then target = { mode = "auto" } end
+  end
+  if target.mode == "auto" then
+    if not db.auto then resolved = nil return end
+    -- priorita': zona scelta col clic destro sul gruppo, poi la zona in cui sei, poi il resto
+    local cur = here.zone
+    for _, q in ipairs(board) do
+      if q.tracked and q.point and db.focusZone and q.header == db.focusZone then pick = q break end
+    end
+    if not pick and not db.focusZone then
+      for _, q in ipairs(board) do
+        if q.tracked and q.point and cur and (q.header == cur or q.pzone == cur) then pick = q break end
+      end
+    end
+    if not pick then
+      for _, q in ipairs(board) do
+        if q.tracked and q.point then pick = q break end
+      end
+    end
+    if not pick then
+      for _, q in ipairs(board) do
+        if q.tracked and q.elsewhere then pick = q break end
+      end
+    end
+  end
+  if pick and pick.point then
+    resolved = { zone = pick.pzone, x = pick.point.x, y = pick.point.y, label = pick.title, sub = PointSub(pick), quest = pick.title }
+  elseif pick and pick.elsewhere then
+    resolved = { zone = pick.elsewhere, label = pick.title, sub = "in " .. pick.elsewhere, quest = pick.title }
+  else
+    resolved = nil
+  end
+end
+
+---------------------------------------------------------------------------
+-- Freccia a schermo
+---------------------------------------------------------------------------
+local arrow = CreateFrame("Button", nil, UIParent)
+arrow:SetWidth(56)
+arrow:SetHeight(42)
+arrow:SetMovable(true)
+arrow:EnableMouse(true)
+arrow:RegisterForDrag("LeftButton")
+if arrow.RegisterForClicks then arrow:RegisterForClicks("RightButtonUp") end
+arrow:SetFrameStrata("MEDIUM")
+arrow:Hide()
+
+local A = {}
+A.tex = arrow:CreateTexture(nil, "ARTWORK")
+A.tex:SetAllPoints(arrow)
+
+A.title = arrow:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+A.title:SetPoint("TOP", arrow, "BOTTOM", 0, -2)
+A.title:SetWidth(280)
+
+A.sub = arrow:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+A.sub:SetPoint("TOP", A.title, "BOTTOM", 0, -1)
+A.sub:SetWidth(280)
+
+A.dist = arrow:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+A.dist:SetPoint("TOP", A.sub, "BOTTOM", 0, -1)
+
+A.hint = arrow:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+A.hint:SetPoint("TOP", A.dist, "BOTTOM", 0, -1)
+A.hint:SetTextColor(0.6, 0.85, 1)
+A.hintT = 0
+
+arrow:SetScript("OnDragStart", function() arrow:StartMoving() end)
+arrow:SetScript("OnDragStop", function()
+  arrow:StopMovingOrSizing()
+  DB().arrowPos = { x = arrow:GetLeft() + arrow:GetWidth() / 2, y = arrow:GetTop() }
+end)
+arrow:SetScript("OnEnter", function()
+  GameTooltip:SetOwner(arrow, "ANCHOR_BOTTOM")
+  GameTooltip:AddLine("Freccia Grafite", 1, 0.82, 0)
+  GameTooltip:AddLine("Trascina: sposta", 1, 1, 1)
+  GameTooltip:AddLine("Clic destro: pausa / percorso automatico", 1, 1, 1)
+  GameTooltip:Show()
+end)
+arrow:SetScript("OnLeave", function() GameTooltip:Hide() end)
+arrow:SetScript("OnClick", function()
+  if target.mode == "auto" then
+    ClearTarget()
+    Print("freccia in pausa (/gf auto per riprendere).")
+  else
+    SetAuto()
+    Print("freccia: percorso automatico.")
+  end
+  ResolveTarget()
+end)
+
+local function PlaceArrow()
+  arrow:ClearAllPoints()
+  local p = DB().arrowPos
+  if p and p.x and p.y then
+    arrow:SetPoint("TOP", UIParent, "BOTTOMLEFT", p.x, p.y)
+  else
+    arrow:SetPoint("TOP", UIParent, "TOP", 0, -120)
+  end
+end
+
+local samples, sampleT = {}, 0
+
+local function TrackSpeed(zone, x, y)
+  local now = GetTime()
+  if now - sampleT < 0.5 then return end
+  sampleT = now
+  local last = samples[table.getn(samples)]
+  if last and last.zone ~= zone then samples = {} end
+  table.insert(samples, { t = now, zone = zone, x = x, y = y })
+  while table.getn(samples) > 6 do table.remove(samples, 1) end
+end
+
+local function Speed()
+  local n = table.getn(samples)
+  if n < 2 then return nil end
+  local a, b = samples[1], samples[n]
+  if b.t - a.t < 0.9 then return nil end
+  local d = Dist(b.zone, a.x, a.y, b.zone, b.x, b.y)
+  return d and d / (b.t - a.t)
+end
+
+local function UpdateArrow()
+  local db = DB()
+  if not db.arrow or not resolved then arrow:Hide() return end
+  local zone, px, py = Here()
+  if not zone and DungeonName(GetRealZoneText and GetRealZoneText()) and not resolved.corpse then
+    arrow:Hide()
+    return
+  end
+  arrow:Show()
+  A.title:SetText(resolved.label or "")
+  A.sub:SetText(resolved.sub or "")
+  if not zone then
+    A.tex:Hide()
+    A.dist:SetText("|cffaaaaaaposizione non disponibile|r")
+    return
+  end
+  A.hint:SetText(A.hintText or "")
+  if resolved.guideText then
+    A.tex:Hide()
+    A.dist:SetText("|cffaaaaaanessuna coordinata: segui il testo, poi Avanti|r")
+    return
+  end
+  if not resolved.x then
+    A.tex:Hide()
+    A.dist:SetText("|cffffcc00in " .. (resolved.zone or "un'altra zona") .. "|r")
+    return
+  end
+  local d, dx, dy = Dist(zone, px, py, resolved.zone, resolved.x, resolved.y)
+  if not d then
+    A.tex:Hide()
+    local e = WORLD[resolved.zone]
+    local where = resolved.zone or "?"
+    if e and CONTINENTS[e[1]] then where = where .. ", " .. CONTINENTS[e[1]] end
+    A.dist:SetText("|cffffcc00in " .. where .. "|r")
+    return
+  end
+  TrackSpeed(zone, px, py)
+  -- consiglio di volo (ricalcolato ogni 2 secondi)
+  if GetTime() - A.hintT > 2 then
+    A.hintT = GetTime()
+    A.hintText = X.FlightHint and X.FlightHint(zone, px, py, resolved.zone, resolved.x, resolved.y, d) or nil
+  end
+  if d < 8 then
+    A.tex:Hide()
+    A.dist:SetText(resolved.guide and "|cff55ff55sei arrivato: Avanti per il passo successivo|r" or "|cff55ff55sei arrivato|r")
+    return
+  end
+  local approx = (resolved.zone == zone and ZoneData(zone).approx) and "~" or ""
+  local text = approx .. Round(d) .. " yd " .. Compass(dx, dy)
+  local v = Speed()
+  if v and v > 2 then
+    local eta = TimeText(d / v)
+    if eta then text = text .. "  -  " .. eta end
+  end
+  A.dist:SetText(text)
+  local facing = Facing()
+  if facing then
+    local dir = Mod(-Atan2(dx, -dy), TWO_PI)
+    local rel = Mod(dir - facing, TWO_PI)
+    local l, r, t, b = SpriteCoords(rel)
+    if not A.texSet then A.tex:SetTexture(Img("arrow")) A.texSet = true end
+    A.tex:SetTexCoord(l, r, t, b)
+    local off = rel > math.pi and (TWO_PI - rel) or rel
+    local perc = 1 - off / math.pi
+    if resolved.corpse then
+      A.tex:SetVertexColor(0.7, 0.8, 1)
+    else
+      A.tex:SetVertexColor(math.min(1, 2 * (1 - perc)), math.min(1, 2 * perc), 0.1)
+    end
+    A.tex:Show()
+  else
+    A.tex:Hide()
+  end
+end

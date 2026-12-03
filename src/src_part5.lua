@@ -1,0 +1,531 @@
+
+---------------------------------------------------------------------------
+-- Minimappa Grafite: mappa della zona + minimappa del gioco al centro +
+-- pulsanti della minimappa raccolti sotto
+---------------------------------------------------------------------------
+local MINI_W, MINI_H = 220, 220
+
+local mini = CreateFrame("Frame", nil, UIParent)
+mini:SetWidth(MINI_W + 8)
+mini:SetHeight(MINI_H + 70)
+mini:SetMovable(true)
+mini:EnableMouse(true)
+mini:RegisterForDrag("LeftButton")
+mini:SetFrameStrata("LOW")
+mini:SetClampedToScreen(true)
+Backdrop(mini, 0.9)
+mini:Hide()
+mini:SetScript("OnDragStart", function() mini:StartMoving() end)
+mini:SetScript("OnDragStop", function()
+  mini:StopMovingOrSizing()
+  DB().miniPos = { x = mini:GetLeft(), y = mini:GetTop() }
+end)
+
+local M = {}
+M.zone = mini:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+M.zone:SetPoint("TOPLEFT", mini, "TOPLEFT", 7, -6)
+M.zone:SetWidth(MINI_W - 60)
+M.zone:SetJustifyH("LEFT")
+
+M.coord = mini:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+M.coord:SetPoint("TOPRIGHT", mini, "TOPRIGHT", -7, -6)
+M.coord:SetJustifyH("RIGHT")
+
+local small = NewView(mini, true)
+small.frame:SetWidth(MINI_W)
+small.frame:SetHeight(MINI_H)
+small.frame:SetPoint("TOPLEFT", mini, "TOPLEFT", 4, -20)
+
+M.tools = CreateFrame("Frame", nil, mini)
+M.tools:SetWidth(MINI_W)
+M.tools:SetHeight(18)
+M.tools:SetPoint("TOPLEFT", small.frame, "BOTTOMLEFT", 0, -3)
+
+M.map = Button(M.tools, "Mappa", 50, { "Mappa grande", "Apre o chiude la mappa Grafite (anche clic sinistro sulla minimappa, fuori dal cerchio)." })
+M.map:SetPoint("LEFT", M.tools, "LEFT", 0, 0)
+M.map:SetScript("OnClick", function() ToggleMap() end)
+M.quest = Button(M.tools, "Quest", 46, { "Pannello quest", "Mostra o nasconde il pannello delle quest." })
+M.quest:SetPoint("LEFT", M.map, "RIGHT", 2, 0)
+M.arrow = Button(M.tools, "Freccia", 52, { "Freccia", "Mostra o nasconde la freccia." })
+M.arrow:SetPoint("LEFT", M.quest, "RIGHT", 2, 0)
+M.zoomOut = Button(M.tools, "-", 20, { "Allontana", "Anche con la rotella sulla minimappa." })
+M.zoomOut:SetPoint("LEFT", M.arrow, "RIGHT", 6, 0)
+M.zoomIn = Button(M.tools, "+", 20, { "Avvicina", "Anche con la rotella sulla minimappa." })
+M.zoomIn:SetPoint("LEFT", M.zoomOut, "RIGHT", 2, 0)
+
+M.bar = CreateFrame("Frame", nil, mini)
+M.bar:SetWidth(MINI_W)
+M.bar:SetHeight(1)
+M.bar:SetPoint("TOPLEFT", M.tools, "BOTTOMLEFT", 0, -3)
+
+M.info = mini:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+M.info:SetPoint("TOPLEFT", M.bar, "BOTTOMLEFT", 2, -3)
+M.info:SetWidth(MINI_W)
+M.info:SetJustifyH("LEFT")
+M.infoHover = CreateFrame("Frame", nil, mini)
+M.infoHover:SetPoint("TOPLEFT", M.info, "TOPLEFT", 0, 2)
+M.infoHover:SetPoint("BOTTOMRIGHT", M.info, "BOTTOMRIGHT", 0, -2)
+M.infoHover:EnableMouse(true)
+
+-- aggancio della minimappa del gioco
+local dock = { docked = false, saved = {}, buttons = {}, known = {} }
+
+local ButtonName, LayoutButtons, CollectButtons, MinimapYards, DockMinimap, UndockMinimap
+do
+local SKIP_BUTTONS = {
+  Minimap = true, MinimapBackdrop = true, MinimapBorder = true, MinimapBorderTop = true,
+  MinimapZoneTextButton = true, MinimapToggleButton = true, MinimapZoomIn = true, MinimapZoomOut = true,
+  MiniMapWorldMapButton = true, MinimapCluster = true,
+}
+
+local function SafeChildren(f)
+  if not f or not f.GetChildren then return {} end
+  local ok, t = pcall(function() return { f:GetChildren() } end)
+  if ok and type(t) == "table" then return t end
+  return {}
+end
+
+local function SavePoint(f)
+  local ok, p, rel, rp, x, y = pcall(f.GetPoint, f, 1)
+  local parent = f.GetParent and f:GetParent()
+  return { parent = parent, p = ok and p or nil, rel = ok and rel or nil, rp = ok and rp or nil, x = ok and x or 0, y = ok and y or 0 }
+end
+
+local function RestorePoint(f, s)
+  if not s then return end
+  pcall(function()
+    if s.parent then f:SetParent(s.parent) end
+    f:ClearAllPoints()
+    if s.p then f:SetPoint(s.p, s.rel, s.rp, s.x, s.y) end
+  end)
+end
+
+ButtonName = function(f)
+  return f and f.GetName and f:GetName()
+end
+
+local function IsMinimapButton(f)
+  local name = ButtonName(f)
+  if not name or SKIP_BUTTONS[name] then return false end
+  if f == mini or f == small.frame then return false end
+  if string.find(name, "^pfMiniMap") or string.find(name, "Gather") or string.find(name, "Note")
+    or string.find(name, "Ping") or string.find(name, "Pin") then
+    return false
+  end
+  local w = f.GetWidth and f:GetWidth() or 0
+  return w >= 14 and w <= 48
+end
+
+LayoutButtons = function()
+  local x, y, rowH = 0, 0, 0
+  local per = 7
+  local cell = math.floor(MINI_W / per)
+  local i = 0
+  for _, b in ipairs(dock.buttons) do
+    local vis = b.IsShown and b:IsShown()
+    if vis then
+      pcall(function()
+        b:ClearAllPoints()
+        b:SetPoint("CENTER", M.bar, "TOPLEFT", Mod(i, per) * cell + cell / 2, -(math.floor(i / per) * cell + cell / 2))
+      end)
+      i = i + 1
+    end
+  end
+  local rowsN = math.ceil(i / per)
+  M.bar:SetHeight(math.max(1, rowsN * cell))
+  mini:SetHeight(MINI_H + 20 + 21 + math.max(1, rowsN * cell) + 6 + (DB().info and 28 or 0) + 4)
+end
+
+CollectButtons = function()
+  local found = 0
+  local parents = { MinimapCluster, Minimap, MinimapBackdrop }
+  for _, parent in ipairs(parents) do
+    for _, c in ipairs(SafeChildren(parent)) do
+      if not dock.known[c] and IsMinimapButton(c) then
+        dock.known[c] = SavePoint(c)
+        pcall(function() c:SetParent(M.bar) end)
+        if c.SetFrameLevel then pcall(function() c:SetFrameLevel(M.bar:GetFrameLevel() + 3) end) end
+        table.insert(dock.buttons, c)
+        found = found + 1
+      end
+    end
+  end
+  if found > 0 then LayoutButtons() end
+  return found
+end
+
+-- iarde mostrate dalla minimappa. Niente piu' trucchi con SetZoom (facevano lampeggiare
+-- la minimappa nelle citta', in coppia con il controllo identico di pfQuest).
+MinimapYards = function()
+  if not Minimap or not Minimap.GetZoom then return nil end
+  local z = Minimap:GetZoom()
+  local indoor
+  if IsIndoors then
+    local ok, r = pcall(IsIndoors)
+    if ok then indoor = r and true or false end
+  end
+  if indoor == nil and GetCVar then
+    local out, ins = tonumber(GetCVar("minimapZoom")), tonumber(GetCVar("minimapInsideZoom"))
+    if out and ins and out ~= ins then
+      if z == ins then indoor = true elseif z == out then indoor = false end
+    end
+  end
+  if indoor == nil then indoor = dock.indoor or false end
+  dock.indoor = indoor
+  return MM_YARDS[indoor and 0 or 1][z] or MM_YARDS[1][0]
+end
+
+DockMinimap = function()
+  if dock.docked or not DB().mini then return end
+  if not Minimap or not MinimapCluster then return end
+  local ok, err = pcall(function()
+    dock.saved.minimap = SavePoint(Minimap)
+    dock.saved.minimapLevel = Minimap:GetFrameLevel()
+    CollectButtons()
+    Minimap:SetParent(small.frame)
+    Minimap:ClearAllPoints()
+    Minimap:SetPoint("CENTER", small.frame, "CENTER", 0, 0)
+    Minimap:SetFrameLevel(small.frame:GetFrameLevel() + 2)
+    MinimapCluster:Hide()
+  end)
+  if ok then
+    dock.docked = true
+    small.docked = true
+  else
+    Print("|cffff8800non riesco ad agganciare la minimappa|r (" .. tostring(err) .. "). Uso solo la mappa Grafite.")
+    pcall(function() RestorePoint(Minimap, dock.saved.minimap) MinimapCluster:Show() end)
+  end
+end
+
+UndockMinimap = function()
+  if not dock.docked then return end
+  pcall(function()
+    RestorePoint(Minimap, dock.saved.minimap)
+    if dock.saved.minimapLevel then Minimap:SetFrameLevel(dock.saved.minimapLevel) end
+    for _, b in ipairs(dock.buttons) do RestorePoint(b, dock.known[b]) end
+    MinimapCluster:Show()
+  end)
+  dock.buttons, dock.known = {}, {}
+  dock.docked = false
+  small.docked = false
+end
+
+end
+
+local function MiniZoom(delta)
+  if not Minimap or not Minimap.GetZoom then return end
+  local levels = Minimap.GetZoomLevels and Minimap:GetZoomLevels() or 6
+  local z = Clamp(Minimap:GetZoom() + delta, 0, levels - 1)
+  Minimap:SetZoom(z)
+  small.yards = nil
+  small.dirty = true
+end
+M.zoomIn:SetScript("OnClick", function() MiniZoom(1) end)
+M.zoomOut:SetScript("OnClick", function() MiniZoom(-1) end)
+
+small.frame:SetScript("OnMouseWheel", function(a, b)
+  local delta = Arg(a, b)
+  if type(delta) == "number" then MiniZoom(delta > 0 and 1 or -1) end
+end)
+
+small.frame:SetScript("OnMouseUp", function(a, b)
+  local button = (type(b) == "string" and b) or arg1
+  local vx, vy = CursorIn(small)
+  if button == "RightButton" and vx and small.zone then
+    local x, y = FromView(small, vx, vy)
+    if Shift() then
+      SaveNote(small.zone, x, y)
+    else
+      SetTargetPoint(small.zone, x, y, string.format("Punto %.1f, %.1f", x, y))
+      ResolveTarget()
+      InvalidatePins()
+    end
+    small.dirty = true
+  elseif button ~= "RightButton" then
+    ToggleMap()
+  end
+end)
+
+small.frame:SetScript("OnEnter", function()
+  ShowTip(small.frame, { "Minimappa Grafite", "Rotella: zoom", "Clic: mappa grande", "Clic destro: freccia qui", "Maiusc+clic destro: salva un punto" }, "ANCHOR_LEFT")
+end)
+small.frame:SetScript("OnLeave", function() GameTooltip:Hide() end)
+
+local function MiniScale()
+  local zone = small.zone
+  if not zone then return 1 end
+  local zd = ZoneData(zone)
+  local yards = small.yards or MinimapYards() or 466
+  small.yards = yards
+  local S = (dock.docked and Minimap and Minimap:GetWidth()) or 140
+  small.mmRadius = dock.docked and (S / 2 - 2) or nil
+  -- S pixel = yards iarde; una zona larga zd.w iarde = MAP_W pixel mappa
+  return (S / yards) * (zd.w / MAP_W)
+end
+
+local function PlaceMini()
+  mini:ClearAllPoints()
+  local p = DB().miniPos
+  if p and p.x and p.y then
+    mini:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", p.x, p.y)
+  else
+    mini:SetPoint("TOPRIGHT", UIParent, "TOPRIGHT", -6, -6)
+  end
+end
+
+---------------------------------------------------------------------------
+-- Barra informazioni: XP/ora, tempo al livello, borse, riparazioni
+---------------------------------------------------------------------------
+local XPUpdate, ResetXP, InfoLine
+do
+-- XP: ogni guadagno viene registrato con l'ora; la media all'ora si calcola
+-- sugli ultimi 20 minuti (o da quando hai effettuato l'accesso, se e' meno).
+local XP_WINDOW = 1200
+local xp = { start = nil, last = nil, lastMax = nil, gains = {}, session = 0 }
+
+XPUpdate = function()
+  local cur, max = UnitXP("player") or 0, UnitXPMax("player") or 0
+  if max <= 0 then return end -- dati del personaggio non ancora pronti
+  if not xp.start then
+    xp.start, xp.last, xp.lastMax = GetTime(), cur, max
+    return
+  end
+  local gained
+  if cur >= xp.last then
+    gained = cur - xp.last
+  else
+    gained = (xp.lastMax - xp.last) + cur -- livello nuovo
+  end
+  xp.last, xp.lastMax = cur, max
+  if gained > 0 and gained < max then
+    table.insert(xp.gains, { t = GetTime(), xp = gained })
+    xp.session = xp.session + gained
+  end
+end
+
+local function XPStats()
+  if not xp.start then return nil end
+  local now = GetTime()
+  while xp.gains[1] and now - xp.gains[1].t > XP_WINDOW do table.remove(xp.gains, 1) end
+  local sum = 0
+  for _, g in ipairs(xp.gains) do sum = sum + g.xp end
+  local span = math.min(XP_WINDOW, now - xp.start)
+  local s = { recent = sum, span = span, session = xp.session, sessionTime = now - xp.start }
+  if span >= 120 and sum > 0 then s.perHour = sum / span * 3600 end
+  s.missing = (UnitXPMax("player") or 0) - (UnitXP("player") or 0)
+  if s.perHour then s.toLevel = s.missing / s.perHour * 3600 end
+  return s
+end
+
+local function Short(n)
+  if n >= 1000 then return string.format("%.1fk", n / 1000) end
+  return tostring(Round(n))
+end
+
+local function Duration(sec)
+  if not sec then return "?" end
+  if sec < 60 then return "<1 min" end
+  local m = math.floor(sec / 60)
+  if m < 60 then return m .. " min" end
+  return math.floor(m / 60) .. "h " .. Mod(m, 60) .. "m"
+end
+
+local function FreeSlots()
+  if not GetContainerNumSlots then return nil end
+  local free = 0
+  for bag = 0, 4 do
+    local n = GetContainerNumSlots(bag) or 0
+    for slot = 1, n do
+      if not GetContainerItemLink(bag, slot) then free = free + 1 end
+    end
+  end
+  return free
+end
+
+local function RepairCount()
+  if not GetInventoryAlertStatus then return 0, 0 end
+  local yellow, red = 0, 0
+  for slot = 1, 18 do
+    local ok, s = pcall(GetInventoryAlertStatus, slot)
+    if ok and s == 1 then yellow = yellow + 1 elseif ok and s == 2 then red = red + 1 end
+  end
+  return yellow, red
+end
+
+-- pietra del focolare: secondi di attesa (0 = pronta) oppure nil se non ce l'hai
+local function HearthCooldown()
+  if not GetContainerNumSlots then return nil end
+  for bag = 0, 4 do
+    for slot = 1, (GetContainerNumSlots(bag) or 0) do
+      local link = GetContainerItemLink(bag, slot)
+      if link and string.find(link, "item:6948:") then
+        local start, dur = GetContainerItemCooldown(bag, slot)
+        if start and dur and start > 0 and dur > 0 then
+          return math.max(0, start + dur - GetTime())
+        end
+        return 0
+      end
+    end
+  end
+  return nil
+end
+
+local warned = {}
+local function Warn(key, active, text)
+  if not DB().warnings then return end
+  if active and not warned[key] then
+    warned[key] = true
+    Print("|cffffcc00" .. text .. "|r")
+    if UIErrorsFrame and UIErrorsFrame.AddMessage then pcall(UIErrorsFrame.AddMessage, UIErrorsFrame, text, 1, 0.8, 0.1, 1) end
+  elseif not active then
+    warned[key] = nil
+  end
+end
+
+InfoLine = function()
+  local l1, l2 = {}, {}
+  local level = UnitLevel("player") or 1
+  if level < 60 then
+    local s = XPStats()
+    if s and s.perHour then
+      table.insert(l1, Short(s.perHour) .. " XP/ora")
+      table.insert(l1, "livello in " .. Duration(s.toLevel))
+    else
+      table.insert(l1, "|cff888888XP/ora: in calcolo|r")
+    end
+    local rested = GetXPExhaustion and GetXPExhaustion()
+    if rested and rested > 0 then table.insert(l1, "|cff66aaffRiposo " .. Short(rested) .. "|r") end
+  end
+  local loot = X.LootStats and X.LootStats()
+  if loot and loot.perHour then table.insert(l2, "|cffffd700" .. X.Money(loot.perHour) .. "/ora|r") end
+  local free = FreeSlots()
+  if free then
+    local c = free == 0 and "|cffff4444" or (free <= 3 and "|cffffcc00" or "|cffffffff")
+    table.insert(l2, c .. "Borse " .. free .. "|r")
+    Warn("bags", free <= 2, "Borse quasi piene: " .. free .. " posti liberi")
+  end
+  local y, r = RepairCount()
+  if r > 0 then table.insert(l2, "|cffff4444Rotti " .. r .. "|r")
+  elseif y > 0 then table.insert(l2, "|cffffcc00Ripara " .. y .. "|r") end
+  Warn("broken", r > 0, "Equipaggiamento rotto: vai a riparare")
+  local hs = HearthCooldown()
+  if hs then
+    table.insert(l2, hs == 0 and "|cff55ff55Focolare pronto|r" or ("Focolare " .. Duration(hs)))
+  end
+  return table.concat(l1, "  ") .. "\n" .. table.concat(l2, "  ")
+end
+
+
+local function InfoTip()
+  local lines = { "Informazioni" }
+  local s = XPStats()
+  if (UnitLevel("player") or 1) < 60 and s then
+    if s.perHour then
+      table.insert(lines, "XP all'ora: " .. Short(s.perHour) .. " (media degli ultimi " .. Duration(s.span) .. ")")
+      table.insert(lines, "XP negli ultimi " .. Duration(s.span) .. ": " .. Short(s.recent))
+      table.insert(lines, "Ti mancano " .. Short(s.missing) .. " XP: livello in circa " .. Duration(s.toLevel) .. " a questo ritmo")
+    else
+      table.insert(lines, "XP all'ora: servono almeno 2 minuti di gioco con XP guadagnata")
+    end
+    table.insert(lines, "XP da quando sei entrato: " .. Short(s.session) .. " in " .. Duration(s.sessionTime))
+  end
+  local rested = GetXPExhaustion and GetXPExhaustion()
+  if rested and rested > 0 then table.insert(lines, "|cff66aaffXP riposata: " .. Short(rested) .. " (conta doppio sui mostri)|r") end
+  local loot = X.LootStats and X.LootStats()
+  if loot then
+    if loot.perHour then
+      table.insert(lines, "|cffffd700Bottino all'ora: " .. X.Money(loot.perHour) .. "|r (ultimi " .. Duration(loot.span) .. ")")
+    end
+    table.insert(lines, "Oro raccolto: " .. X.Money(loot.gold) .. ", oggetti (valore al mercante): " .. X.Money(loot.items))
+    if type(KeldurnSellPriceDB) ~= "table" then table.insert(lines, "|cff888888Il valore degli oggetti richiede Keldurn Sell Price|r") end
+  end
+  local hs = HearthCooldown()
+  if hs then
+    local bind = GetBindLocation and GetBindLocation() or "?"
+    table.insert(lines, "Pietra del focolare: " .. bind .. (hs == 0 and " |cff55ff55(pronta)|r" or (" (tra " .. Duration(hs) .. ")")))
+  end
+  table.insert(lines, "|cffaaaaaaBorse: posti liberi. Ripara/Rotti: pezzi danneggiati.|r")
+  table.insert(lines, "|cffaaaaaa/gf info azzera: ricomincia i conteggi. /gf info: nascondi. /gf avvisi: avvisi si/no.|r")
+  ShowTip(M.infoHover, lines, "ANCHOR_LEFT")
+end
+M.infoHover:SetScript("OnEnter", function() InfoTip() end)
+M.infoHover:SetScript("OnLeave", function() GameTooltip:Hide() end)
+
+ResetXP = function()
+  xp.start, xp.gains, xp.session = nil, {}, 0
+  XPUpdate()
+  if X.LootReset then X.LootReset() end
+end
+
+end
+
+local function UpdateMini()
+  local db = DB()
+  if not db.mini then mini:Hide() return end
+  mini:Show()
+  local zone, px, py = Here()
+  local sub = GetMinimapZoneText and GetMinimapZoneText() or nil
+  local zname = zone or (GetRealZoneText and GetRealZoneText()) or ""
+  if sub and sub ~= "" and sub ~= zname then M.zone:SetText(sub .. " |cffaaaaaa(" .. zname .. ")|r")
+  else M.zone:SetText(zname) end
+  M.coord:SetText(zone and string.format("%.1f, %.1f", px, py) or "")
+  M.quest.label:SetText(db.panel and "|cff55ff55Quest|r" or "Quest")
+  M.arrow.label:SetText(db.arrow and "|cff55ff55Freccia|r" or "Freccia")
+  if db.info then M.info:SetText(InfoLine()) M.info:Show() else M.info:Hide() end
+end
+
+M.quest:SetScript("OnClick", function() DB().panel = not DB().panel UpdatePanel() UpdateMini() end)
+M.arrow:SetScript("OnClick", function() DB().arrow = not DB().arrow UpdateArrow() UpdateMini() end)
+
+-- segue il giocatore (sempre centrato)
+local lastMini = {}
+local function TickMini(force)
+  if not DB().mini then return end
+  local zone, px, py = Here()
+  if zone then
+    if zone ~= small.zone then SetViewZone(small, zone) small.yards = nil end
+    local z = Minimap and Minimap.GetZoom and Minimap:GetZoom()
+    -- ridisegna solo se ti sei spostato di almeno 2 iarde o e' cambiato lo zoom
+    local zd = ZoneData(zone)
+    local moved = (math.abs(px - (lastMini.x or 0)) / 100 * zd.w) + (math.abs(py - (lastMini.y or 0)) / 100 * zd.h)
+    if force or zone ~= lastMini.zone or z ~= lastMini.z or moved > 2 then
+      if z ~= lastMini.z then small.yards = nil end
+      lastMini.zone, lastMini.x, lastMini.y, lastMini.z = zone, px, py, z
+      small.cx, small.cy = px / 100, py / 100
+      small.dirty = true
+    end
+  end
+  -- dentro un dungeon: mappa di Atlas sotto la minimappa
+  local inside = InsideDungeon()
+  if inside ~= small.dungeon then
+    small.dungeon, small.dindex = inside, 1
+    small.dirty = true
+  end
+  if small.dirty then
+    small.k = MiniScale()
+    RenderView(small)
+  else
+    DrawDynamic(small)
+  end
+end
+
+---------------------------------------------------------------------------
+-- Notifiche quest completate
+---------------------------------------------------------------------------
+local lastComplete = nil
+local function CheckCompleted()
+  local log = QuestLog()
+  local now = {}
+  for _, q in ipairs(log) do now[q.title] = q.complete end
+  if lastComplete then
+    for title, c in pairs(now) do
+      if c and lastComplete[title] == false then
+        local msg = "Quest completata: " .. title
+        Print("|cff55ff55" .. msg .. "|r")
+        if UIErrorsFrame and UIErrorsFrame.AddMessage then pcall(UIErrorsFrame.AddMessage, UIErrorsFrame, msg, 0.3, 1, 0.3, 1) end
+        if PlaySound then pcall(PlaySound, "igQuestListComplete") end
+      end
+    end
+  end
+  lastComplete = now
+end
