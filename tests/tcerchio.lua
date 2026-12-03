@@ -1,0 +1,26 @@
+-- La cornice dorata della minimappa non e' un riquadro: e' una texture di
+-- Minimap, e Grafite si porta dietro Minimap quando lo aggancia. Il gioco finto
+-- ne mette due (_mmBorder, la cornice; _mmBlob, una texture qualunque).
+print("prima: cornice", _mmBorder:IsShown(), " altra texture", _mmBlob:IsShown())
+
+local n = Grafite.HideRing(true)
+print("texture di cornice trovate:", n)
+print("  la cornice sparisce:", _mmBorder:IsShown() == false)
+print("  la texture che non e' una cornice resta:", _mmBlob:IsShown() == true)
+
+Grafite.HideRing(false)
+print("  si puo' rimettere:", _mmBorder:IsShown() == true)
+
+-- /gf cerchio texture N: ripiego se la cornice non si chiama "border"
+Grafite.RingTexture(2)
+print("  texture 2 nascosta a mano:", _mmBlob:IsShown() == false)
+print("  ricordata nei dati salvati:", GrafiteDB.hideRegions[2] == true)
+Grafite.RingTexture(2)
+print("  e rimessa:", _mmBlob:IsShown() == true, " dimenticata:", GrafiteDB.hideRegions[2] == nil)
+
+-- all'accesso successivo le scelte si riapplicano
+Grafite.RingTexture(2)
+_mmBlob:Show()
+_mmBorder:Show()
+Grafite.HideSaved()
+print("  dopo un nuovo accesso: cornice", _mmBorder:IsShown(), " texture 2", _mmBlob:IsShown())

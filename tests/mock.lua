@@ -58,6 +58,8 @@ M.GetParent = function(s) return s._parent end
 M.SetParent = function(s, p) s._parent = p end
 M.GetPoint = function(s, i) local p = s._points[1] if p then return p[1], p[2], p[3], p[4], p[5] end end
 M.GetChildren = function(s) local out = {} for _, f in ipairs(_allFrames) do if f._parent == s and (f._kind == "Frame" or f._kind == "Button") then table.insert(out, f) end end return unpack(out) end
+M.GetObjectType = function(s) return s._kind end
+M.GetRegions = function(s) local out = {} for _, f in ipairs(_allFrames) do if f._parent == s and (f._kind == "Texture" or f._kind == "FontString") then table.insert(out, f) end end return unpack(out) end
 M.GetFrameLevel = function(s) return s._level end
 M.SetFrameLevel = function(s, l) s._level = l end
 M.RegisterEvent = function(s, e) s._events = s._events or {} s._events[e] = true end
@@ -90,6 +92,13 @@ function Minimap:GetZoom() return self._zoom end
 function Minimap:SetZoom(z) self._zoom = z end
 function Minimap:GetZoomLevels() return 6 end
 MinimapBackdrop = CreateFrame("Frame", "MinimapBackdrop", MinimapCluster)
+-- la cornice dorata: nel client vero e' una texture di Minimap, e resta visibile
+-- anche con MinimapCluster nascosto perche' Grafite si porta dietro Minimap
+_mmBorder = Minimap:CreateTexture()
+_mmBorder:SetTexture("Interface\\Minimap\\UI-Minimap-Border")
+_mmBlob = Minimap:CreateTexture()
+_mmBlob:SetTexture("Interface\\Minimap\\ObjectIcons")
+
 local function namedBtn(name, parent, w) local b = CreateFrame("Button", name, parent) b._w, b._h = w, w b._name = name return b end
 _btns = { namedBtn("GameTimeFrame", MinimapCluster, 34), namedBtn("MiniMapTrackingFrame", MinimapBackdrop, 33),
   namedBtn("KeldurnDungeonFinderButton", Minimap, 32), namedBtn("pfMiniMapPin1", Minimap, 16), namedBtn("MinimapZoomIn", MinimapCluster, 32),

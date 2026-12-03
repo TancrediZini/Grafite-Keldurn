@@ -113,7 +113,12 @@ In questa cartella, accanto a `src/`, ci sono i sorgenti degli altri addon, **so
 Due cose che l'utente ha visto provando la 0.2.0:
 - **Trasparenza regolabile**: `Fade(f)` in `core.lua` registra i riquadri grandi, `ApplyFade()` li sbiadisce insieme leggendo `DB().alpha` (predefinito 85). Si regola dal pulsante col numero sulla minimappa (clic piu' trasparente, clic destro piu' opaca) o con `/gf trasparenza N`. Vale per il riquadro intero, quindi anche per la minimappa del gioco agganciata dentro.
 - **Titolo del pannello che non va a capo**: `SetHead(sinistra, destra)` in `dungeon.lua` mette il conteggio dei boss in un campo suo allineato a destra e accorcia il nome con i puntini se non ci sta. Misura con `P.m`, una FontString nascosta: la larghezza di una scritta che gia' va a capo non direbbe quanto serve.
-- **Cerchio dorato della minimappa**: su Keldurn resta visibile anche con `MinimapCluster:Hide()`, quindi non e' la cornice di Blizzard. `/gf cerchio` elenca i riquadri visibili in alto a destra con il loro nome; `/gf cerchio nascondi NOME` lo nasconde e lo ricorda in `DB().hideFrames`. **Da chiudere**: quando l'utente dice quale riquadro e', valutare se nasconderlo da soli all'aggancio invece di lasciarlo fare a mano.
+### Cerchio dorato della minimappa — **CHIUSO** (0.3.1)
+`/gf cerchio` in gioco non ha trovato nessun riquadro grande quanto l'anello: la cornice **non e' un riquadro, e' una texture di `Minimap`**. `MinimapCluster:Hide()` non la tocca perche' Grafite riaggancia `Minimap` dentro di se', e le texture seguono il riquadro.
+- `HideRing(hide)` in `minimappa.lua` nasconde le texture di `Minimap`, `MinimapBackdrop` e `MinimapCluster` il cui file contiene "border". La mappa non sparisce: quella la disegna il motore, non una texture. Si chiama all'aggancio e si annulla allo sgancio; `DB().ring` (predefinito `true`) la spegne con `/gf cerchio bordo`.
+- Ripiego se un giorno la cornice si chiamasse altrimenti: `/gf cerchio` elenca anche le texture numerate con il loro file, e `/gf cerchio texture N` ne nasconde una, ricordata in `DB().hideRegions`.
+- Resta `/gf cerchio nascondi NOME` per i riquadri (`DB().hideFrames`).
+- `tests/mock.lua` ha ora `GetRegions`/`GetObjectType` e due texture finte su `Minimap`; la prova e' `tests/tcerchio.lua`.
 
 ### Fase 2: incorporare Atlas e AtlasQuest
 - Copia le immagini delle mappe dei dungeon e delle guide (`Images/Maps`, circa 29 MB) e i dati `AtlasMaps`. Solo inglese.

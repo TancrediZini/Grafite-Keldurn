@@ -25,7 +25,7 @@ local S = G.S   -- stato condiviso e mutabile: vedi CLAUDE.md
 
 local DUNGEONS, WORLD = G.DUNGEONS, G.WORLD
 
-local VERSION = "0.3.0"
+local VERSION = "0.3.1"
 
 local function Print(msg)
   DEFAULT_CHAT_FRAME:AddMessage("|cff9fb7c9Grafite|r: " .. msg)
@@ -147,7 +147,7 @@ local function DB()
     auto = true, arrow = true, panel = true, zoom = 2, follow = true,
     panelRows = 10, mini = true, info = true, hideGray = true, showUntracked = false,
     arrowSource = "quest", panelMode = "quest", warnings = true, panelLines = 26,
-    alpha = 85,
+    alpha = 85, ring = true,
   }
   for k, v in pairs(defaults) do
     if d[k] == nil then d[k] = v end

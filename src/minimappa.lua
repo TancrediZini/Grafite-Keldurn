@@ -115,7 +115,7 @@ M.infoHover:EnableMouse(true)
 local dock = { docked = false, saved = {}, buttons = {}, known = {} }
 
 local ButtonName, LayoutButtons, CollectButtons, MinimapYards, DockMinimap, UndockMinimap
-local HideSaved, HideByName, RingReport   -- definite dentro il do-block qui sotto
+local HideSaved, HideByName, RingReport, HideRing, RingToggle, RingTexture  -- definite dentro il do-block qui sotto
 do
 local SKIP_BUTTONS = {
   Minimap = true, MinimapBackdrop = true, MinimapBorder = true, MinimapBorderTop = true,
@@ -186,13 +186,69 @@ end
 -- anche con MinimapCluster nascosto, quindi non e' quello di Blizzard: questo
 -- comando dice chi lo disegna, e permette di nasconderlo per nome.
 ---------------------------------------------------------------------------
-HideSaved = function()
-  local list = DB().hideFrames
-  if type(list) ~= "table" then return end
-  for name in pairs(list) do
-    local f = getglobal(name)
-    if f and f.Hide then pcall(function() f:Hide() end) end
+local function Regions(f)
+  if not f or not f.GetRegions then return {} end
+  local ok, t = pcall(function() return { f:GetRegions() } end)
+  if ok and type(t) == "table" then return t end
+  return {}
+end
+
+-- i tre riquadri che possono portarsi dietro la cornice rotonda
+local function RingFrames()
+  local t = {}
+  if Minimap then table.insert(t, { "Minimap", Minimap }) end
+  if MinimapBackdrop then table.insert(t, { "MinimapBackdrop", MinimapBackdrop }) end
+  if MinimapCluster then table.insert(t, { "MinimapCluster", MinimapCluster }) end
+  return t
+end
+
+local function TexFile(r)
+  if not r or not r.GetObjectType then return nil end
+  local ok, kind = pcall(function() return r:GetObjectType() end)
+  if not ok or kind ~= "Texture" then return nil end
+  local ok2, file = pcall(function() return r:GetTexture() end)
+  if not ok2 or type(file) ~= "string" then return "" end
+  return file
+end
+
+-- Una texture di cornice: il nome del file contiene "border". Sono le uniche
+-- che Grafite tocca da sola; la mappa vera la disegna il motore del gioco,
+-- non una texture, quindi nasconderle non nasconde la mappa.
+local function IsBorder(r)
+  local file = TexFile(r)
+  if not file or file == "" then return false end
+  return string.find(string.lower(file), "border", 1, true) and true or false
+end
+
+HideRing = function(hide)
+  local n = 0
+  for _, pair in ipairs(RingFrames()) do
+    for _, r in ipairs(Regions(pair[2])) do
+      if IsBorder(r) and r.Hide then
+        pcall(function() if hide then r:Hide() else r:Show() end end)
+        n = n + 1
+      end
+    end
   end
+  return n
+end
+
+HideSaved = function()
+  local db = DB()
+  if type(db.hideFrames) == "table" then
+    for name in pairs(db.hideFrames) do
+      local f = getglobal(name)
+      if f and f.Hide then pcall(function() f:Hide() end) end
+    end
+  end
+  if type(db.hideRegions) == "table" then
+    local regs = Regions(Minimap)
+    for i in pairs(db.hideRegions) do
+      local r = regs[i]
+      if r and r.Hide then pcall(function() r:Hide() end) end
+    end
+  end
+  HideRing(db.ring ~= false)
 end
 
 HideByName = function(name, hide)
@@ -208,6 +264,34 @@ HideByName = function(name, hide)
     db.hideFrames[name] = nil
     pcall(function() f:Show() end)
     Print(name .. " di nuovo visibile.")
+  end
+end
+
+-- /gf cerchio bordo: accende o spegne il nascondimento automatico delle cornici
+RingToggle = function()
+  local db = DB()
+  db.ring = (db.ring == false)
+  local n = HideRing(db.ring)
+  Print("cornici rotonde " .. (db.ring and "nascoste" or "di nuovo visibili")
+        .. " (" .. n .. " texture). Se il cerchio resta, prova /gf cerchio e poi /gf cerchio texture N.")
+end
+
+-- /gf cerchio texture N: nasconde la texture numero N della minimappa
+RingTexture = function(n)
+  n = tonumber(n)
+  local regs = Regions(Minimap)
+  local r = n and regs[n]
+  if not r or not r.Hide then Print("la minimappa non ha una texture numero " .. tostring(n) .. ". Prova /gf cerchio.") return end
+  local db = DB()
+  if type(db.hideRegions) ~= "table" then db.hideRegions = {} end
+  if db.hideRegions[n] then
+    db.hideRegions[n] = nil
+    pcall(function() r:Show() end)
+    Print("texture " .. n .. " di nuovo visibile.")
+  else
+    db.hideRegions[n] = true
+    pcall(function() r:Hide() end)
+    Print("texture " .. n .. " nascosta. Resta nascosta anche ai prossimi accessi.")
   end
 end
 
@@ -238,9 +322,23 @@ RingReport = function()
   Print("riquadri visibili in alto a destra (dove sta il cerchio):")
   look(UIParent, 0)
   if n == 0 then Print("  nessuno con un nome: la cornice la disegna qualcosa senza nome.") end
+  for _, pair in ipairs(RingFrames()) do
+    local regs, first = Regions(pair[2]), true
+    for i, r in ipairs(regs) do
+      local file = TexFile(r)
+      if file then
+        if first then Print("texture di " .. pair[1] .. ":") first = false end
+        local shown = r.IsShown and r:IsShown()
+        Print("  " .. i .. ". " .. (file ~= "" and file or "(senza file)")
+              .. (shown and "" or "  (gia' nascosta)"))
+      end
+    end
+  end
   Print("MinimapCluster visibile: " .. tostring(MinimapCluster and MinimapCluster:IsVisible() and true or false)
-        .. "   Minimap dentro Grafite: " .. tostring(Minimap and small.frame and Minimap:GetParent() == small.frame))
-  Print("per toglierne uno: /gf cerchio nascondi NomeDelRiquadro   (e /gf cerchio mostra NomeDelRiquadro)")
+        .. "   Minimap dentro Grafite: " .. tostring(Minimap and small.frame and Minimap:GetParent() == small.frame)
+        .. "   cornici nascoste: " .. tostring(DB().ring ~= false))
+  Print("/gf cerchio bordo  nasconde le cornici    /gf cerchio texture N  una sola texture di Minimap")
+  Print("/gf cerchio nascondi NomeRiquadro  (e /gf cerchio mostra NomeRiquadro)")
 end
 
 CollectButtons = function()
@@ -294,6 +392,7 @@ DockMinimap = function()
     Minimap:SetPoint("CENTER", small.frame, "CENTER", 0, 0)
     Minimap:SetFrameLevel(small.frame:GetFrameLevel() + 2)
     MinimapCluster:Hide()
+    HideRing(DB().ring ~= false)   -- la cornice dorata e' una texture di Minimap, viene dietro all'aggancio
   end)
   if ok then
     dock.docked = true
@@ -310,6 +409,7 @@ UndockMinimap = function()
     RestorePoint(Minimap, dock.saved.minimap)
     if dock.saved.minimapLevel then Minimap:SetFrameLevel(dock.saved.minimapLevel) end
     for _, b in ipairs(dock.buttons) do RestorePoint(b, dock.known[b]) end
+    HideRing(false)
     MinimapCluster:Show()
   end)
   dock.buttons, dock.known = {}, {}
@@ -638,6 +738,7 @@ local function CheckCompleted()
 end
 
 G.AlphaSet = AlphaSet G.RingReport = RingReport G.HideByName = HideByName G.HideSaved = HideSaved
+G.HideRing = HideRing G.RingToggle = RingToggle G.RingTexture = RingTexture
 
 ---------------------------------------------------------------------------
 -- Esportati per i file successivi

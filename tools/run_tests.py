@@ -18,7 +18,7 @@ from build import FILES, build
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 T = os.path.join(ROOT, "tests")
 SUITES = [["t11.lua", "t13.lua"], ["t11.lua", "t14.lua"], ["t11.lua", "t15.lua"], ["t11.lua", "t16.lua"],
-          ["t11.lua", "tatlas.lua"], ["t11.lua", "tfly.lua"], ["t11.lua", "tzoom.lua"], ["t11.lua", "ttitolo.lua"], ["txp.lua"]]
+          ["t11.lua", "tatlas.lua"], ["t11.lua", "tfly.lua"], ["t11.lua", "tzoom.lua"], ["t11.lua", "ttitolo.lua"], ["t11.lua", "tcerchio.lua"], ["txp.lua"]]
 
 # globali nuovi che l'addon ha il diritto di creare
 ALLOWED_NEW = ("Grafite", "GrafiteDB", "SLASH_GRAFITE1", "SLASH_GRAFITE2")
