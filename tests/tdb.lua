@@ -94,12 +94,27 @@ tips("Greater Plainstrider")
 tips("Well Stone")
 tips("Kolkar Drudge")
 -- e il tooltip vero
+-- su Keldurn GameTooltip:GetUnit non esiste: si passa da "mouseover"
+print("GameTooltip:GetUnit c'e':", GameTooltip.GetUnit ~= nil, "(su Keldurn no)")
 _tipUnit = "Ornery Plainstrider"
 GameTooltip._shown = true
 Grafite.X.TipScan()
+print("chi e' sotto il mouse:", tostring(Grafite.X.TipUnit()))
 print("righe aggiunte al tooltip:")
 for _, l in ipairs(GameTooltip._lines or {}) do print("  " .. l) end
+-- il tooltip di un oggetto non si tocca: niente unita' sotto il mouse
+_tipUnit = nil
+GameTooltip._lines = {}
+Grafite.X.TipScan()
+print("righe sul tooltip di un oggetto:", table.getn(GameTooltip._lines))
 GameTooltip._shown = false
+
+-- la freccia: senza GetPlayerFacing si ripiega sulla minimappa, e senza
+-- chiedere la CVar rotateMinimap, che su Keldurn non esiste
+local vero = GetPlayerFacing
+GetPlayerFacing = function() return nil end
+print("direzione senza GetPlayerFacing:", Grafite.Facing())
+GetPlayerFacing = vero
 
 -- buff e malus: la finestra di Grafite sta dove li mette il gioco
 print("")

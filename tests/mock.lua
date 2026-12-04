@@ -4,11 +4,19 @@ function GetTime() return T end
 function _advance(dt) T = T + dt end
 
 local allFrames = {}
+
+-- Metodi che questo client NON ha. Serve perche' qui sotto un metodo che non
+-- esiste restituisce una funzione vuota, e cosi' il gioco finto non poteva
+-- accorgersi che su Keldurn GameTooltip:GetUnit non c'e' (0.9.0, errore a
+-- schermo dieci volte al secondo). Mettendoli qui, il nome vale nil davvero.
+_noMethod = {}
+
 local function newObj(kind, parent)
   local o = { _kind = kind, _shown = (kind ~= "Frame" and kind ~= "Button") or true, _scripts = {}, _points = {}, _w = 0, _h = 0, _parent = parent, _level = 1 }
   o._shown = true
   table.insert(allFrames, o)
   return setmetatable(o, { __index = function(t, k)
+    if _noMethod[k] then return nil end
     local m = getmetatable(t).methods[k]
     if m then return m end
     return function() end
@@ -65,7 +73,15 @@ M.SetFrameLevel = function(s, l) s._level = l end
 M.RegisterEvent = function(s, e) s._events = s._events or {} s._events[e] = true end
 M.CreateTexture = function(s) local t = newObj("Texture", s) return t end
 M.CreateFontString = function(s) local t = newObj("FontString", s) return t end
-local meta = { __index = function(t, k) if M[k] then return M[k] end if string.find(k, "^%u") then return function() end end return nil end }
+-- _noMethod: i metodi che questo client non ha (vedi sopra). Senza, qualunque
+-- nome che comincia per maiuscola diventa una funzione vuota e un metodo che
+-- in gioco non esiste qui sembra esserci.
+local meta = { __index = function(t, k)
+  if _noMethod[k] then return nil end
+  if M[k] then return M[k] end
+  if string.find(k, "^%u") then return function() end end
+  return nil
+end }
 function CreateFrame(kind, name, parent)
   local o = { _name = name, _kind = kind, _shown = true, _scripts = {}, _points = {}, _w = 0, _h = 0, _parent = parent, _level = 1 }
   table.insert(allFrames, o)
@@ -110,7 +126,13 @@ _mmExtra = { CreateFrame("Button", "MinimapZoomOut", MinimapCluster), CreateFram
   CreateFrame("Frame", "MinimapBorderTop", MinimapCluster), CreateFrame("Button", "MinimapToggleButton", MinimapCluster),
   CreateFrame("Button", "MinimapZoneTextButton", MinimapCluster) }
 _btns[2]._shown = false -- tracking nascosto finche' non attivo
-function GetCVar(k) if k == "minimapZoom" then return "0" end if k == "minimapInsideZoom" then return "3" end end
+function GetCVar(k)
+  if k == "minimapZoom" then return "0" end
+  if k == "minimapInsideZoom" then return "3" end
+  -- come Keldurn: una CVar che non esiste da' errore (e l'errore si vede a
+  -- schermo anche da dentro un pcall). Vedi core.lua, Facing().
+  error("Couldn't find CVar named '" .. tostring(k) .. "'")
+end
 function UnitXP() return _xp or 1000 end
 function UnitXPMax() return 11000 end
 function UnitLevel() return 22 end
@@ -118,7 +140,7 @@ function GetContainerNumSlots(b) return b == 0 and 16 or 10 end
 function GetContainerItemLink(b, s) if s <= 8 then return "x" end return nil end
 function GetInventoryAlertStatus(s) if s == 5 then return 1 end return 0 end
 function UnitIsDeadOrGhost() return _dead end
-function UnitExists(u) return u == "party1" end
+function UnitExists(u) return u == "party1" or (u == "mouseover" and _tipUnit ~= nil) end
 function UnitClass() return "Warrior", "WARRIOR" end
 RAID_CLASS_COLORS = { WARRIOR = { r = 0.78, g = 0.61, b = 0.43 } }
 function GetMinimapZoneText() return "The Crossroads" end
@@ -131,7 +153,12 @@ GameTooltip = CreateFrame("Frame")
 GameTooltip.SetHyperlink = function(s, l) _link = l end
 -- quel tanto di tooltip che serve alle righe di avanzamento sui mostri
 GameTooltip._lines = {}
-GameTooltip.GetUnit = function() return _tipUnit end
+-- la freccia della minimappa: il ripiego di Facing() quando il client non
+-- ha GetPlayerFacing (vedi core.lua)
+minimaparrow = { GetFacing = function() return 1.25 end }
+-- niente GetUnit: il client di Keldurn non ce l'ha (vedi TipUnit in moduli.lua)
+_noMethod.GetUnit = true
+function UnitName(u) if u == "mouseover" then return _tipUnit end return "Tu" end
 GameTooltip.NumLines = function(s) return table.getn(s._lines) end
 GameTooltip.AddLine = function(s, t) table.insert(s._lines, t) end
 GameTooltip.AddDoubleLine = function(s, l, r) table.insert(s._lines, l .. "  ||  " .. (r or "")) end

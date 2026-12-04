@@ -34,7 +34,7 @@ ALLOWED_MISSING = (
     # il gioco finto non li definisce
     "GetQuestGreenRange", "IsAddOnLoaded", "GetAddOnMetadata", "IsIndoors",
     "GetItemInfo", "ChatFrameEditBox", "CT_QuestLevels_oldGetQuestLogTitle",
-    "minimaparrow", "MiniMapCompassRing", "GetQuestDifficultyColor",
+    "minimaparrow", "MiniMapCompassRing", "GetQuestDifficultyColor", "UnitRace",
 )
 
 # Inst...: le variabili di AtlasQuest, costruite a runtime.

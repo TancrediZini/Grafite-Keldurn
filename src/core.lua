@@ -26,7 +26,7 @@ local S = G.S   -- stato condiviso e mutabile: vedi CLAUDE.md
 
 local DUNGEONS, WORLD = G.DUNGEONS, G.WORLD
 
-local VERSION = "0.9.0"
+local VERSION = "0.9.1"
 
 local function Print(msg)
   DEFAULT_CHAT_FRAME:AddMessage("|cff9fb7c9Grafite|r: " .. msg)
@@ -78,15 +78,20 @@ local function Img(name)
 end
 
 -- Dove guardo. Sul client 1.12 GetPlayerFacing puo' non esserci: il ripiego
--- e' la freccia della minimappa, che il motore gira da se' (lo stesso che
--- faceva pfQuest in compat/client.lua).
+-- e' la freccia della minimappa, che il motore gira da se'.
+--
+-- pfQuest qui chiedeva la CVar "rotateMinimap" per sapere se la minimappa
+-- gira. Su Keldurn quella CVar non esiste e GetCVar da' errore a schermo
+-- anche da dentro un pcall (vedi CLAUDE.md): si guarda invece se l'anello
+-- della bussola si vede, perche' il gioco lo mostra solo quando la
+-- minimappa gira. In quel caso la freccia sta ferma e gira l'anello.
 local function Facing()
   if GetPlayerFacing then
     local f = GetPlayerFacing()
     if f then return f end
   end
-  local ring = (GetCVar and GetCVar("rotateMinimap") ~= "0") and MiniMapCompassRing
-  if ring and ring.GetFacing then
+  local ring = MiniMapCompassRing
+  if ring and ring.GetFacing and ring.IsShown and ring:IsShown() then
     local ok, f = pcall(function() return ring:GetFacing() * -1 end)
     if ok and type(f) == "number" then return f end
   end

@@ -621,12 +621,50 @@ do
     return n
   end
 
+  -- Di chi e' il tooltip aperto, se e' di un'unita'. Il client di Keldurn
+  -- non ha GameTooltip:GetUnit, che sulla 1.12 vera c'e' (la 0.9.0 ci e'
+  -- cascata e dava errore dieci volte al secondo): il ripiego e' l'unita'
+  -- sotto il mouse, che se non c'e' vale nil, ed e' proprio quello che
+  -- serve per non toccare i tooltip degli oggetti di aux e Bagshui.
+  --
+  -- Quale dei due funziona si prova una volta sola e ci si ricorda: se non
+  -- ne funziona nessuno la funzione si spegne da sola invece di riprovare
+  -- in eterno. Vale anche per "mouseover", che su questo client potrebbe
+  -- non esserci.
+  local mode   -- nil = da provare, "unit", "mouseover", false = non si puo'
+
+  local function TipUnit()
+    if mode == false then return nil end
+    if mode == nil then
+      if GameTooltip.GetUnit then
+        local ok = pcall(function() return GameTooltip:GetUnit() end)
+        if ok then mode = "unit" end
+      end
+      if not mode and UnitName then
+        local ok = pcall(function() return UnitName("mouseover") end)
+        if ok then mode = "mouseover" end
+      end
+      if not mode then
+        mode = false
+        return nil
+      end
+    end
+    local ok, name
+    if mode == "unit" then
+      ok, name = pcall(function() return GameTooltip:GetUnit() end)
+    else
+      ok, name = pcall(function() return UnitName("mouseover") end)
+    end
+    if ok and name and name ~= "" then return name end
+    return nil
+  end
+
   local function Scan()
     if not GameTooltip or not GameTooltip.IsShown or not GameTooltip:IsShown() then
       last = nil
       return
     end
-    local name = GameTooltip:GetUnit()
+    local name = TipUnit()
     if not name then
       -- non e' il tooltip di un'unita': non si tocca
       last = nil
@@ -642,9 +680,13 @@ do
       local right = t.prog and ("|cffaaaaaa" .. t.prog .. "|r") or ""
       local left = "|cffffd200" .. t.title .. "|r"
       if t.item then left = left .. " |cffffffff(" .. t.item .. ")|r" end
-      GameTooltip:AddDoubleLine(left, right)
+      if GameTooltip.AddDoubleLine then
+        GameTooltip:AddDoubleLine(left, right)
+      elseif GameTooltip.AddLine then
+        GameTooltip:AddLine(left .. (t.prog and ("  " .. t.prog) or ""))
+      end
     end
-    GameTooltip:Show()
+    if GameTooltip.Show then GameTooltip:Show() end
     lastN = Lines()
   end
 
@@ -657,4 +699,5 @@ do
   end)
 
   X.TipScan = Scan
+  X.TipUnit = TipUnit
 end
