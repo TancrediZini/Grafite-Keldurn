@@ -19,10 +19,12 @@ local PlaceWin, Print, QuestLog, RenderView, ResetXP, ResolveTarget = G.PlaceWin
 local Round, SERVICES, SERVICE_WORDS, SaveNote, SetAuto, SetTargetPoint = G.Round, G.SERVICES, G.SERVICE_WORDS, G.SaveNote, G.SetAuto, G.SetTargetPoint
 local SetViewZone, TickMini, ToggleMap, Trim, UndockMinimap, UpdateArrow = G.SetViewZone, G.TickMini, G.ToggleMap, G.Trim, G.UndockMinimap, G.UpdateArrow
 local AlphaSet, RingReport, HideByName, HideSaved = G.AlphaSet, G.RingReport, G.HideByName, G.HideSaved
+local BuffToggle = G.BuffToggle
 local ToggleAtlas = G.ToggleAtlas
 local RingToggle, RingTexture = G.RingToggle, G.RingTexture
 local UpdateCoords, UpdateDrag, UpdateMini, UpdatePanel, VERSION, VeinInfo = G.UpdateCoords, G.UpdateDrag, G.UpdateMini, G.UpdatePanel, G.VERSION, G.VeinInfo
 local X, XPUpdate, ZonePoints, arrow, big, dock = G.X, G.XPUpdate, G.ZonePoints, G.arrow, G.big, G.dock
+local InvalidateDB = G.InvalidateDB   -- registro e nodi del database: database.lua
 local mini, panel, small, win, winTitle = G.mini, G.panel, G.small, G.win, G.winTitle
 
 local core = CreateFrame("Frame")
@@ -30,6 +32,7 @@ local EVENTS = {
   "VARIABLES_LOADED", "PLAYER_ENTERING_WORLD", "ZONE_CHANGED_NEW_AREA", "ZONE_CHANGED",
   "ZONE_CHANGED_INDOORS", "QUEST_LOG_UPDATE", "PLAYER_DEAD", "PLAYER_ALIVE", "PLAYER_UNGHOST",
   "CHAT_MSG_COMBAT_HOSTILE_DEATH", "PLAYER_XP_UPDATE", "PLAYER_LEVEL_UP",
+  "QUEST_ACCEPTED", "QUEST_FINISHED", "UNIT_QUEST_LOG_CHANGED",
   "TAXIMAP_OPENED", "CHAT_MSG_MONEY", "CHAT_MSG_LOOT",
 }
 for _, e in ipairs(EVENTS) do core:RegisterEvent(e) end
@@ -47,8 +50,13 @@ local function Start()
   PlacePanel()
   PlaceWin()
   PlaceMini()
-  if not pfMap or not pfDB then
-    Print("|cffff5555pfQuest non trovato|r: Grafite usa il suo database. Attiva pfQuest.")
+  if not G.DBReady then
+    Print("|cffff5555database non caricato|r: i file data/db_*.lua non ci sono o non sono nel .toc.")
+  end
+  -- Dalla 0.9.0 Grafite ha il suo database: pfQuest non serve piu' e tenerlo
+  -- acceso vuol dire due database in memoria e due serie di segnalini.
+  if pfQuest or pfDB then
+    Print("|cffffcc00pfQuest e' ancora attivo|r: adesso Grafite ha il suo database. Spegni pfQuest dalla schermata dei personaggi: due database insieme occupano il doppio e raddoppiano i segnalini.")
   end
 end
 
@@ -72,8 +80,10 @@ core:SetScript("OnEvent", function(a, b, c)
     T.target, T.panel = 1, 1
     local d = DungeonName(GetRealZoneText and GetRealZoneText())
     if d then CheckRun(d) end
-  elseif e == "QUEST_LOG_UPDATE" then
+  elseif e == "QUEST_LOG_UPDATE" or e == "QUEST_ACCEPTED"
+      or e == "QUEST_FINISHED" or e == "UNIT_QUEST_LOG_CHANGED" then
     S.boardCache = nil
+    InvalidateDB()      -- il registro e' cambiato: id e nodi da rifare
     InvalidatePins()
     T.target, T.panel = 1, 1
     T.questCheck = 0.6
@@ -268,6 +278,7 @@ local function Help()
   Print("  /gf nuove  -  nuova quest piu' vicina     /gf filone  -  filone piu' vicino")
   Print("  /gf salva <nome>  -  salva un punto qui     /gf punti  -  elenco     /gf cancella <nome>")
   Print("  /gf atlante [nome]  -  finestra con mappa, boss e bottino di dungeon, raid e PvP")
+  Print("  /gf buff  -  buff e malus sotto la finestra     /gf buff off  -  li lascia al gioco")
   Print("  /gf dungeon [nome]  -  pannello dungeon     /gf raid [nome]     /gf pvp [nome]")
   Print("  /gf grigie  -  mostra/nasconde quest grigie")
   Print("  /gf righe N     /gf bottoni  -  pulsanti raccolti     /gf reset  -  riposiziona tutto")
@@ -519,6 +530,10 @@ CMD.atlante = function(rest)
   ToggleAtlas(nil, rest)
 end
 CMD.atlas = CMD.atlante
+
+-- buff e malus sotto la finestra, che altrimenti li copre
+CMD.buff = function(rest) BuffToggle(Lower(Trim(rest or ""))) end
+CMD.buffs = CMD.buff
 
 CMD.raid = function(rest) OpenInstance("raid", rest) end
 CMD.pvp = function(rest) OpenInstance("pvp", rest) end

@@ -7,7 +7,7 @@ servidor Keldurn**. El minimapa se amplía y se convierte en mapa, una flecha te
 lleva al objetivo de la misión aunque esté en otra zona, y un panel reúne las
 misiones, una guía de nivelación y las rutas de las mazmorras.
 
-Versión **0.7.0** · licencia GPL-2.0-or-later · necesita pfQuest
+Versión **0.9.0** · licencia GPL-2.0-or-later · necesita pfQuest
 
 > **Nota:** la interfaz y los mensajes del addon están en italiano. Esta página
 > explica qué hace; el texto dentro del juego aún no está traducido.
@@ -22,6 +22,13 @@ Versión **0.7.0** · licencia GPL-2.0-or-later · necesita pfQuest
 - **Panel de misiones** ampliable, con la misión más cercana a un clic.
 - **Guía de nivelación** paso a paso (`/gf guida`, luego `avanti` e
   `indietro`).
+- **Base de datos del mundo incluida**: misiones, PNJ, objetos, botín,
+  servicios de ciudad y vetas. Desde la 0.9.0 Grafite ya no necesita pfQuest:
+  lee tu registro de misiones, deduce los objetivos y los pone en el mapa.
+- **Tooltip de los monstruos** con las misiones que lo piden y tu progreso
+  (`Plainstrider Menace (Plainstrider Beak) 3/7`).
+- **Beneficios y perjuicios** movidos debajo de la ventana, que si no los tapa:
+  `/gf buff`; `/gf buff off` los devuelve a su sitio.
 - **Panel de mazmorras** con los jefes en orden de ruta, el mapa de la mazmorra,
   las misiones que se hacen dentro y el botín de cada jefe con su probabilidad:
   todo incluido, sin otros addons.

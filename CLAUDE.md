@@ -1,11 +1,11 @@
 # Grafite: istruzioni per Claude Code
 
-Grafite è un addon in stile Carbonite per **WoW 1.12.1 sul server Keldurn**: minimappa integrata, mappa grande, percorso quest con freccia, guida di livellamento, pannello dungeon, filoni e bottino all'ora.
+Grafite è un addon in stile Carbonite per **WoW 1.12.1 sul server Keldurn**: minimappa integrata, mappa grande, percorso quest con freccia, guida di livellamento, pannello dungeon, filoni e bottino all'ora. Dalla 0.9.0 **non dipende da nessun altro addon**: il database del mondo sta dentro.
 Rispondi all'utente in italiano.
 
 ## Struttura
 
-L'addon e' fatto di **tredici file Lua** che il client carica nell'ordine del `.toc`.
+L'addon e' fatto di **diciannove file Lua** che il client carica nell'ordine del `.toc`.
 **Ogni file e' un chunk a se'**: le variabili locali non attraversano il confine fra file. Vedi "Nomi condivisi".
 
 - `data/dati_zone.lua`: `Grafite.WORLD`, posizione e dimensione delle zone sui continenti (dati di Astrolabe, LGPL 2.1, vedi `src/lgpl.txt`). E' il **primo** file caricato: crea la tabella `Grafite`.
@@ -13,8 +13,11 @@ L'addon e' fatto di **tredici file Lua** che il client carica nell'ordine del `.
 - `data/dati_atlas.lua`: `Grafite.ATLAS`, le voci di `AtlasMaps` (mappe dei dungeon e guide di livellamento). **Generato**, vedi `tools/estrai_atlas.py`.
 - `data/dati_aquest.lua`: `Grafite.AQUEST`, le variabili `Inst...` di AtlasQuest (quest dei dungeon). **Generato**.
 - `data/dati_bottino.lua`: `Grafite.LOOTBOSS` e `Grafite.LOOT`, il bottino dei boss da AtlasLoot. **Generato**.
+- `data/db_zone.lua`, `db_png.lua`, `db_oggetti.lua`, `db_quest.lua`, `db_drop.lua`: il database del mondo, tutto dentro `Grafite.DATI`. Vengono dal database di pfQuest (MIT, Shagu), solo inglese, 7,2 MB. **Generati**, vedi `tools/estrai_db.py`.
+- `Images/pf/*.tga`: freccia, segnalini e icone dei servizi e dei filoni, da pfQuest (MIT).
 - `Images/Maps/*.blp`: le 115 immagini delle mappe, da Atlas. La chiave del file e' quella di `ATLAS`.
 - `src/core.lua`: utilita', dati salvati, zone e posizione, registro quest.
+- `src/database.lua`: il motore del database. Dal registro all'id della quest, dagli obiettivi alle coordinate. Prende il posto di pfQuest.
 - `src/percorso.lua`: punti di zona, percorso, bersaglio, freccia.
 - `src/dungeon.lua`: dungeon, pulsanti, pannello.
 - `src/moduli.lua`: moduli raccolti nella tabella `X` (guida, AtlasQuest, AtlasLoot, voli, percorso, bottino).
@@ -26,6 +29,7 @@ L'addon e' fatto di **tredici file Lua** che il client carica nell'ordine del `.
 - `tools/run_tests.py`: prove in un ambiente di gioco finto (`tests/mock.lua`).
 - `tools/upvals.py`: conta gli upvalue di ogni funzione.
 - `tools/estrai_atlas.py`: rifa' `data/dati_atlas.lua`, `data/dati_aquest.lua` e `Images/Maps` leggendo `Atlas/` e `AtlasQuest/`. Serve solo se un giorno si aggiorna Atlas: i file generati sono gia' nel repository.
+- `tools/estrai_db.py`: rifa' `data/db_*.lua` e `Images/pf` leggendo `pfQuest/db` e `pfQuest/img`. Come sopra: i file generati sono gia' nel repository.
 - `pfQuest/`, `Atlas/`, `AtlasQuest/`, `AtlasLoot/`, `Filoni/`: sorgenti degli altri addon, **in questa cartella**. Non fanno parte della build: di Atlas, AtlasQuest e AtlasLoot servono solo a rigenerare i dati con `tools/estrai_atlas.py`.
 
 **Non modificare mai** i file dentro `dist/`: sono copie e si rigenerano. Modifica `src/` e `data/`.
@@ -72,9 +76,9 @@ Un import dimenticato **non da' errore in gioco**: il nome diventa una lettura d
 
 ## Dipendenze
 
-- **pfQuest-Keldurn**: obbligatorio oggi. Grafite legge `pfDB` (database) e `pfMap.nodes["PFQUEST"]` (punti delle quest del registro).
-  - Per rendere Grafite indipendente: copiare il database (licenza MIT, tenere il copyright di Shagu, solo enUS ≈ 11 MB) e riscrivere il collegamento registro → obiettivi → coordinate. Rifare anche le correzioni di pfQuest-Keldurn, elencate in `pfQuest/README-Keldurn.md`.
-  - Grafite e pfQuest non devono restare attivi insieme con due database.
+- **Nessuna obbligatoria dalla 0.9.0.** Il database di pfQuest sta dentro Grafite (`data/db_*.lua`, `Grafite.DATI`) e il collegamento registro → obiettivi → coordinate e' riscritto in `src/database.lua`.
+  - **pfQuest va spento**: due database insieme vogliono dire il doppio della memoria e due serie di segnalini. Grafite lo dice all'avvio se trova `pfQuest` o `pfDB` fra i globali.
+  - Resta da rifare dentro Grafite quello che pfQuest-Keldurn aveva corretto a mano (vedi `pfQuest/README-Keldurn.md`): sono correzioni di **prestazioni e interfaccia**, non di dati. Il limite di frequenza Grafite ce l'ha gia' suo; manca l'indice spaziale della minimappa, se un giorno servira'.
 - **Atlas, AtlasQuest e AtlasLoot**: non sono piu' dipendenze. Dalla 0.4.0 (Atlas, AtlasQuest) e dalla 0.5.0 (AtlasLoot) i loro dati stanno dentro Grafite (`Grafite.ATLAS`, `Grafite.AQUEST`, `Grafite.LOOT`, `Images/Maps`). Se l'utente li tiene installati non succede niente: Grafite non legge piu' i loro globali.
 - **Facoltativi, solo in lettura** (senza di loro la funzione semplicemente non compare):
   - **Keldurn Sell Price**: `KeldurnSellPriceDB.prices`.
@@ -151,13 +155,22 @@ I 19 dungeon hanno un percorso dei boss scritto a mano in `data/dati_dungeon.lua
 - Gli indici di `LOOTBOSS` sono le righe della mappa di Atlas, le stesse di `ATLAS`: verificato riga per riga su Wailing Caverns. In Blackfathom Deeps il bottino di Baron Aquanis sta sulla riga della Fathom Stone invece che sulla sua: e' cosi' anche in AtlasLoot, non e' colpa dell'estrazione.
 - Le prove girano sui dati veri: `tests/mock.lua` non ha piu' `AtlasMaps` ne' `Inst...` finti, e `tests/tdati.lua` controlla che i conti tornino (115 mappe, 7 quest a Wailing Caverns, 54 sezioni di guida per un Tauren).
 
-### Fase 3: database proprio (al posto di pfQuest)
-- Parti dal database di pfQuest in inglese: `pfQuest/db/*.lua` più `pfQuest/db/enUS`, circa 11 MB.
-- Riscrivi il collegamento registro → quest ID → obiettivi (mostri, oggetti, oggetti di gioco) → coordinate. Riferimento: `pfQuest/database.lua`, `SearchQuestID` e dintorni, e `pfQuest/quest.lua`.
-- Rifai quello che oggi fa pfQuest e che Grafite usa:
-  - segnalini delle quest **dentro** il cerchio della minimappa;
-  - righe di avanzamento nei tooltip dei mostri. Aggiungi le righe senza toccare quelle di aux e Bagshui.
-- Rifai anche le correzioni di prestazioni elencate in `pfQuest/README-Keldurn.md`: indice spaziale della minimappa (`pfQuest/minimap-index.lua`) e frequenze limitate.
+### Fase 3: database proprio (al posto di pfQuest) — **FATTA** (0.9.0)
+**7,2 MB di dati** in `data/db_*.lua` dentro `Grafite.DATI`, estratti da `pfQuest/db` con `tools/estrai_db.py` (contro gli 11 MB di pfQuest: solo inglese, senza le descrizioni lunghe delle quest e senza la colonna del respawn). Chiavi corte perche' restano in memoria tutto il tempo: `c` posizioni `{x, y, zona}`, `l` livello, `f` fazione; nelle quest `s` chi la da', `e` chi la chiude, `o` obiettivi, `m` livello minimo, `r` e `c` le maschere di razza e classe.
+- **`src/database.lua`** e' il motore, cioe' quello che faceva `pfDatabase` di pfQuest:
+  - **registro → id della quest**: per titolo, e quando due quest si chiamano uguale si sceglie col livello, le maschere di razza e classe e soprattutto **i nomi degli obiettivi** che il registro mostra. pfQuest confrontava le descrizioni lunghe con la distanza di Levenshtein; questo e' piu' preciso e permette di non portarsi dietro 2 MB di testo. Prova: tre quest si chiamano "Rite of Vision" e si becca la 771 dal nome "Well Stone".
+  - **obiettivi → coordinate**: PNG, oggetti del mondo, oggetti da raccogliere (passando da chi li lascia, `refloot` compreso, e dai mercanti), oggetti richiesti (`itemreq`), areatrigger, zone. Gli obiettivi gia' fatti spariscono dalla mappa, e a quest finita restano solo i punti di chi la chiude.
+  - **nodi ricalcolati solo quando il registro cambia** (`InvalidateDB` su `QUEST_LOG_UPDATE`, `QUEST_ACCEPTED`, `QUEST_FINISHED`, `UNIT_QUEST_LOG_CHANGED`), non a ogni giro.
+  - **indici nome → id** costruiti una volta sola: pfQuest scorreva diecimila nomi per ogni obiettivo.
+  - niente libreria `bit` (in Lua 5.0 non c'e'): per sapere se un bit di razza o classe e' acceso basta una divisione.
+- **Segnalini dentro il cerchio della minimappa**: li disegnava pfQuest e Grafite li saltava apposta. Adesso li disegna Grafite (`pinLayer` sta sopra `Minimap`, livello +6 contro +2), e dentro il cerchio entra anche il percorso.
+- **Raggruppamento dei segnalini**: un mostro comune ha 150 punti di comparsa e il limite e' `MAX_PINS` 400. I **dati restano interi** (freccia e percorso usano i nodi, uno per posizione, e devono essere esatti); a raggruppare pensa `PinData` in `mappa.lua`, con una casella di `CLUSTER` = 2,5% della zona. Nel Barrens 331 punti diventano un centinaio di segnalini, col numero di punti nel tooltip.
+- **Tooltip dei mostri** (`X.TipScan` in `moduli.lua`): quali quest lo vogliono e a che punto sei. Il client 1.12 non ha `HookScript`, quindi si guarda il tooltip mentre e' aperto, dieci volte al secondo, e si scrive solo quando cambia. Si tocca **solo** il tooltip di un'unita' (`GameTooltip:GetUnit()`): quelli degli oggetti restano ad aux e Bagshui.
+- **Compatibilita' che dava pfQuest**: `GetQuestLogTitle` (il riguardo per CTMod), `GetPlayerFacing` col ripiego sulla freccia della minimappa, `GetDifficultyColor`. Il percorso delle immagini e' `Interface\AddOns\Grafite\Images\pf\`.
+- Le prove girano **sul database vero**: `tests/mock.lua` non ha piu' `pfDB` ne' `pfMap` finti e i nomi delle quest del registro finto sono quelli veri di WoW. La prova e' `tests/tdb.lua`.
+
+### Buff e malus sotto la finestra — 0.9.0
+La finestra di Grafite sta in alto a destra, dove il gioco mette buff e malus, e li copriva. `/gf buff` li prende in mano: cerca i riquadri **per prefisso** (`BuffButton`, `DebuffButton`, `TempEnchant`, da 0 a 32) perche' quanti sono e come si chiamano cambia da client a client, si ricorda dove stavano e li rimette in righe da otto sotto `mini`. Il gioco li riposiziona a ogni cambio di aura, quindi la cosa si rifa' due volte al secondo. `/gf buff off` li rimette dove stavano. Le prove cercano nomi che non esistono: i tre prefissi stanno in `ALLOWED_PREFIX`.
 
 ### Fase 4: correzioni per Keldurn (il motivo del progetto)
 Il database generico non corrisponde sempre a Keldurn. Due fonti di correzione:
@@ -176,8 +189,11 @@ Il database generico non corrisponde sempre a Keldurn. Due fonti di correzione:
    - Filoni: quando l'utente passa il mouse su un puntino della minimappa (il tooltip mostra "Copper Vein"…), la posizione del cursore rispetto al centro della minimappa, con la scala in iarde, dà la **posizione vera del filone** e non quella del giocatore.
 
 ### Ordine consigliato
-Fase 1, poi 2, poi 4.1 e 4.2 (si possono fare anche prima della 3: correggono già i punti di pfQuest), poi 3.
+Fatte la 1, la 2 e la 3. **Resta la Fase 4**, che e' il motivo del progetto.
 Ogni fase finisce con uno ZIP che l'utente prova in gioco.
+
+### Versione
+La **0.9.0** e' la Fase 3 finita nel codice. Diventa **1.0.0** appena l'utente conferma che in gioco funziona senza pfQuest: 1.0.0 vuol dire "funziona da sola", e prometterlo prima della prova sul campo sarebbe avventato.
 
 ## Prova in gioco
 

@@ -129,6 +129,13 @@ function PlaySound() _sound = true end
 GameTooltip = CreateFrame("Frame")
 -- il collegamento vero dell'oggetto: l'atlante lo passa al tooltip e alla chat
 GameTooltip.SetHyperlink = function(s, l) _link = l end
+-- quel tanto di tooltip che serve alle righe di avanzamento sui mostri
+GameTooltip._lines = {}
+GameTooltip.GetUnit = function() return _tipUnit end
+GameTooltip.NumLines = function(s) return table.getn(s._lines) end
+GameTooltip.AddLine = function(s, t) table.insert(s._lines, t) end
+GameTooltip.AddDoubleLine = function(s, l, r) table.insert(s._lines, l .. "  ||  " .. (r or "")) end
+GameTooltip.ClearLines = function(s) s._lines = {} end
 function ChatEdit_InsertLink(l) _inserted = l return true end
 _chat = {}
 DEFAULT_CHAT_FRAME = { AddMessage = function(s, m) table.insert(_chat, m) end }
@@ -169,67 +176,33 @@ _log = {
 function GetNumQuestLogEntries() return table.getn(_log) end
 function GetQuestLogTitle(i) local q = _log[i] if not q then return nil end return q.title, q.level, nil, q.header, nil, q.complete end
 function GetNumQuestLeaderBoards(i) return _log[i].objs and table.getn(_log[i].objs) or 0 end
-function GetQuestLogLeaderBoard(j, i) local o = _log[i].objs[j] return o[1], "item", o[2] end
+function GetQuestLogLeaderBoard(j, i)
+  local o = _log[i].objs[j]
+  return o[1], o[3] or "item", o[2]
+end
 
--- pfQuest
-pfQuestConfig = { path = "Interface\\AddOns\\pfQuest" }
-pfDatabase = { icons = { ["Copper Vein"] = "Interface\\AddOns\\pfQuest\\img\\tracking\\mines\\Copper" } }
-pfDB = {
-  minimap = { [17] = { 10133.34, 6756.25 }, [215] = { 5137.5, 3425.0 }, [14] = { 5287.5, 3525.0 } },
-  zones = { loc = { [17] = "The Barrens", [215] = "Mulgore", [14] = "Durotar", [331] = "Ashenvale" } },
-  meta = {
-    flight = { [3615] = "H", [352] = "A" },
-    innkeeper = { [3934] = "H" },
-    mines = { [-1731] = 1, [-1732] = 65, [-2040] = 230 },
-  },
-  units = {
-    data = {
-      [3615] = { coords = { { 51.5, 30.3, 17, 300 } } },
-      [352] = { coords = { { 52, 50, 17, 300 } } },
-      [3934] = { coords = { { 52.0, 29.8, 17, 300 } } },
-      [3671] = { coords = {}, lvl = "20", rnk = "1" }, [3669] = { coords = {}, lvl = "20" }, [3654] = { coords = {}, lvl = "22" },
-    },
-    loc = { [3615] = "Devrak", [352] = "Dungar Longdrink", [3934] = "Innkeeper Boorand Plainswind",
-      [3671] = "Lady Anacondra", [3669] = "Lord Cobrahn", [3654] = "Mutanus the Devourer", [3655] = "Mad Magglish" },
-  },
-  items = { data = { [9739] = { U = { [3671] = 100 } }, [6629] = { U = { [3671] = 12.5 } }, [10441] = { U = { [3654] = 100 } }, [6463] = { U = { [3654] = 30 } }, [5] = { U = { [3] = 1 } } },
-    loc = { [9739] = "Gem of Anacondra", [6629] = "Sporid Cape", [10441] = "Glowing Shard", [6463] = "Deep Fathom Ring" } },
-  quests = { data = { [914] = { obj = { I = { 9739 } } } } },
-  objects = {
-    data = {
-      [1731] = { coords = { { 55, 55, 17, 600 }, { 40, 60, 215, 600 } } },
-      [1732] = { coords = { { 45, 45, 17, 600 } } },
-      [2040] = { coords = { { 50.5, 50.5, 17, 600 } } },
-    },
-    loc = { [1731] = "Copper Vein", [1732] = "Tin Vein", [2040] = "Mithril Deposit" },
-  },
-}
-local tex = "Interface\\AddOns\\pfQuest\\img\\"
-pfQuest = { questlog = { [914] = { title = "Leaders of the Fang", qlogid = 6 } } }
-pfMap = { nodes = { PFQUEST = {
-  [17] = {
-    ["53.0|52.0"] = { ["Plainstrider Menace"] = { x = 53.0, y = 52.0, qlogid = 2, QTYPE = "UNIT_OBJECTIVE", spawn = "Plainstrider", description = "Kill Plainstrider" } },
-    ["60.0|40.0"] = { ["Plainstrider Menace"] = { x = 60.0, y = 40.0, qlogid = 2, QTYPE = "UNIT_OBJECTIVE", spawn = "Plainstrider" } },
-    ["49.0|49.0"] = { ["Raptor Thieves"] = { x = 49.0, y = 49.0, qlogid = 3, QTYPE = "UNIT_OBJECTIVE", spawn = "Raptor" } },
-    ["51.6|30.0"] = { ["Raptor Thieves"] = { x = 51.6, y = 30.0, qlogid = 3, QTYPE = "NPC_END", spawn = "Gazrog", texture = tex .. "complete_c" } },
-    ["52.2|31.0"] = { ["Disciple of Naralex"] = { x = 52.2, y = 31.0, QTYPE = "NPC_START", spawn = "Mebok", texture = tex .. "available", qlvl = 22, qmin = 17 } },
-    ["52.4|31.2"] = { ["Gray Quest"] = { x = 52.4, y = 31.2, QTYPE = "NPC_START", spawn = "Old", texture = tex .. "available", qlvl = 10, qmin = 5 } },
-    ["55.0|35.0"] = { ["Plainstrider Menace"] = { x = 55.0, y = 35.0, qlogid = 2, QTYPE = "UNIT_OBJECTIVE", spawn = "Plainstrider", texture = tex .. "cluster_mob" } },
-  },
-  [215] = {
-    ["40.0|60.0"] = { ["Rite of Vision"] = { x = 40, y = 60, qlogid = 4, QTYPE = "OBJECT_OBJECTIVE", spawn = "Well Stone" } },
-  },
-} } }
-function pfMap:GetMapIDByName(n) for id, name in pairs(pfDB.zones.loc) do if name == n then return id end end end
-function pfMap:GetMapNameByID(id) return pfDB.zones.loc[id] end
-
+-- Niente pfQuest finto: dalla Fase 3 il database del mondo sta dentro
+-- Grafite (data/db_*.lua) e le prove girano sui dati veri. I nomi delle
+-- quest del registro qui sopra sono quelli veri di WoW: "Plainstrider
+-- Menace" e' la 844, "Rite of Vision" ne ha tre e si sceglie dai nomi
+-- degli obiettivi (vedi QuestID in database.lua).
 FiloniDB = { nodes = { ["The Barrens"] = { { t = "Copper Vein", x = 0.505, y = 0.495, c = 3 }, { t = "Iron Deposit", x = 0.6, y = 0.6, c = 1 } } } }
-pfDB.zones.loc[718] = "Wailing Caverns"
-pfDB.zones.loc[2437] = "Ragefire Chasm"
 -- Niente AtlasMaps ne' variabili Inst... finte: dalla 0.4.0 i dati di Atlas
 -- e AtlasQuest stanno dentro Grafite (data/dati_atlas.lua, data/dati_aquest.lua)
 -- e le prove girano su quelli veri.
 function getglobal(n) return _G[n] end
+-- buff e malus del gioco, in alto a destra come li mette Blizzard
+for i = 1, 3 do
+  local b = CreateFrame("Button", "BuffButton" .. i, UIParent)
+  b:SetWidth(30) b:SetHeight(30)
+  b:SetPoint("TOPRIGHT", UIParent, "TOPRIGHT", -15 - (i - 1) * 34, -15)
+end
+local d = CreateFrame("Button", "DebuffButton1", UIParent)
+d:SetWidth(30) d:SetHeight(30)
+d:SetPoint("TOPRIGHT", UIParent, "TOPRIGHT", -15, -60)
+
+-- quante voci ha una tabella: comodo nelle prove sul database
+function _conta(t) local n = 0 if type(t) == "table" then for _ in pairs(t) do n = n + 1 end end return n end
 function UnitRace() return "Tauren", "Tauren" end
 function GetXPExhaustion() return 3200 end
 function GetBindLocation() return "Crossroads" end
@@ -240,7 +213,6 @@ function GetContainerItemLink(b, s) if b == 0 and s == 1 then return "|cffffffff
 -- Niente AtlasLoot finto: dalla 0.5.0 il bottino dei boss e dentro Grafite.
 KeldurnSellPriceDB = { prices = { [4865] = 5, [2589] = 13 } }
 -- voli
-pfDB.zones.loc[1638] = "Thunder Bluff"
 function NumTaxiNodes() return 3 end
 function TaxiNodeName(i) return ({ "Crossroads, The Barrens", "Thunder Bluff, Mulgore", "Ratchet, The Barrens" })[i] end
 function TaxiNodeGetType(i) return i == 3 and "NONE" or "REACHABLE" end

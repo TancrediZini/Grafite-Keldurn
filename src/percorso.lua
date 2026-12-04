@@ -14,6 +14,7 @@ local Atan2, CONTINENTS, Compass, DB, Dist, DungeonName = G.Atan2, G.CONTINENTS,
 local Facing, Here, Img, Mod, Print, QuestLog = G.Facing, G.Here, G.Img, G.Mod, G.Print, G.QuestLog
 local Round, SpriteCoords, TWO_PI, TimeText, WORLD, X = G.Round, G.SpriteCoords, G.TWO_PI, G.TimeText, G.WORLD, G.X
 local ZoneData, ZoneNameByID, here = G.ZoneData, G.ZoneNameByID, G.here
+local DATI = G.DATI   -- il database del mondo: vedi database.lua
 
 local SERVICES = {
   flight       = { label = "Maestro di volo",      short = "F", r = 0.30, g = 0.90, b = 0.30 },
@@ -88,43 +89,26 @@ local function NodeKind(node)
   local q = node.QTYPE
   if q == "NPC_START" or q == "OBJECT_START" then return "giver" end
   if q == "NPC_END" or q == "OBJECT_END" then return "turnin" end
-  local tex = node.texture
-  if tex then
-    if string.find(tex, "available", 1, true) then return "giver" end
-    if string.find(tex, "complete", 1, true) then return "turnin" end
-  end
   return "objective"
 end
 
 local ZonePoints, InvalidatePoints
 do
-local function DBName(entry)
-  if entry < 0 then
-    return pfDB["objects"] and pfDB["objects"]["loc"] and pfDB["objects"]["loc"][-entry]
-  end
-  return pfDB["units"] and pfDB["units"]["loc"] and pfDB["units"]["loc"][entry]
-end
-
-local function DBCoords(entry)
-  local data
-  if entry < 0 then
-    data = pfDB["objects"] and pfDB["objects"]["data"] and pfDB["objects"]["data"][-entry]
-  else
-    data = pfDB["units"] and pfDB["units"]["data"] and pfDB["units"]["data"][entry]
-  end
-  return data and data["coords"]
-end
+-- PNG se l'id e' positivo, oggetto del mondo se negativo: come nel database.
+-- Le due funzioni stanno in database.lua, che carica prima di questo file.
+local DBName, DBCoords = G.EntryName, G.EntryCoords
 
 local staticCache = {}
 
 local function StaticPoints(zoneId)
-  if not zoneId or not pfDB or not pfDB["meta"] then return { services = {}, mines = {} } end
+  local meta = DATI and DATI.meta
+  if not zoneId or not meta then return { services = {}, mines = {} } end
   local s = staticCache[zoneId]
   if s then return s end
   s = { services = {}, mines = {} }
   local fac = MyFaction()
   for kind in pairs(SERVICES) do
-    local list = pfDB["meta"][kind]
+    local list = meta[kind]
     if list then
       for entry, side in pairs(list) do
         if not fac or type(side) ~= "string" or string.find(side, fac, 1, true) then
@@ -140,7 +124,7 @@ local function StaticPoints(zoneId)
       end
     end
   end
-  local mines = pfDB["meta"]["mines"]
+  local mines = meta["mines"]
   if mines then
     for entry, req in pairs(mines) do
       local coords = DBCoords(entry)
@@ -158,30 +142,33 @@ local function StaticPoints(zoneId)
   return s
 end
 
-local function NodeXY(coords, node)
-  local x, y = tonumber(node.x), tonumber(node.y)
-  if x and y then return x, y end
-  local _, _, sx, sy = string.find(coords or "", "^([%d%.]+)|([%d%.]+)$")
-  return tonumber(sx), tonumber(sy)
+-- La riga del tooltip di un segnalino. pfQuest la scriveva in inglese in
+-- BuildQuestDescription; qui e' in italiano come il resto di Grafite.
+-- Si chiama quando il tooltip compare, non per ogni nodo a ogni giro.
+local function NodeDesc(n)
+  local who = n.spawn or "?"
+  if n.kind == "turnin" then return "Consegna a |cff33ffcc" .. who .. "|r" end
+  if n.kind == "giver" then return "Prendi da |cff33ffcc" .. who .. "|r" end
+  if n.item then
+    local d = ""
+    if n.droprate and n.droprate > 0 then d = " |cffaaaaaa(" .. n.droprate .. "%)|r" end
+    if n.vendor then return "Compra |cffffcc00[" .. n.item .. "]|r da |cff33ffcc" .. who .. "|r" end
+    return "|cffffcc00[" .. n.item .. "]|r da |cff33ffcc" .. who .. "|r" .. d
+  end
+  if n.itemreq then return "Usa |cffffcc00" .. n.itemreq .. "|r su |cff33ffcc" .. who .. "|r" end
+  local lvl = ""
+  if n.level then lvl = " |cffaaaaaa(" .. n.level .. ")|r" end
+  if n.talk then return "Parla con |cff33ffcc" .. who .. "|r" end
+  return "Uccidi |cff33ffcc" .. who .. "|r" .. lvl
 end
 
+-- I punti delle quest: dalla Fase 3 li calcola database.lua partendo dal
+-- registro. Prima venivano da pfMap.nodes["PFQUEST"], cioe' da pfQuest.
+-- I nodi si usano come sono: hanno gia' i campi che servono (x, y, title,
+-- kind, qlogid, spawn, qlvl, qmin) e ricopiarne mille a ogni giro non ha
+-- senso. Li costruisce database.lua solo quando il registro cambia.
 local function QuestPoints(zoneId)
-  local out = {}
-  local nodes = zoneId and pfMap and pfMap.nodes and pfMap.nodes["PFQUEST"] and pfMap.nodes["PFQUEST"][zoneId]
-  if not nodes then return out end
-  for coords, titles in pairs(nodes) do
-    for title, node in pairs(titles) do
-      local x, y = NodeXY(coords, node)
-      if x and y then
-        table.insert(out, {
-          x = x, y = y, title = title, kind = NodeKind(node), qlogid = node.qlogid,
-          spawn = node.spawn, desc = node.description, texture = node.texture,
-          qlvl = node.qlvl, qmin = node.qmin,
-        })
-      end
-    end
-  end
-  return out
+  return (G.QuestNodes and G.QuestNodes(zoneId)) or {}
 end
 
 local function FiloniPoints(zone)
@@ -219,6 +206,10 @@ InvalidatePoints = function()
   zonePointCache = {}
 end
 
+-- NodeDesc nasce dentro questo do ... end: si esporta qui, non a fine file,
+-- dove non si vedrebbe piu' (vedi CLAUDE.md, "Nomi condivisi").
+G.NodeDesc = NodeDesc
+
 end
 
 -- in quali zone una quest ha punti: [titolo] = { [zoneId] = { objective = true, turnin = true } }
@@ -228,17 +219,16 @@ local function QuestZones()
   if now - questZonesT < 5 then return questZones end
   questZonesT = now
   questZones = {}
-  local all = pfMap and pfMap.nodes and pfMap.nodes["PFQUEST"]
+  local all = G.AllNodes and G.AllNodes()
   if not all then return questZones end
-  for zoneId, nodes in pairs(all) do
-    for _, titles in pairs(nodes) do
-      for title, node in pairs(titles) do
-        local kind = NodeKind(node)
-        if kind ~= "giver" then
-          if not questZones[title] then questZones[title] = {} end
-          if not questZones[title][zoneId] then questZones[title][zoneId] = {} end
-          questZones[title][zoneId][kind] = true
-        end
+  for zoneId, list in pairs(all) do
+    for _, node in ipairs(list) do
+      local kind = node.kind or "objective"
+      local title = node.title
+      if title and kind ~= "giver" then
+        if not questZones[title] then questZones[title] = {} end
+        if not questZones[title][zoneId] then questZones[title][zoneId] = {} end
+        questZones[title][zoneId][kind] = true
       end
     end
   end

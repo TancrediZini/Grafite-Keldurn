@@ -38,6 +38,20 @@ AtlasLoot Enhanced 4.07.01 - Daviesh, laytya, Lichery
   con tools/estrai_atlas.py. Solo l'inglese, e solo il bottino delle
   istanze: non le tabelle di artigianato, set, fazioni e PvP.
 
+pfQuest 7.0.1 - Shagu, e il fork pfQuest-Keldurn
+  Licenza MIT. Copyright (c) Shagu.
+  Da pfQuest viene il database del mondo: dove stanno i PNG e gli oggetti,
+  che livello hanno, da chi cadono gli oggetti, chi da' e chi chiude ogni
+  quest e quali sono i suoi obiettivi, le dimensioni delle zone in iarde, i
+  servizi delle citta', i filoni e le erbe. Sta in data/db_*.lua (tabella
+  Grafite.DATI), estratto con tools/estrai_db.py. Solo l'inglese, e senza
+  le descrizioni lunghe delle quest, che Grafite non mostra.
+  Da pfQuest vengono anche le immagini in Images/pf: la freccia, i
+  segnalini e le icone dei servizi, dei filoni e delle erbe.
+  Il codice che collega registro, obiettivi e coordinate e' di Grafite
+  (src/database.lua), scritto guardando pfQuest/database.lua.
+  https://github.com/shagu/pfQuest
+
 Astrolabe - James Carrothers (Esamynn)
   Licenza LGPL 2.1, testo in src/lgpl.txt.
   Da Astrolabe vengono i dati di posizione e dimensione delle zone sui
@@ -47,12 +61,6 @@ Astrolabe - James Carrothers (Esamynn)
 
 Addon letti da Grafite, non inclusi
 -----------------------------------
-pfQuest - Shagu (licenza MIT)
-  Grafite legge il database di pfQuest (pfDB) per i punti delle quest, dei
-  PNG, degli oggetti e dei drop, e i segnalini del registro
-  (pfMap.nodes["PFQUEST"]). Oggi e' una dipendenza obbligatoria.
-  https://github.com/shagu/pfQuest
-
 Filoni, Keldurn Sell Price
   Filoni registrati e prezzi di vendita, letti se gli addon ci sono.
 

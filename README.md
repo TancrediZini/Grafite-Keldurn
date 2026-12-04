@@ -7,12 +7,17 @@ Keldurn**. La minimappa si ingrandisce e diventa mappa, una freccia ti porta
 all'obiettivo della quest attraverso le zone, e un pannello tiene insieme
 quest, guida di livellamento e dungeon.
 
-Versione **0.7.0** · licenza GPL-2.0-or-later · richiede pfQuest
+Versione **0.9.0** · licenza GPL-2.0-or-later · **nessun altro addon**
 
 ## Cosa fa
 
+- **Database del mondo incluso**: quest, PNG, oggetti, drop, servizi delle
+  città e filoni. Dalla 0.9.0 Grafite non ha più bisogno di pfQuest: legge il
+  registro delle quest, ne ricava gli obiettivi e li mette sulla mappa da sé.
 - **Minimappa** integrata con i segnalini delle quest dentro al cerchio, zoom e
   aggancio ai bordi dello schermo.
+- **Tooltip dei mostri** con le quest che lo vogliono e a che punto sei
+  (`Plainstrider Menace (Plainstrider Beak) 3/7`).
 - **Mappa grande** con `/gf`: segnalini delle quest, punti salvati, cadavere.
 - **Freccia** verso l'obiettivo, anche quando sta in un'altra zona: calcola il
   percorso e la distanza. Segue le quest o il passo della guida, come preferisci.
@@ -50,18 +55,22 @@ Versione **0.7.0** · licenza GPL-2.0-or-later · richiede pfQuest
   pulsanti di zoom di Blizzard, così sta dentro il riquadro di Grafite (lo zoom
   Grafite ce l'ha suo). `/gf cerchio bordo` li rimette.
 
+- **Buff e malus** spostati sotto la finestra, che altrimenti li copre:
+  `/gf buff`. Con `/gf buff off` tornano dove li mette il gioco.
+
 `/gf aiuto` elenca tutti i comandi in gioco.
 
 ## Cosa serve
 
 - Il client di **Keldurn** (WoW 1.12.1, interfaccia 11200).
-- **pfQuest per Keldurn**: obbligatorio. Grafite legge il suo database per
-  sapere dove sono le quest, i PNG, gli oggetti e i drop.
+- **Nient'altro.** Dalla 0.9.0 Grafite ha dentro tutto quello che gli serve.
+- **pfQuest va spento**: il suo database adesso è dentro Grafite, e tenerli
+  accesi tutti e due vuol dire il doppio della memoria e due serie di
+  segnalini sovrapposti. Grafite te lo ricorda all'avvio se lo trova acceso.
+- **Atlas, AtlasQuest e AtlasLoot** non servono dalla 0.4.0: mappe dei dungeon,
+  guide di livellamento, quest dei dungeon e bottino dei boss sono dentro.
 - Facoltativi, e senza di loro la funzione semplicemente non compare:
   **Filoni** (filoni registrati), **Keldurn Sell Price** (prezzi di vendita).
-- **Atlas, AtlasQuest e AtlasLoot non servono più**: le mappe dei dungeon, le
-  guide di livellamento, le quest dei dungeon e il bottino dei boss sono dentro
-  Grafite. Se li tieni installati non danno fastidio, ma Grafite legge i suoi.
 
 ## Installazione
 
@@ -69,7 +78,7 @@ Versione **0.7.0** · licenza GPL-2.0-or-later · richiede pfQuest
    pubblicata, altrimenti compilalo con `python tools/build.py` (vedi
    [CONTRIBUTING.md](CONTRIBUTING.md)).
 2. Sul sito di Keldurn: **AddOns → Install ZIP**, e scegli il file. Pesa
-   16 MB: quasi tutto sono le immagini delle mappe dei dungeon.
+   18 MB: le immagini delle mappe dei dungeon e il database del mondo.
    In alternativa, scompatta la cartella `Grafite` dentro
    `%LOCALAPPDATA%\Keldurn\settings\AddOns`.
 3. Nel client, Ctrl+Shift+R per ricaricare.
@@ -80,11 +89,15 @@ Versione **0.7.0** · licenza GPL-2.0-or-later · richiede pfQuest
 Questa è la prima versione pubblica. Le precedenti erano a uso personale, ed è
 per questo che si riparte da 0.1.0.
 
-Oggi Grafite **non funziona senza pfQuest**. Il piano è renderlo autosufficiente:
-database proprio, mappe dei dungeon incorporate, e soprattutto le correzioni per
-Keldurn, dove alcune quest hanno punti sbagliati e i PNG che camminano lungo un
-percorso spesso non sono segnalati. Il **1.0.0** sarà quella versione. Il piano
-diviso in fasi sta in [CLAUDE.md](CLAUDE.md).
+Dalla 0.9.0 Grafite **funziona da solo**: il database del mondo è dentro
+l'addon e pfQuest non serve più. La 0.9.0 è la versione da provare sul campo;
+diventa **1.0.0** appena il funzionamento in gioco è confermato.
+
+Quello che resta è il motivo per cui il progetto è nato: le **correzioni per
+Keldurn**, dove alcune quest hanno punti sbagliati e i PNG che camminano lungo
+un percorso spesso non sono segnalati, perché il database ha solo il punto di
+comparsa. Grafite imparerà dove sono davvero mentre giochi. Il piano diviso in
+fasi sta in [CLAUDE.md](CLAUDE.md).
 
 Segnalazioni e idee: apri una issue. Se è un errore in gioco, allega lo
 screenshot con il numero di riga.
@@ -93,6 +106,8 @@ screenshot con il numero di riga.
 
 GPL-2.0-or-later, testo completo in [COPYING](COPYING).
 
-I dati di posizione delle zone sui continenti vengono da **Astrolabe** di James
-Carrothers (LGPL 2.1, `src/lgpl.txt`). Il database delle quest è letto da
-**pfQuest** di Shagu (MIT). L'elenco completo è in [CREDITS.txt](CREDITS.txt).
+Il database del mondo e i segnalini vengono da **pfQuest** di Shagu (MIT). I
+dati di posizione delle zone sui continenti vengono da **Astrolabe** di James
+Carrothers (LGPL 2.1, `src/lgpl.txt`). Mappe dei dungeon, quest delle istanze e
+bottino dei boss vengono da **Atlas**, **AtlasQuest** e **AtlasLoot Enhanced**
+(GPL v2+). L'elenco completo è in [CREDITS.txt](CREDITS.txt).

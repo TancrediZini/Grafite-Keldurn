@@ -8,8 +8,9 @@
 -- Software Foundation, versione 2 o, a tua scelta, una successiva.
 -- Distribuito senza alcuna garanzia. Testo completo in COPYING.
 --
--- Usa il database di pfQuest (nodi quest, PNG, oggetti, drop, dimensioni zone)
--- e i filoni registrati da Filoni, se c'e'.
+-- Il database del mondo sta dentro Grafite: i dati in data/db_*.lua (database
+-- di pfQuest, di Shagu, MIT), il motore in database.lua. Legge anche i filoni
+-- registrati da Filoni e i prezzi di Keldurn Sell Price, se ci sono.
 -- Posizione delle zone sul continente: dati di Astrolabe (James Carrothers,
 -- LGPL 2.1, vedi lgpl.txt), riportati nella tabella WORLD.
 -- Nomi globali: solo GrafiteDB (dati salvati) e i comandi /grafite e /gf.
@@ -25,7 +26,7 @@ local S = G.S   -- stato condiviso e mutabile: vedi CLAUDE.md
 
 local DUNGEONS, WORLD = G.DUNGEONS, G.WORLD
 
-local VERSION = "0.7.0"
+local VERSION = "0.9.0"
 
 local function Print(msg)
   DEFAULT_CHAT_FRAME:AddMessage("|cff9fb7c9Grafite|r: " .. msg)
@@ -61,7 +62,7 @@ local function Trim(s)
   return s
 end
 
--- cella dello sprite della freccia di pfQuest (9 x 12 = 108 pose).
+-- cella dello sprite della freccia (9 x 12 = 108 pose).
 -- angle: radianti in senso antiorario, 0 = avanti / nord.
 local function SpriteCoords(angle)
   local cell = Mod(math.floor(Mod(angle, TWO_PI) / TWO_PI * 108 + 0.5), 108)
@@ -70,20 +71,28 @@ local function SpriteCoords(angle)
   return col * 56 / 512, (col + 1) * 56 / 512, row * 42 / 512, (row + 1) * 42 / 512
 end
 
-local function PfPath()
-  if pfQuestConfig and pfQuestConfig.path then return pfQuestConfig.path end
-  return "Interface\\AddOns\\pfQuest"
+-- Le immagini (freccia, segnalini, icone dei servizi e dei filoni) sono di
+-- pfQuest, MIT: dalla Fase 3 stanno dentro Grafite, in Images/pf.
+local function Img(name)
+  return "Interface\\AddOns\\Grafite\\Images\\pf\\" .. name
 end
 
-local function Img(name) return PfPath() .. "\\img\\" .. name end
-
+-- Dove guardo. Sul client 1.12 GetPlayerFacing puo' non esserci: il ripiego
+-- e' la freccia della minimappa, che il motore gira da se' (lo stesso che
+-- faceva pfQuest in compat/client.lua).
 local function Facing()
   if GetPlayerFacing then
     local f = GetPlayerFacing()
     if f then return f end
   end
-  if pfQuestCompat and pfQuestCompat.GetPlayerFacing then
-    local ok, f = pcall(pfQuestCompat.GetPlayerFacing)
+  local ring = (GetCVar and GetCVar("rotateMinimap") ~= "0") and MiniMapCompassRing
+  if ring and ring.GetFacing then
+    local ok, f = pcall(function() return ring:GetFacing() * -1 end)
+    if ok and type(f) == "number" then return f end
+  end
+  local arrow = minimaparrow
+  if arrow and arrow.GetFacing then
+    local ok, f = pcall(function() return arrow:GetFacing() end)
     if ok and type(f) == "number" then return f end
   end
   return nil
@@ -202,14 +211,14 @@ end
 ---------------------------------------------------------------------------
 local zoneCache = {}
 
--- id pfQuest e dimensioni in iarde di una zona
+-- id della zona nel database e sue dimensioni in iarde
 local function ZoneData(name)
   if not name then return nil end
   local z = zoneCache[name]
   if z then return z end
   z = {}
-  if pfMap and pfMap.GetMapIDByName then z.id = pfMap:GetMapIDByName(name) end
-  local size = z.id and pfDB and pfDB["minimap"] and pfDB["minimap"][z.id]
+  if G.DBZoneId then z.id = G.DBZoneId(name) end
+  local size = z.id and G.DBZoneYards and G.DBZoneYards(z.id)
   if size and size[1] and size[2] then
     z.w, z.h = size[1], size[2]
   elseif WORLD[name] then
@@ -222,8 +231,8 @@ local function ZoneData(name)
 end
 
 local function ZoneNameByID(id)
-  if pfMap and pfMap.GetMapNameByID then return pfMap:GetMapNameByID(id) end
-  return pfDB and pfDB["zones"] and pfDB["zones"]["loc"] and pfDB["zones"]["loc"][id]
+  if G.DBZoneName then return G.DBZoneName(id) end
+  return nil
 end
 
 -- posizione sul continente in iarde
@@ -335,25 +344,17 @@ end
 ---------------------------------------------------------------------------
 -- Registro delle quest
 ---------------------------------------------------------------------------
+-- CTMod sostituisce GetQuestLogTitle con una sua versione: se c'e',
+-- l'originale e' questo (lo stesso riguardo che aveva pfQuest).
 local function QuestLogTitle(i)
-  if pfQuestCompat and pfQuestCompat.GetQuestLogTitle then
-    return pfQuestCompat.GetQuestLogTitle(i)
-  end
-  return GetQuestLogTitle(i)
+  local f = CT_QuestLevels_oldGetQuestLogTitle or GetQuestLogTitle
+  return f(i)
 end
 
--- id delle quest dal registro interno di pfQuest (senza toccare la selezione del registro)
+-- id delle quest del registro: li ricava database.lua, che carica dopo
 local function PfQuestIDs()
-  local byIdx, byTitle = {}, {}
-  if pfQuest and type(pfQuest.questlog) == "table" then
-    for qid, e in pairs(pfQuest.questlog) do
-      if type(e) == "table" then
-        if e.qlogid then byIdx[e.qlogid] = qid end
-        if e.title then byTitle[e.title] = qid end
-      end
-    end
-  end
-  return byIdx, byTitle
+  if G.QuestIDs then return G.QuestIDs() end
+  return {}, {}
 end
 
 -- { idx, title, level, header, complete, failed, objectives = { {text, done} }, qid }
@@ -404,7 +405,7 @@ end
 local function DiffColor(level)
   local c
   if GetDifficultyColor then c = GetDifficultyColor(level or 0) end
-  if not c and pfQuestCompat and pfQuestCompat.GetDifficultyColor then c = pfQuestCompat.GetDifficultyColor(level or 0) end
+  if not c and GetQuestDifficultyColor then c = GetQuestDifficultyColor(level or 0) end
   if c and c.r then return HexColor(c.r, c.g, c.b) end
   return "|cffffd200"
 end

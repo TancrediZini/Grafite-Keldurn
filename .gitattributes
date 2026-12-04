@@ -4,3 +4,4 @@
 
 # Le immagini delle mappe sono binarie.
 *.blp binary
+*.tga binary

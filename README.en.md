@@ -7,7 +7,7 @@ server**. The minimap expands into a full map, an arrow walks you to your quest
 objective across zones, and one panel holds your quests, a levelling guide and
 dungeon routes together.
 
-Version **0.7.0** · GPL-2.0-or-later · requires pfQuest
+Version **0.9.0** · GPL-2.0-or-later · requires pfQuest
 
 > **Note:** the addon's own interface and messages are in Italian. This page
 > explains what it does; the in-game text is not translated yet.
@@ -22,6 +22,13 @@ Version **0.7.0** · GPL-2.0-or-later · requires pfQuest
   step of the guide, whichever you prefer.
 - **Quest panel**, expandable, with the nearest quest one click away.
 - **Levelling guide**, step by step (`/gf guida`, then `avanti` and `indietro`).
+- **World database included**: quests, NPCs, objects, drops, city services and
+  mineral veins. From 0.9.0 Grafite no longer needs pfQuest: it reads your quest
+  log, works out the objectives and puts them on the map itself.
+- **Mob tooltips** show which quests want that mob and your progress
+  (`Plainstrider Menace (Plainstrider Beak) 3/7`).
+- **Buffs and debuffs** moved below the window, which would otherwise cover
+  them: `/gf buff`; `/gf buff off` puts them back.
 - **Dungeon panel** listing bosses in route order, the dungeon map, the quests
   you can do inside and each boss's loot with drop chances: all built in, no
   other addon needed.

@@ -18,7 +18,7 @@ from build import FILES, build
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 T = os.path.join(ROOT, "tests")
 SUITES = [["t11.lua", "t13.lua"], ["t11.lua", "t14.lua"], ["t11.lua", "t15.lua"], ["t11.lua", "t16.lua"],
-          ["t11.lua", "tatlas.lua"], ["t11.lua", "tfly.lua"], ["t11.lua", "tzoom.lua"], ["t11.lua", "ttitolo.lua"], ["t11.lua", "tcerchio.lua"], ["t11.lua", "tdati.lua"], ["t11.lua", "tistanze.lua"], ["t11.lua", "tatlante.lua"], ["txp.lua"]]
+          ["t11.lua", "tatlas.lua"], ["t11.lua", "tfly.lua"], ["t11.lua", "tzoom.lua"], ["t11.lua", "ttitolo.lua"], ["t11.lua", "tcerchio.lua"], ["t11.lua", "tdati.lua"], ["t11.lua", "tistanze.lua"], ["t11.lua", "tatlante.lua"], ["t11.lua", "tdb.lua"], ["txp.lua"]]
 
 # globali nuovi che l'addon ha il diritto di creare
 ALLOWED_NEW = ("Grafite", "GrafiteDB", "SLASH_GRAFITE1", "SLASH_GRAFITE2")
@@ -30,14 +30,17 @@ ALLOWED_MISSING = (
     "pfDB", "pfMap", "pfQuest", "pfQuest_config", "pfBrowser_fav", "pfUI",
     "AtlasMaps", "AtlasLoot_Data", "AtlasLootBossButtons", "AtlasLootItems",
     "FiloniDB", "KeldurnSellPriceDB", "Questie", "QuestieConfig",
-    "pfQuestCompat",
+    "pfQuestCompat", "pfDatabase", "pfQuestConfig",
     # il gioco finto non li definisce
     "GetQuestGreenRange", "IsAddOnLoaded", "GetAddOnMetadata", "IsIndoors",
-    "GetItemInfo", "ChatFrameEditBox",
+    "GetItemInfo", "ChatFrameEditBox", "CT_QuestLevels_oldGetQuestLogTitle",
+    "minimaparrow", "MiniMapCompassRing", "GetQuestDifficultyColor",
 )
 
-# le variabili di AtlasQuest sono costruite a runtime: "Inst" .. numero .. "Caption"
-ALLOWED_PREFIX = ("Inst",)
+# Inst...: le variabili di AtlasQuest, costruite a runtime.
+# BuffButton...: i riquadri dei buff, cercati per nome perche' quanti e come
+# si chiamano cambia da client a client (vedi /gf buff in minimappa.lua).
+ALLOWED_PREFIX = ("Inst", "BuffButton", "DebuffButton", "TempEnchant")
 
 # chiavi che le prove stesse creano
 TEST_GLOBALS = ("event", "arg1", "panelDump", "arrowText", "panelRows", "IsControlKeyDown")

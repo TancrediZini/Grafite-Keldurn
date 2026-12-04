@@ -1,0 +1,118 @@
+-- Fase 3: il database del mondo dentro Grafite.
+-- Dal registro delle quest agli id, dagli id agli obiettivi, dagli obiettivi
+-- alle coordinate. Niente pfQuest: i dati sono quelli di data/db_*.lua.
+local G = Grafite
+local gf = SlashCmdList["GRAFITE"]
+local D = G.DATI
+print("database caricato:", G.DBReady)
+print("zone:", _conta(D.zone), " PNG:", _conta(D.png), " oggetti:", _conta(D.ogg),
+      " quest:", _conta(D.quest), " oggetti con provenienza:", _conta(D.item))
+
+-- il registro: titolo e livello -> id della quest
+print("")
+print("-- il registro --")
+for _, e in ipairs(G.ReadLog()) do
+  local t = D.questn[e.qid or 0]
+  print(string.format("  [%d] %-22s lv %2d  id %s  (%s)  fatta: %s",
+        e.idx, e.title, e.level, tostring(e.qid), tostring(t and t.T), tostring(e.complete)))
+end
+
+-- tre quest si chiamano "Rite of Vision": si deve scegliere dagli obiettivi
+local tre = {}
+for id, d in pairs(D.questn) do if d.T == "Rite of Vision" then table.insert(tre, id) end end
+table.sort(tre)
+print("quest che si chiamano Rite of Vision:", table.concat(tre, ", "))
+print("scelta:", G.QuestID("Rite of Vision", 10, { ["well stone"] = true }), " (771: Well Stone, Ambercorn)")
+
+-- i nodi, zona per zona
+print("")
+print("-- i nodi --")
+local all = G.AllNodes()
+local zone = {}
+for z in pairs(all) do table.insert(zone, z) end
+table.sort(zone)
+for _, z in ipairs(zone) do
+  local per = {}
+  for _, n in ipairs(all[z]) do per[n.title] = (per[n.title] or 0) + 1 end
+  local s = ""
+  for t, c in pairs(per) do s = s .. t .. "=" .. c .. "  " end
+  print(string.format("  %-22s (%4d) %3d nodi:  %s", tostring(D.zone[z]), z, table.getn(all[z]), s))
+end
+
+-- un nodo per bene
+local barrens = G.DBZoneId("The Barrens")
+print("")
+print("The Barrens id:", barrens, " iarde:", table.concat(G.DBZoneYards(barrens), " x "))
+local primo
+for _, n in ipairs(all[barrens]) do if n.title == "Plainstrider Menace" and not primo then primo = n end end
+print(string.format("primo nodo di Plainstrider Menace: %.1f, %.1f  %s  (%s)  gruppo di %s",
+      primo.x, primo.y, tostring(primo.spawn), tostring(primo.kind), tostring(primo.n)))
+
+-- la quest finita manda dal PNG che la chiude, non dagli obiettivi
+local fine
+for _, n in ipairs(all[barrens]) do if n.title == "Raptor Thieves" then fine = n end end
+print("Raptor Thieves (fatta):", fine.kind, fine.spawn)
+
+-- servizi e filoni dal nostro meta
+local p = G.ZonePoints("The Barrens")
+print("")
+print("servizi noti nel Barrens:", table.getn(p.services), " filoni:", table.getn(p.mines))
+local visti = {}
+for _, s in ipairs(p.services) do visti[s.kind] = (visti[s.kind] or 0) + 1 end
+local ks = {}
+for k in pairs(visti) do table.insert(ks, k .. "=" .. visti[k]) end
+table.sort(ks)
+print("  " .. table.concat(ks, "  "))
+print("icona del Copper Vein:", tostring(D.icone["Copper Vein"]))
+
+-- quanti segnalini fa ogni strato: il limite e' 400 e i primi vincono
+print("")
+print("-- segnalini per strato (The Barrens) --")
+local function conta(solo)
+  for k in pairs(Grafite.DB().layers) do
+    if k ~= "nomi" and k ~= "percorso" and k ~= "gruppo" then Grafite.DB().layers[k] = (k == solo) end
+  end
+  Grafite.InvalidatePins()
+  return table.getn(Grafite.PinData and Grafite.PinData("The Barrens") or {})
+end
+for _, k in ipairs({ "quest", "nuove", "servizi", "filoni", "miniere", "punti" }) do
+  print(string.format("  %-9s %4d", k, conta(k)))
+end
+
+-- le righe nel tooltip dei mostri: prima le scriveva pfQuest
+print("")
+print("-- tooltip dei mostri --")
+local function tips(nome)
+  local l = Grafite.QuestTips(nome)
+  if not l then print("  " .. nome .. ": niente") return end
+  for _, t in ipairs(l) do
+    print(string.format("  %-22s %-24s %s %s", nome, t.title, tostring(t.item), tostring(t.prog)))
+  end
+end
+tips("Ornery Plainstrider")
+tips("Greater Plainstrider")
+tips("Well Stone")
+tips("Kolkar Drudge")
+-- e il tooltip vero
+_tipUnit = "Ornery Plainstrider"
+GameTooltip._shown = true
+Grafite.X.TipScan()
+print("righe aggiunte al tooltip:")
+for _, l in ipairs(GameTooltip._lines or {}) do print("  " .. l) end
+GameTooltip._shown = false
+
+-- buff e malus: la finestra di Grafite sta dove li mette il gioco
+print("")
+print("-- buff e malus --")
+local function dove(n)
+  local f = getglobal(n)
+  if not f then return n .. ": non c'e'" end
+  local p, rel, rp, x, y = f:GetPoint(1)
+  return string.format("  %-14s %s di %s  %.0f, %.0f", n, p, tostring(rel == Grafite.mini and "mini" or "UIParent"), x, y)
+end
+print(dove("BuffButton1")); print(dove("DebuffButton1"))
+gf("buff")
+print(dove("BuffButton1")); print(dove("BuffButton3")); print(dove("DebuffButton1"))
+gf("buff off")
+print("dopo /gf buff off:")
+print(dove("BuffButton1"))

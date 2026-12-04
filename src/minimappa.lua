@@ -837,4 +837,123 @@ G.HideRing = HideRing G.RingToggle = RingToggle G.RingTexture = RingTexture
 G.ButtonName = ButtonName G.CheckCompleted = CheckCompleted G.CollectButtons = CollectButtons G.DockMinimap = DockMinimap
 G.LayoutButtons = LayoutButtons G.PlaceMini = PlaceMini G.ResetXP = ResetXP G.TickMini = TickMini
 G.UndockMinimap = UndockMinimap G.UpdateMini = UpdateMini G.XPUpdate = XPUpdate G.dock = dock
+
+---------------------------------------------------------------------------
+-- Buff e malus: toglierli da sotto la finestra di Grafite
+--
+-- La finestra sta in alto a destra, dove il gioco mette buff e malus, e li
+-- copre. Qui si prendono in mano: si cercano i riquadri che esistono (i
+-- nomi cambiano fra client, percio' si va per prefisso), si ordinano come
+-- stanno adesso e si rimettono in righe sotto la finestra di Grafite.
+--
+-- Il gioco li riposiziona da se' a ogni cambio di aura, quindi la cosa va
+-- rifatta: due volte al secondo basta e non si vede. Con /gf buff off si
+-- rimettono dove stavano e non si tocca piu' niente.
+---------------------------------------------------------------------------
+do
+  local PREFIXES = { "BuffButton", "DebuffButton", "TempEnchant" }
+  local PER_ROW, GAP = 8, 4
+  local saved, taken = {}, false
+
+  -- tutti i riquadri dei buff che esistono e si vedono, in ordine
+  local function BuffFrames()
+    local out = {}
+    for _, pre in ipairs(PREFIXES) do
+      for i = 0, 32 do
+        local f = getglobal(pre .. i)
+        if f and f.IsShown and f.GetWidth then
+          local ok, shown = pcall(function() return f:IsShown() end)
+          if ok and shown then table.insert(out, { f = f, name = pre .. i, pre = pre, i = i }) end
+        end
+      end
+    end
+    -- prima i buff, poi i malus, e dentro ognuno nell'ordine del gioco
+    table.sort(out, function(a, b)
+      if a.pre ~= b.pre then return a.pre < b.pre end
+      return a.i < b.i
+    end)
+    return out
+  end
+
+  local function Remember(e)
+    if saved[e.name] then return end
+    local ok, p = pcall(function()
+      local point, rel, relPoint, x, y = e.f:GetPoint(1)
+      return { point = point, rel = rel, relPoint = relPoint, x = x, y = y }
+    end)
+    saved[e.name] = (ok and p) or false
+  end
+
+  -- rimette tutto dove stava
+  local function RestoreBuffs()
+    for name, p in pairs(saved) do
+      local f = getglobal(name)
+      if f and p and p.point then
+        pcall(function()
+          f:ClearAllPoints()
+          f:SetPoint(p.point, p.rel or UIParent, p.relPoint or p.point, p.x or 0, p.y or 0)
+        end)
+      end
+    end
+    saved = {}
+    taken = false
+  end
+
+  local function PlaceBuffs()
+    if DB().buffs == "off" then
+      if taken then RestoreBuffs() end
+      return
+    end
+    local list = BuffFrames()
+    local n = table.getn(list)
+    if n == 0 then return end
+    taken = true
+    local row, col = 0, 0
+    local size = list[1].f:GetWidth()
+    if not size or size <= 0 then size = 30 end
+    local pre = list[1].pre
+    for _, e in ipairs(list) do
+      Remember(e)
+      -- buff e malus su righe diverse, come fa il gioco
+      if e.pre ~= pre then
+        pre = e.pre
+        if col > 0 then row = row + 1 col = 0 end
+      end
+      pcall(function()
+        e.f:ClearAllPoints()
+        e.f:SetPoint("TOPRIGHT", mini, "BOTTOMRIGHT",
+                     -col * (size + GAP), -6 - row * (size + GAP))
+      end)
+      col = col + 1
+      if col >= PER_ROW then col = 0 row = row + 1 end
+    end
+  end
+
+  local buffTick, buffAcc = CreateFrame("Frame"), 0
+  buffTick:SetScript("OnUpdate", function(a, b)
+    buffAcc = buffAcc + (b or arg1 or 0)
+    if buffAcc < 0.5 then return end
+    buffAcc = 0
+    if DB().buffs ~= "off" then PlaceBuffs() end
+  end)
+
+  -- /gf buff: sotto la finestra, oppure lasciali al gioco
+  local function BuffToggle(what)
+    local db = DB()
+    if what == "off" or what == "gioco" then
+      db.buffs = "off"
+      RestoreBuffs()
+      Print("buff e malus: lasciati dove li mette il gioco. |cffaaaaaaRicarica (Ctrl+Shift+R) per rimetterli a posto del tutto.|r")
+      return
+    end
+    db.buffs = "sotto"
+    PlaceBuffs()
+    local n = table.getn(BuffFrames())
+    Print("buff e malus: sotto la finestra di Grafite (" .. n .. " riquadri). |cffaaaaaa/gf buff off per lasciarli al gioco.|r")
+  end
+
+  G.PlaceBuffs = PlaceBuffs
+  G.BuffToggle = BuffToggle
+end
+
 G.mini = mini G.small = small

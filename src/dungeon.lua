@@ -1,6 +1,6 @@
 
 ---------------------------------------------------------------------------
--- Dungeon: boss, drop e quest dal database di pfQuest
+-- Dungeon: boss, drop e quest dal database del mondo (database.lua)
 ---------------------------------------------------------------------------
 
 ---------------------------------------------------------------------------
@@ -16,22 +16,12 @@ local Lower, Mod, Print, QuestBoard, QuestLog, ResolveTarget = G.Lower, G.Mod, G
 local Round, SetAuto, SetTargetPoint, Shift, Solid, X = G.Round, G.SetAuto, G.SetTargetPoint, G.Shift, G.Solid, G.X
 local ZoneData, arrow, here = G.ZoneData, G.arrow, G.here
 local ATLAS = G.ATLAS   -- mappe dei dungeon, dentro Grafite dalla 0.4.0
+local DATI = G.DATI     -- il database del mondo: vedi database.lua
+local DBIds, DBItemName = G.DBIds, G.DBItemName
 
-local unitIds -- [nome] = { id, ... }
+-- gli id dei PNG che portano quel nome (indice in database.lua)
 local function UnitIDs(name)
-  if not unitIds then
-    unitIds = {}
-    local loc = pfDB and pfDB["units"] and pfDB["units"]["loc"]
-    if loc then
-      for id, n in pairs(loc) do
-        if type(n) == "string" then
-          if not unitIds[n] then unitIds[n] = {} end
-          table.insert(unitIds[n], id)
-        end
-      end
-    end
-  end
-  return unitIds[name] or {}
+  return DBIds and DBIds("pngn", name) or {}
 end
 
 local QUALITY = {
@@ -39,7 +29,7 @@ local QUALITY = {
 }
 
 local function ItemText(id)
-  local name = pfDB and pfDB["items"] and pfDB["items"]["loc"] and pfDB["items"]["loc"][id]
+  local name = DBItemName and DBItemName(id)
   local color = "|cffffffff"
   if GetItemInfo then
     local n, _, q = GetItemInfo(id)
@@ -92,8 +82,8 @@ local function DungeonInfo(dname)
     local boss = { name = b[1], opt = b[2], note = b[3], ids = UnitIDs(b[1]), drops = {} }
     for _, id in ipairs(boss.ids) do
       info.idset[id] = boss
-      local data = pfDB and pfDB["units"] and pfDB["units"]["data"] and pfDB["units"]["data"][id]
-      if data and data["lvl"] and not boss.lvl then boss.lvl = data["lvl"] end
+      local lvl = G.EntryLevel and G.EntryLevel(id)
+      if lvl and not boss.lvl then boss.lvl = lvl end
     end
     info.bosses[i] = boss
   end
@@ -113,10 +103,10 @@ local function DungeonInfo(dname)
     end
   end
   -- drop: un solo passaggio sulla tabella degli oggetti
-  local items = pfDB and pfDB["items"] and pfDB["items"]["data"]
+  local items = DATI and DATI.item
   if items then
     for itemId, data in pairs(items) do
-      local u = data["U"]
+      local u = data.U
       if u then
         for uid, chance in pairs(u) do
           local boss = info.idset[uid]
@@ -136,19 +126,19 @@ end
 
 local function IsDungeonQuest(q, info)
   if q.header and DungeonName(q.header) == info.name then return true end
-  local quests = pfDB and pfDB["quests"] and pfDB["quests"]["data"]
+  local quests = DATI and DATI.quest
   local data = q.qid and quests and quests[q.qid]
-  local obj = data and data["obj"]
+  local obj = data and data.o
   if obj then
-    if obj["U"] then
-      for _, u in pairs(obj["U"]) do if info.idset[u] then return true end end
+    if obj.U then
+      for _, u in pairs(obj.U) do if info.idset[u] then return true end end
     end
-    if obj["I"] then
-      local items = pfDB["items"] and pfDB["items"]["data"]
-      for _, it in pairs(obj["I"]) do
+    if obj.I then
+      local items = DATI.item
+      for _, it in pairs(obj.I) do
         local d = items and items[it]
-        if d and d["U"] then
-          for u in pairs(d["U"]) do if info.idset[u] then return true end end
+        if d and d.U then
+          for u in pairs(d.U) do if info.idset[u] then return true end end
         end
       end
     end

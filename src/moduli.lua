@@ -371,8 +371,8 @@ do
           if num and nome then
             local b = { name = Trim(nome), ids = { line[3] }, atlas = num,
                         atlasKey = key, atlasIndex = i, note = "", drops = {} }
-            local data = pfDB and pfDB["units"] and pfDB["units"]["data"] and pfDB["units"]["data"][line[3]]
-            if data and data["lvl"] then b.lvl = data["lvl"] end
+            local lvl = G.EntryLevel and G.EntryLevel(line[3])
+            if lvl then b.lvl = lvl end
             table.insert(e.bosses, b)
           end
         end
@@ -598,4 +598,63 @@ X.GuideSpecs = function(specs)
   if db.arrowSource ~= "guida" then
     table.insert(specs, { kind = "more", left = "|cff55ff55Metti la freccia sulla guida|r", action = "gsource" })
   end
+end
+
+---------------------------------------------------------------------------
+-- Righe di avanzamento nel tooltip dei mostri (Fase 3)
+--
+-- Fino alla 0.7.0 le scriveva pfQuest. Il client 1.12 non ha HookScript, e
+-- GameTooltip:SetUnit non si puo' agganciare senza sostituire l'API a tutti:
+-- si guarda il tooltip mentre e' aperto, dieci volte al secondo, e si
+-- aggiunge la riga quando il nome cambia. E' lo stesso rimedio della
+-- pfQuest-Keldurn, e per lo stesso motivo (vedi pfQuest/README-Keldurn.md).
+--
+-- Si tocca solo il tooltip di un'unita': quelli degli oggetti restano agli
+-- addon dell'utente (aux, Bagshui), che non vanno disturbati.
+---------------------------------------------------------------------------
+do
+  local last, lastN = nil, 0
+  local watcher = CreateFrame("Frame")
+
+  local function Lines()
+    local n = GameTooltip.NumLines and GameTooltip:NumLines() or 0
+    return n
+  end
+
+  local function Scan()
+    if not GameTooltip or not GameTooltip.IsShown or not GameTooltip:IsShown() then
+      last = nil
+      return
+    end
+    local name = GameTooltip:GetUnit()
+    if not name then
+      -- non e' il tooltip di un'unita': non si tocca
+      last = nil
+      return
+    end
+    local n = Lines()
+    -- gia' scritte: il tooltip non e' cambiato sotto di noi
+    if last == name and n == lastN then return end
+    last, lastN = name, n
+    local tips = G.QuestTips and G.QuestTips(name)
+    if not tips then return end
+    for _, t in ipairs(tips) do
+      local right = t.prog and ("|cffaaaaaa" .. t.prog .. "|r") or ""
+      local left = "|cffffd200" .. t.title .. "|r"
+      if t.item then left = left .. " |cffffffff(" .. t.item .. ")|r" end
+      GameTooltip:AddDoubleLine(left, right)
+    end
+    GameTooltip:Show()
+    lastN = Lines()
+  end
+
+  local acc = 0
+  watcher:SetScript("OnUpdate", function(a, b)
+    acc = acc + (b or arg1 or 0)
+    if acc < 0.1 then return end
+    acc = 0
+    Scan()
+  end)
+
+  X.TipScan = Scan
 end

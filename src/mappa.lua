@@ -16,6 +16,8 @@ local Ctrl, DB, Dist, DungeonInfo, DungeonName, Facing = G.Ctrl, G.DB, G.Dist, G
 local FollowQuest, Here, Img, IsGray, MapFile, MapOpen = G.FollowQuest, G.Here, G.Img, G.IsGray, G.MapFile, G.MapOpen
 local MiningSkill, Mod, P, Print, QuestBoard, ResolveTarget = G.MiningSkill, G.Mod, G.P, G.Print, G.QuestBoard, G.ResolveTarget
 local Round, SERVICES, SetTargetPoint, Shift, Solid, SpriteCoords = G.Round, G.SERVICES, G.SetTargetPoint, G.Shift, G.Solid, G.SpriteCoords
+local NodeDesc = G.NodeDesc
+local DATI = G.DATI   -- il database del mondo: vedi database.lua
 local StripColors, VeinInfo, X, ZoneOrder, ZonePoints, arrow = G.StripColors, G.VeinInfo, G.X, G.ZoneOrder, G.ZonePoints, G.arrow
 local ATLAS = G.ATLAS   -- mappe dei dungeon, dentro Grafite dalla 0.4.0
 
@@ -35,16 +37,19 @@ end
 
 end
 
--- icone dei filoni di pfQuest (img\tracking\mines\Copper, ...), come sulla sua mappa
+-- icone dei filoni (img\tracking\mines\Copper, ...): sono quelle di pfQuest
 local function VeinIcon(name)
-  if not name then return nil end
-  if pfDatabase and type(pfDatabase.icons) == "table" and pfDatabase.icons[name] then
-    return pfDatabase.icons[name]
-  end
+  local rel = name and DATI and DATI.icone and DATI.icone[name]
+  if rel then return Img(rel) end
   return nil
 end
 
 local pinCache = {}
+
+-- lato della casella con cui si raggruppano i segnalini di una quest,
+-- in centesimi di zona: 2.5 sono 250 iarde nel Barrens e 87 a Elwynn.
+-- Nel Barrens porta 331 punti di comparsa a un centinaio di segnalini.
+local CLUSTER = 2.5
 
 -- descrittori dei segnalini, in ordine di priorita' (i primi vincono il limite)
 local function PinData(zone)
@@ -73,26 +78,48 @@ local function PinData(zone)
     end
   end
 
+  -- Un mostro comune ha anche centocinquanta punti di comparsa: tutti
+  -- segnalini non si possono disegnare (il limite e' MAX_PINS, e gli altri
+  -- strati resterebbero fuori). I punti dello stesso obiettivo che cadono
+  -- nella stessa casella di CLUSTER per cento della zona diventano un
+  -- segnalino solo, piu' grande, col numero di punti che rappresenta.
+  -- I dati restano interi: freccia e percorso usano i nodi, non questi.
   if layers.quest then
-    for pass = 1, 3 do
+    for pass = 1, 2 do
+      local cells, order, nc = {}, {}, 0
       for _, p in ipairs(data.quests) do
         local q = byTitle[p.title] or nil
         local title = q and q.title or p.title
-        local tracked = not db.untracked[title]
-        if tracked then
-          local cluster = p.texture and string.find(p.texture, "cluster", 1, true)
-          if pass == 1 and p.kind == "turnin" then
-            table.insert(list, { x = p.x, y = p.y, size = 18, tex = p.texture or Img("complete"), level = 7,
-              tipTitle = title, tipText = p.desc, quest = q and title, questPin = true })
-          elseif pass == 2 and p.kind == "objective" and cluster then
-            local r, g, b = QuestColor(title)
-            table.insert(list, { x = p.x, y = p.y, size = 22, tex = p.texture, r = r, g = g, b = b, level = 6,
-              tipTitle = title, tipText = p.desc, quest = q and title, questPin = true, label = p.spawn })
-          elseif pass == 3 and p.kind == "objective" and not cluster then
-            local r, g, b = QuestColor(title)
-            table.insert(list, { x = p.x, y = p.y, size = 10, tex = Img("node"), r = r, g = g, b = b, level = 5,
-              tipTitle = title, tipText = p.desc, quest = q and title, questPin = true })
+        local kind = p.kind or "objective"
+        if not db.untracked[title] and
+           ((pass == 1 and kind == "turnin") or (pass == 2 and kind == "objective")) then
+          -- la casella raggruppa per quest, non per mostro: tre specie di
+          -- struzzo nello stesso prato sono un segnalino solo
+          local key = title .. ":" .. math.floor(p.x / CLUSTER) .. ":" .. math.floor(p.y / CLUSTER)
+          local cell = cells[key]
+          if not cell then
+            cell = { x = 0, y = 0, n = 0, p = p, title = title, q = q }
+            cells[key] = cell
+            nc = nc + 1
+            order[nc] = cell
           end
+          cell.x, cell.y, cell.n = cell.x + p.x, cell.y + p.y, cell.n + 1
+        end
+      end
+      for _, cell in ipairs(order) do
+        local p, title = cell.p, cell.title
+        local x, y = cell.x / cell.n, cell.y / cell.n
+        local quest = cell.q and title or nil
+        if pass == 1 then
+          table.insert(list, { x = x, y = y, size = 18, tex = Img("complete"), level = 7,
+            tipTitle = title, node = p, quest = quest, questPin = true })
+        else
+          local r, g, b = QuestColor(title)
+          local many = cell.n > 1
+          table.insert(list, { x = x, y = y, size = many and 14 or 10,
+            tex = Img(many and "cluster_mob" or "node"), r = r, g = g, b = b, level = many and 6 or 5,
+            tipTitle = title, node = p, count = many and cell.n or nil,
+            quest = quest, questPin = true, label = many and p.spawn or nil })
         end
       end
     end
@@ -104,8 +131,8 @@ local function PinData(zone)
         local tooLow = db.hideGray and IsGray(p.qlvl)
         local tooHigh = tonumber(p.qmin) and tonumber(p.qmin) > level
         if not tooLow and not tooHigh then
-          table.insert(list, { x = p.x, y = p.y, size = 16, tex = p.texture or Img("available"), level = 6,
-            tipTitle = (p.qlvl and ("[" .. p.qlvl .. "] ") or "") .. p.title, tipText = p.desc, questPin = true })
+          table.insert(list, { x = p.x, y = p.y, size = 16, tex = Img("available"), level = 6,
+            tipTitle = (p.qlvl and ("[" .. p.qlvl .. "] ") or "") .. p.title, node = p, questPin = true })
         end
       end
     end
@@ -114,7 +141,7 @@ local function PinData(zone)
   if layers.servizi then
     for _, s in ipairs(data.services) do
       local info = SERVICES[s.kind]
-      -- icone di tracciamento di pfQuest (img\tracking\flight, vendor, ...)
+      -- icone dei servizi (img\tracking\flight, vendor, ...)
       table.insert(list, { x = s.x, y = s.y, size = 16, tex = Img("tracking\\" .. s.kind), level = 4,
         tipTitle = s.name, tipText = info.label })
     end
@@ -290,12 +317,16 @@ local function PinEnter(v, pin)
     local o = v.pins[i]
     local od = o.data
     if od and od.tipTitle and math.abs(o.vx - pin.vx) < 7 and math.abs(o.vy - pin.vy) < 7 then
-      local key = od.tipTitle .. "|" .. (od.tipText or "")
+      -- la riga del nodo si scrive adesso: farla per ogni punto a ogni
+      -- giro sarebbe lavoro buttato (vedi NodeDesc in percorso.lua)
+      local text = od.tipText or (od.node and NodeDesc and NodeDesc(od.node)) or ""
+      if od.count then text = text .. " |cffaaaaaa(" .. od.count .. " punti)|r" end
+      local key = od.tipTitle .. "|" .. text
       if not shown[key] and n < 6 then
         shown[key] = true
         n = n + 1
         GameTooltip:AddLine(od.tipTitle, 1, 0.82, 0)
-        if od.tipText and od.tipText ~= "" then GameTooltip:AddLine(od.tipText, 1, 1, 1, 1) end
+        if text ~= "" then GameTooltip:AddLine(text, 1, 1, 1, 1) end
       end
     end
   end
@@ -331,17 +362,14 @@ local function DrawPins(v)
   v.pinCount = 0
   if v.zone then
     local w, h = ViewSize(v)
-    local mmR = v.mini and v.mmRadius or nil
     local labels = DB().layers.nomi ~= false and not v.mini
     for _, d in ipairs(PinData(v.zone)) do
       if v.pinCount >= MAX_PINS then break end
       local vx, vy = ToView(v, d.x, d.y)
       local inside = vx >= 0 and vy >= 0 and vx <= w and vy <= h
-      -- sulla minimappa i segnalini quest dentro il cerchio li disegna gia' pfQuest
-      if inside and mmR and d.questPin then
-        local ex, ey = vx - w / 2, vy - h / 2
-        if ex * ex + ey * ey < mmR * mmR then inside = false end
-      end
+      -- Dentro il cerchio della minimappa i segnalini si disegnano: fino alla
+      -- Fase 3 li faceva pfQuest e Grafite li saltava per non raddoppiarli.
+      -- pinLayer sta sopra Minimap (livello +6 contro +2), quindi si vedono.
       if inside then
         v.pinCount = v.pinCount + 1
         local pin = GetPin(v, v.pinCount)
@@ -516,7 +544,8 @@ local function DrawRoute(v)
   local pts = DB().layers.percorso ~= false and v.zone and X.RoutePoints and X.RoutePoints(v.zone)
   if pts then
     local w, h = ViewSize(v)
-    local r2 = v.mini and v.mmRadius and v.mmRadius * v.mmRadius
+    -- anche il percorso entra nel cerchio: prima lo disegnava pfQuest
+    local r2 = nil
     for i = 1, table.getn(pts) - 1 do
       local ax, ay = ToView(v, pts[i].x, pts[i].y)
       local bx, by = ToView(v, pts[i + 1].x, pts[i + 1].y)
@@ -916,7 +945,7 @@ end
 -- Esportati per i file successivi
 ---------------------------------------------------------------------------
 G.BigScale = BigScale G.CursorIn = CursorIn G.DrawDynamic = DrawDynamic G.FromView = FromView
-G.InsideDungeon = InsideDungeon G.InvalidatePins = InvalidatePins G.MAP_W = MAP_W G.MM_YARDS = MM_YARDS
+G.InsideDungeon = InsideDungeon G.InvalidatePins = InvalidatePins G.PinData = PinData G.MAP_W = MAP_W G.MM_YARDS = MM_YARDS
 G.MapTitle = MapTitle G.NewView = NewView G.PlaceWin = PlaceWin G.RenderView = RenderView
 G.SaveNote = SaveNote G.SetViewZone = SetViewZone G.ToggleMap = ToggleMap G.UpdateCoords = UpdateCoords
 G.UpdateDrag = UpdateDrag G.big = big G.win = win G.winTitle = winTitle

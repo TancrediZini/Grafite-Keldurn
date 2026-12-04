@@ -36,7 +36,7 @@ sorgenti.
 
 ## Com'è fatto
 
-L'addon è fatto di **tredici file Lua** che il client carica nell'ordine elencato nel
+L'addon è fatto di **diciannove file Lua** che il client carica nell'ordine elencato nel
 `.toc`. `tools/build.py` li copia in `dist/Grafite/` e ne controlla i limiti uno
 per uno. L'ordine conta, perché ogni file usa quello che i precedenti hanno
 messo a disposizione:
@@ -48,7 +48,13 @@ messo a disposizione:
 | `data/dati_atlas.lua` | `Grafite.ATLAS`: mappe dei dungeon e guide, da Atlas. Generato |
 | `data/dati_aquest.lua` | `Grafite.AQUEST`: quest dei dungeon, da AtlasQuest. Generato |
 | `data/dati_bottino.lua` | `Grafite.LOOT`: bottino dei boss, da AtlasLoot. Generato |
+| `data/db_zone.lua` | `Grafite.DATI`: zone, servizi, filoni, icone. Generato |
+| `data/db_png.lua` | PNG: dove stanno, che livello hanno, i nomi. Generato |
+| `data/db_oggetti.lua` | oggetti del mondo: forzieri, erbe, filoni, porte. Generato |
+| `data/db_quest.lua` | quest: chi le dà, chi le chiude, gli obiettivi. Generato |
+| `data/db_drop.lua` | oggetti: da chi cadono, chi li vende, i nomi. Generato |
 | `src/core.lua` | utilità, dati salvati, zone e posizione, registro quest |
+| `src/database.lua` | il motore del database: registro → obiettivi → coordinate |
 | `src/percorso.lua` | punti di zona, percorso, bersaglio, freccia |
 | `src/dungeon.lua` | dungeon, pulsanti, pannello |
 | `src/moduli.lua` | moduli nella tabella `X`: guida, AtlasQuest, voli, bottino |
