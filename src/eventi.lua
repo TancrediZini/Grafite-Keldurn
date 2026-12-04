@@ -311,8 +311,10 @@ local function FacingTest()
   local ring = MiniMapCompassRing
   Print("anello bussola: " .. ((ring and ring.IsShown and ring:IsShown()) and "visibile" or "no"))
   local a = G.MinimapArrow and G.MinimapArrow()
-  Print("freccia minimappa: " .. (a and ("trovata, da' " .. tostring(a:GetFacing())) or "non trovata"))
-  if not a and Minimap and Minimap.GetChildren then
+  Print("freccia minimappa: " .. (a and ("trovata, da' " .. tostring(a:GetFacing())
+    .. (G.FacingLive() and " (gira: buona)" or " (non l'ho ancora vista girare)")) or "non trovata"))
+  Print("direzione dal movimento: " .. tostring(G.S.moveFacing))
+  if Minimap and Minimap.GetChildren then
     local kids = { Minimap:GetChildren() }
     local i = 1
     while kids[i] do

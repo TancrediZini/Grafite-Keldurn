@@ -118,7 +118,15 @@ local vero = GetPlayerFacing
 GetPlayerFacing = function() return nil end
 local trovata = Grafite.MinimapArrow()
 print("freccia della minimappa trovata:", trovata == _mmArrow)
-print("direzione senza GetPlayerFacing:", Grafite.Facing())
+-- su Keldurn la freccia si trova ma GetFacing() sta sempre a 0: non ci si
+-- fida finche' non la si vede girare almeno una volta
+Grafite.S.moveFacing = nil
+_mmFacing = 0
+local f1 = Grafite.Facing()
+print("ferma a 0:      Facing() =", f1, " buona?", Grafite.FacingLive())
+_mmFacing = 2
+local f2 = Grafite.Facing()
+print("dopo che gira:  Facing() =", f2, " buona?", Grafite.FacingLive())
 
 -- e se non ci fosse nemmeno quella: la direzione del movimento
 local suaFacing = _mmArrow.GetFacing

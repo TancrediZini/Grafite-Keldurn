@@ -113,7 +113,8 @@ Minimap._zoom = 0
 -- 0.9.1 lo leggeva come tale (era un locale di pfQuest) e la freccia spariva.
 _mmArrow = newObj("Model", Minimap)
 _mmArrow._model = "Interface\\MiniMap\\MiniMapArrow"
-_mmArrow.GetFacing = function() return 1.25 end
+_mmFacing = 1.25
+_mmArrow.GetFacing = function() return _mmFacing end
 function Minimap:GetZoom() return self._zoom end
 function Minimap:SetZoom(z) self._zoom = z end
 function Minimap:GetZoomLevels() return 6 end

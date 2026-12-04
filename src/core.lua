@@ -26,7 +26,7 @@ local S = G.S   -- stato condiviso e mutabile: vedi CLAUDE.md
 
 local DUNGEONS, WORLD = G.DUNGEONS, G.WORLD
 
-local VERSION = "0.9.3"
+local VERSION = "0.9.4"
 
 local function Print(msg)
   DEFAULT_CHAT_FRAME:AddMessage("|cff9fb7c9Grafite|r: " .. msg)
@@ -93,7 +93,7 @@ end
 -- spariva (0.9.2).
 -- Si cerca quando serve, non al caricamento, perche' Grafite si riaggancia
 -- Minimap dentro di se'; finche' non si trova si riprova ogni due secondi.
-local mmArrow, mmArrowT
+local mmArrow, mmArrowT, mmFirst, mmOk
 local function MinimapArrow()
   if mmArrow then return mmArrow end
   local now = GetTime and GetTime() or 0
@@ -114,9 +114,12 @@ local function MinimapArrow()
     end
     i = i + 1
   end
-  -- ripiego di pfQuest: il nono figlio di Minimap
+  -- ripiego di pfQuest: il nono figlio di Minimap, se e' un Model
   local v = kids[9]
-  if v and v.GetFacing then mmArrow = v return v end
+  if v and v.GetFacing and v.IsObjectType and v:IsObjectType("Model") then
+    mmArrow = v
+    return v
+  end
   return nil
 end
 
@@ -130,16 +133,33 @@ local function Facing()
     local ok, f = pcall(function() return ring:GetFacing() * -1 end)
     if ok and type(f) == "number" then return f end
   end
+  -- La freccia della minimappa si trova anche su Keldurn, ma GetFacing() da'
+  -- sempre 0 (0.9.3, visto in gioco con /gf freccia prova): il motore del
+  -- client non la gira. Quindi non ci si fida finche' non cambia valore
+  -- almeno una volta; appena succede e' lei la migliore e vale sempre.
+  local mf
   local arrow = MinimapArrow()
   if arrow then
     local ok, f = pcall(function() return arrow:GetFacing() end)
-    if ok and type(f) == "number" then return f end
+    if ok and type(f) == "number" then
+      if mmOk then return f end
+      if mmFirst == nil then
+        mmFirst = f
+      elseif f ~= mmFirst then
+        mmOk = true
+        return f
+      end
+      mf = f
+    end
   end
-  -- ultimo ripiego: da che parte ti stai muovendo (vedi TrackFacing). Fermo,
-  -- vale l'ultima direzione presa, che e' ancora quella in cui guardi.
+  -- da che parte ti stai muovendo (vedi TrackFacing). Fermo, vale l'ultima
+  -- direzione presa, che e' ancora quella in cui guardi.
   if type(S.moveFacing) == "number" then return S.moveFacing end
-  return nil
+  return mf
 end
+
+-- /gf freccia prova: vera se la freccia della minimappa si e' dimostrata buona
+local function FacingLive() return mmOk and true or false end
 
 local DIRS = { "N", "NO", "O", "SO", "S", "SE", "E", "NE" }
 
@@ -477,7 +497,7 @@ end
 G.Arg = Arg G.Atan2 = Atan2 G.CONTINENTS = CONTINENTS G.Clamp = Clamp
 G.Compass = Compass G.Ctrl = Ctrl G.DB = DB G.DiffColor = DiffColor
 G.Dist = Dist G.DungeonName = DungeonName G.Facing = Facing G.Here = Here
-G.MinimapArrow = MinimapArrow
+G.MinimapArrow = MinimapArrow G.FacingLive = FacingLive
 G.Img = Img G.IsGray = IsGray G.Lower = Lower G.MapFile = MapFile
 G.MapOpen = MapOpen G.Mod = Mod G.Print = Print G.QuestLog = QuestLog
 G.Round = Round G.Shift = Shift G.Solid = Solid G.SpriteCoords = SpriteCoords
