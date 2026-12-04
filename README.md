@@ -7,7 +7,7 @@ Keldurn**. La minimappa si ingrandisce e diventa mappa, una freccia ti porta
 all'obiettivo della quest attraverso le zone, e un pannello tiene insieme
 quest, guida di livellamento e dungeon.
 
-Versione **0.9.8** · licenza GPL-2.0-or-later · **nessun altro addon**
+Versione **0.9.9** · licenza GPL-2.0-or-later · **nessun altro addon**
 
 ## Cosa fa
 
@@ -93,7 +93,7 @@ Questa è la prima versione pubblica. Le precedenti erano a uso personale, ed è
 per questo che si riparte da 0.1.0.
 
 Dalla 0.9.0 Grafite **funziona da solo**: il database del mondo è dentro
-l'addon e pfQuest non serve più. La 0.9.0 è la versione da provare sul campo;
+l'addon e pfQuest non serve più. La serie 0.9 si sta provando sul campo;
 diventa **1.0.0** appena il funzionamento in gioco è confermato.
 
 Quello che resta è il motivo per cui il progetto è nato: le **correzioni per

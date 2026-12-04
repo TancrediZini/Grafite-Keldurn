@@ -25,12 +25,17 @@ sorgenti.
    toccano: sono copie e si rigenerano a ogni build.
 2. `python tools/build.py` — copia i file, controlla i limiti di Lua di Keldurn
    file per file e crea `dist/Grafite.zip`. Per ogni file deve dire 0 funzioni
-   oltre i 32 upvalue e almeno 20 variabili locali libere.
+   oltre i 32 upvalue e almeno 20 variabili locali libere, e non deve trovare
+   né funzioni create in un ciclo che usano la variabile del ciclo, né cose che
+   esistono solo dal Lua 5.1 in poi (vedi "Le prove non vedono il gioco").
 3. `python tools/run_tests.py` — tutte le prove devono passare, e nessuna deve
    segnalare "import dimenticati". Per una funzione nuova aggiungi una prova in
-   `tests/` ed estendi `tests/mock.lua` con le API che servono.
+   `tests/` ed estendi `tests/mock.lua` con le API che servono. Nella prova
+   **verifica** il risultato con `_check(condizione, "cosa ci si aspetta")`:
+   stampare non basta, perché "OK" vuol dire solo che non c'è stato un errore.
 4. Aggiorna `local VERSION` in `src/core.lua` e `## Version` in
-   `src/Grafite.toc`, che devono coincidere.
+   `src/Grafite.toc`, che devono coincidere. Se cambia qualcosa che chi gioca
+   vede, aggiorna anche i tre README (italiano, inglese, spagnolo).
 5. Installa lo ZIP dal sito di Keldurn (**AddOns → Install ZIP**) e ricarica
    con Ctrl+Shift+R.
 
@@ -77,7 +82,7 @@ local Print, Round = G.Print, G.Round      -- in testa
 G.Print = Print  G.Round = Round           -- in coda
 ```
 
-Tre trappole da conoscere:
+Quattro trappole da conoscere:
 
 - Si importa **solo da un file precedente**: l'import copia il valore, quindi un
   nome definito più avanti vale `nil`. Per quei casi si chiama `G.Nome(...)`,
@@ -85,6 +90,10 @@ Tre trappole da conoscere:
 - Lo **stato mutabile** sta in `Grafite.S` (`S.target`, `S.resolved`, …). Una
   copia presa al caricamento resterebbe ferma mentre l'originale cambia.
 - Quello che nasce dentro un `do ... end` va esportato **dentro quel blocco**.
+- Nel Lua 5.0 la **variabile di un ciclo `for` è una sola per tutto il ciclo**:
+  una funzione creata nel ciclo e chiamata dopo (un `SetScript`) vede l'ultimo
+  valore, cioè `nil`. Dentro il ciclo fatti una copia, `local b = kb`, e usa
+  quella. La build lo controlla.
 
 Un import dimenticato non dà errore: diventa una lettura di globale che vale
 `nil`, e in gioco qualcosa smette di funzionare in silenzio. Per questo
@@ -94,15 +103,22 @@ Un import dimenticato non dà errore: diventa una lettura di globale che vale
 ## Le prove non vedono il gioco
 
 `tools/run_tests.py` esegue il codice in un client finto (`tests/mock.lua`):
-coglie gli errori di sintassi, i globali di troppo e la logica, ma non sa niente
-di come il client vero si comporta. Ogni versione va provata in gioco, e gli
-errori riportati con il numero di riga.
+coglie gli errori, i globali di troppo e la logica, ma non sa niente di come il
+client vero si comporta. Ogni versione va provata in gioco, e gli errori
+riportati con il numero di riga.
+
+C'è anche una differenza di lingua: le prove girano con **lupa, che è Lua
+5.1**, e il gioco ha il **Lua 5.0**. Il 5.1 accetta cose che il gioco rifiuta
+(`#`, `%`, `select`, i metodi sulle stringhe…) e crea una variabile nuova per
+ogni giro di un ciclo, dove il 5.0 ne ha una sola. Le prove non possono
+accorgersene: per questo è la build a controllare entrambe le cose.
 
 ## Numeri di versione
 
-Siamo nella serie **0.x** finché Grafite dipende da pfQuest. Il **1.0.0** arriva
-quando funziona da solo: database proprio e correzioni per Keldurn. Il piano per
-arrivarci è in [CLAUDE.md](CLAUDE.md), diviso in quattro fasi.
+Siamo nella serie **0.x** finché non è confermato in gioco che Grafite funziona
+da solo; nel codice non dipende più da pfQuest dalla 0.9.0. Il **1.0.0** arriva
+con quella conferma. Dopo vengono le correzioni per Keldurn (la Fase 4). Il
+piano è in [CLAUDE.md](CLAUDE.md), diviso in quattro fasi.
 
 ## Licenza
 

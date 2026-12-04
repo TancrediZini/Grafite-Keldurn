@@ -23,26 +23,25 @@ SUITES = [["t11.lua", "t13.lua"], ["t11.lua", "t14.lua"], ["t11.lua", "t15.lua"]
 # globali nuovi che l'addon ha il diritto di creare
 ALLOWED_NEW = ("Grafite", "GrafiteDB", "SLASH_GRAFITE1", "SLASH_GRAFITE2")
 
-# globali che l'addon legge di proposito anche se non esistono: gli addon
-# facoltativi, e le API che il gioco finto non simula
+# Globali che l'addon legge di proposito anche se non esistono. Ogni voce in
+# piu' e' un buco: un import dimenticato con quel nome non verrebbe segnalato.
+# Quindi solo i nomi che il codice legge davvero (ripulita nella 0.9.8: c'erano
+# ancora quelli di pfQuest, Atlas e AtlasLoot, che Grafite non legge piu').
 ALLOWED_MISSING = (
-    # addon facoltativi
-    "pfDB", "pfMap", "pfQuest", "pfQuest_config", "pfBrowser_fav", "pfUI",
-    "AtlasMaps", "AtlasLoot_Data", "AtlasLootBossButtons", "AtlasLootItems",
-    "FiloniDB", "KeldurnSellPriceDB", "Questie", "QuestieConfig",
-    "pfQuestCompat", "pfDatabase", "pfQuestConfig",
-    # il gioco finto non li definisce
-    "GetQuestGreenRange", "IsAddOnLoaded", "GetAddOnMetadata", "IsIndoors",
-    "GetItemInfo", "ChatFrameEditBox", "CT_QuestLevels_oldGetQuestLogTitle",
-    "minimaparrow", "MiniMapCompassRing", "GetQuestDifficultyColor", "UnitRace",
+    # addon: pfQuest solo per dire all'avvio di spegnerlo; gli altri facoltativi
+    "pfQuest", "pfDB", "FiloniDB", "KeldurnSellPriceDB",
+    # API che il gioco finto non simula, o che su Keldurn possono mancare
+    "IsIndoors", "MiniMapCompassRing", "GetQuestDifficultyColor",
+    "CT_QuestLevels_oldGetQuestLogTitle",
     # della 2.x: sulla 1.12 di Keldurn non c'e', si legge solo come ripiego
     "ChatEdit_InsertLink",
 )
 
-# Inst...: le variabili di AtlasQuest, costruite a runtime.
 # BuffButton...: i riquadri dei buff, cercati per nome perche' quanti e come
 # si chiamano cambia da client a client (vedi /gf buff in minimappa.lua).
-ALLOWED_PREFIX = ("Inst", "BuffButton", "DebuffButton", "TempEnchant")
+# (Fino alla 0.9.8 c'era anche "Inst", per le variabili globali di AtlasQuest:
+# dalla 0.4.0 stanno in Grafite.AQUEST e non si leggono piu' come globali.)
+ALLOWED_PREFIX = ("BuffButton", "DebuffButton", "TempEnchant")
 
 # chiavi che le prove stesse creano
 TEST_GLOBALS = ("event", "arg1", "panelDump", "arrowText", "panelRows", "IsControlKeyDown")

@@ -271,6 +271,7 @@ local function Help()
   Print("  /gf  -  mappa grande     /gf mini  -  minimappa Grafite si/no")
   Print("  /gf pannello | freccia | info  -  mostra/nasconde     /gf info azzera  -  azzera XP/ora")
   Print("  /gf freccia quest | guida | off  -  cosa segue la freccia     /gf via  -  spegne la freccia")
+  Print("  /gf freccia prova  -  da dove viene la direzione dello sguardo, se la freccia gira male")
   Print("  /gf guida  -  pannello guida     /gf avanti | indietro  -  passo della guida")
   Print("  /gf consigli  -  zone e dungeon per il tuo livello     /gf voli  -  voli registrati     /gf avvisi")
   Print("  /gf segui <nome>  -  freccia su una quest     /gf punto 45.2 61.0")
@@ -304,14 +305,13 @@ end
 CMD.quest = CMD.pannello
 
 -- /gf freccia prova: da dove viene la direzione dello sguardo. Serve se un
--- giorno la freccia torna a non vedersi: dice quale dei tre modi funziona e,
--- se non ne funziona nessuno, elenca i figli di Minimap col loro modello.
+-- giorno la freccia torna a girare male: dice quale dei modi funziona ed
+-- elenca i figli di Minimap col loro modello.
 -- La misura: cinque secondi in cui Grafite guarda il valore di ogni fonte
--- possibile mentre il giocatore gira su se stesso. Una fonte che non cambia
--- mai valore non serve a niente, e su Keldurn e' proprio quello che fa la
--- freccia della minimappa. Meglio misurare che indovinare: il metodo di
--- pfQuest e' gia' quello che usiamo, quindi se non basta la risposta non sta
--- nel suo codice ma in cosa questo client restituisce davvero.
+-- possibile mentre il giocatore gira su se stesso, e dice quali cambiano.
+-- E' quella che ha chiuso la questione nella 0.9.7: le otto
+-- Rotating-MinimapArrow ferme a 0, la nona, MinimapArrow, che gira.
+-- Meglio misurare che indovinare.
 local probe, probeFrame
 
 local function R2(x) return math.floor(x * 100 + 0.5) / 100 end

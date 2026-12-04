@@ -3,6 +3,13 @@ local T = 100 -- tempo
 function GetTime() return T end
 function _advance(dt) T = T + dt end
 
+-- Una verifica: se non torna, la prova si ferma con un errore e run_tests.py
+-- la segna come ERRORE. Fino alla 0.9.8 le prove stampavano soltanto, e "OK"
+-- voleva dire "nessun errore Lua", non "risultato giusto".
+function _check(cond, msg)
+  if not cond then error("verifica fallita: " .. tostring(msg), 2) end
+end
+
 local allFrames = {}
 
 -- Metodi che questo client NON ha. Serve perche' qui sotto un metodo che non
@@ -36,8 +43,17 @@ M.GetHeight = function(s)
   if s._allpts and s._parent then return s._parent:GetHeight() end
   if s._fill then return s._fill.h end
   return s._h end
-M.Show = function(s) s._shown = true end
-M.Hide = function(s) s._shown = false end
+-- come nel gioco: OnShow e OnHide quando il riquadro cambia davvero stato
+M.Show = function(s)
+  local was = s._shown
+  s._shown = true
+  if not was and s._scripts and s._scripts.OnShow then s._scripts.OnShow(s) end
+end
+M.Hide = function(s)
+  local was = s._shown
+  s._shown = false
+  if was and s._scripts and s._scripts.OnHide then s._scripts.OnHide(s) end
+end
 M.IsShown = function(s) return s._shown end
 M.IsVisible = function(s) return s._shown end
 M.SetScript = function(s, k, f) s._scripts[k] = f end

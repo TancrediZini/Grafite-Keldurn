@@ -26,7 +26,7 @@ local S = G.S   -- stato condiviso e mutabile: vedi CLAUDE.md
 
 local DUNGEONS, WORLD = G.DUNGEONS, G.WORLD
 
-local VERSION = "0.9.8"
+local VERSION = "0.9.9"
 
 local function Print(msg)
   DEFAULT_CHAT_FRAME:AddMessage("|cff9fb7c9Grafite|r: " .. msg)
@@ -85,6 +85,7 @@ end
 -- anche da dentro un pcall (vedi CLAUDE.md): si guarda invece se l'anello
 -- della bussola si vede, perche' il gioco lo mostra solo quando la
 -- minimappa gira. In quel caso la freccia sta ferma e gira l'anello.
+--
 -- La freccia del giocatore non e' un riquadro con un nome: e' un Model senza
 -- nome fra i figli di Minimap, e si riconosce dal file del modello. pfQuest
 -- la cercava cosi' (compat/client.lua) e se la teneva in una variabile
@@ -137,10 +138,12 @@ local function Facing()
     local ok, f = pcall(function() return ring:GetFacing() * -1 end)
     if ok and type(f) == "number" then return f end
   end
-  -- La freccia della minimappa si trova anche su Keldurn, ma GetFacing() da'
-  -- sempre 0 (0.9.3, visto in gioco con /gf freccia prova): il motore del
-  -- client non la gira. Quindi non ci si fida finche' non cambia valore
-  -- almeno una volta; appena succede e' lei la migliore e vale sempre.
+  -- Della freccia della minimappa ci si fida solo dopo averla vista cambiare
+  -- valore almeno una volta: una fonte che da' sempre lo stesso numero non
+  -- vale niente. Nella 0.9.3-0.9.5 sembrava che su Keldurn stesse sempre a 0,
+  -- ma era la freccia sbagliata (una delle otto Rotating-MinimapArrow, vedi
+  -- MinimapArrow): quella giusta gira (verificato in gioco con la 0.9.7).
+  -- Finche' non l'ha vista girare, vale la direzione del movimento.
   local mf
   local arrow = MinimapArrow()
   if arrow then

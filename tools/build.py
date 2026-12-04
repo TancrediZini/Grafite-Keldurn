@@ -205,6 +205,49 @@ def loop_closures(src):
     return found
 
 
+# ---------------------------------------------------------------------------
+# Lua 5.0: cose che esistono solo dal 5.1 in poi, o che il sandbox di WoW non
+# ha. La build compila con lupa, cioe' col 5.1, che le accetta; il gioco no.
+# Sui token, quindi quello che sta dentro le stringhe non conta (un "%d" in
+# un formato va bene). Aggiunto nella 0.9.8 dopo i cicli: zero trovati, ma
+# niente lo impediva.
+# ---------------------------------------------------------------------------
+STRING_METHODS = {"find", "sub", "gsub", "lower", "upper", "len", "rep", "format",
+                  "byte", "char", "match", "gmatch", "reverse"}
+NEW_FIELDS = {("string", "match"), ("string", "gmatch"), ("math", "huge"), ("math", "fmod"),
+              ("table", "maxn"), ("table", "unpack"), ("table", "pack")}
+NEW_CALLS = {"select", "require", "module", "load", "rawlen"}
+NO_SANDBOX = {"os", "io", "debug", "coroutine", "dofile", "loadfile"}
+
+
+def lua51_isms(src):
+    tk = tokens(src)
+    found = []
+    for i, (k, t, line) in enumerate(tk):
+        prev = tk[i - 1][1] if i else ""
+        prev2 = tk[i - 2][1] if i > 1 else ""
+        nxt = tk[i + 1][1] if i + 1 < len(tk) else ""
+        if k == "op" and t == "#":
+            found.append((line, "operatore # (lunghezza): usa table.getn o string.len"))
+        elif k == "op" and t == "%":
+            found.append((line, "operatore % (modulo): usa Mod"))
+        elif k == "op" and t == "...":
+            found.append((line, "...: nel 5.0 gli argomenti in piu' stanno in arg"))
+        elif k == "name" and prev == "." and (prev2, t) in NEW_FIELDS:
+            found.append((line, "%s.%s non c'e' nel 5.0" % (prev2, t)))
+        elif k == "name" and prev == ":" and t in STRING_METHODS and nxt == "(":
+            found.append((line, ":%s(): i metodi sulle stringhe sono del 5.1, usa string.%s" % (t, t)))
+        elif k == "name" and t in NEW_CALLS and prev not in (".", ":") and nxt == "(":
+            found.append((line, "%s() non c'e' nel 5.0 o in WoW" % t))
+        elif k == "name" and t in NO_SANDBOX and prev not in (".", ":") and nxt in (".", "("):
+            found.append((line, "%s non c'e' nel sandbox di WoW" % t))
+        elif k in ("str", "lstr") and re.search(r"\\x[0-9a-fA-F]|\\z|\\u\{", t):
+            found.append((line, "\\x, \\z o \\u{} in una stringa: sono del 5.2"))
+    for m in re.finditer(r"\[=+\[", src):
+        found.append((src.count("\n", 0, m.start()) + 1, "stringa lunga [=[: e' del 5.1"))
+    return found
+
+
 def check(out):
     import lupa.lua51 as L
     lua = L.LuaRuntime()
@@ -237,6 +280,9 @@ def check(out):
                   % (name, line, var))
             print("    Su Lua 5.0 e' una sola per tutto il ciclo e alla fine vale nil:"
                   " dentro il ciclo metti \"local %s = %s\"." % (var, var))
+            ok = False
+        for line, what in (lua51_isms(src) if where == "src" else []):
+            print("  %s:%d: %s (il gioco ha il Lua 5.0)" % (name, line, what))
             ok = False
     return ok
 

@@ -82,9 +82,14 @@ riga._scripts.OnEnter(riga)
 print("collegamento al tooltip:", _link)
 print("tooltip in attesa:", GameTooltip._lines[1], " | ", GameTooltip._lines[2])
 print("si aspetta il server:", riga._scripts.OnUpdate ~= nil)
+_check(_link == "item:10412:0:0:0", "il tooltip chiede l'oggetto vero (Belt of the Fang)")
+_check(string.find(GameTooltip._lines[2] or "", "Mai visto", 1, true), "mai visto: si dice che si aspetta il server")
+_check(riga._scripts.OnUpdate ~= nil, "mai visto: si resta in attesa della risposta")
 _serverReplies()
 riga._scripts.OnUpdate(riga, 0.3)
 print("arrivato:", GameTooltip._lines[1], " attesa finita:", riga._scripts.OnUpdate == nil)
+_check(GameTooltip._lines[1] == "[statistiche di 10412]", "arrivata la risposta: il tooltip vero")
+_check(riga._scripts.OnUpdate == nil, "arrivata la risposta: l'attesa finisce")
 riga._scripts.OnLeave(riga)
 -- Maiusc+clic: nella casella di scrittura della chat (aperta se era chiusa),
 -- non stampato in chat dove non si puo' mandare
@@ -94,6 +99,19 @@ riga._scripts.OnClick(riga, "LeftButton")
 _shift = false
 print("casella aperta:", ChatFrameEditBox:IsVisible(), " testo:", ChatFrameEditBox._text)
 print("niente stampato in chat:", table.getn(_chat) == nchat)
+_check(ChatFrameEditBox:IsVisible(), "Maiusc+clic apre la casella della chat")
+_check(string.find(ChatFrameEditBox._text, "|Hitem:10412:0:0:0|h[Belt of the Fang]|h", 1, true),
+       "Maiusc+clic: il collegamento nella casella")
+_check(table.getn(_chat) == nchat, "Maiusc+clic: niente stampato in chat")
+-- col mouse su un oggetto mai visto si chiude l'atlante: l'attesa del server
+-- si spegne, senza bisogno dell'OnLeave della riga (il gioco non lo garantisce)
+local riga2 = bott[2].f
+riga2._scripts.OnEnter(riga2)
+_check(riga2._scripts.OnUpdate ~= nil, "mai visto: in attesa")
+atl:Hide()
+print("attesa dopo la chiusura:", riga2._scripts.OnUpdate ~= nil)
+_check(riga2._scripts.OnUpdate == nil, "chiudendo l'atlante l'attesa si spegne")
+atl:Show()
 
 -- "< Boss" torna all'elenco
 local back = btn("< Boss")
@@ -126,8 +144,12 @@ _shift = true
 premio._scripts.OnClick(premio, "LeftButton")
 _shift = false
 print("ricompensa nella chat:", ChatFrameEditBox._text)
+_check(string.find(rw[1].txt, "^Ricompensa") and table.getn(rw) >= 2, "le ricompense della quest")
+_check(_link == "item:6480:0:0:0", "il tooltip della ricompensa chiede l'oggetto vero")
+_check(string.find(ChatFrameEditBox._text, "|Hitem:6480:", 1, true), "Maiusc+clic sulla ricompensa")
 btn("< Quest")._scripts.OnClick()
 print("tornato alle quest:", table.getn(rows(cols.side)) == table.getn(q))
+_check(table.getn(rows(cols.side)) == table.getn(q), "< Quest torna all'elenco delle quest")
 btn("Boss")._scripts.OnClick()
 
 -- un altro dungeon dall'elenco
@@ -142,6 +164,8 @@ btn("Boss")._scripts.OnClick()
 btn("Raid")._scripts.OnClick()
 for _, r in ipairs(rows(cols.list)) do if string.find(r.txt, "Molten Core") then r.f._scripts.OnClick() end end
 print("raid:", Grafite.StripColors(titolo() or ""), " boss:", table.getn(rows(cols.side)))
+_check(string.find(titolo() or "", "Molten Core", 1, true) and table.getn(rows(cols.side)) == 10,
+       "il pulsante Raid porta ai raid, e Molten Core ha dieci boss")
 
 -- campo di battaglia: niente boss, vale la legenda
 btn("PvP")._scripts.OnClick()

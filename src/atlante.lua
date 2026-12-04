@@ -548,6 +548,16 @@ sideF:SetScript("OnMouseWheel", function(a, b)
   Draw()
 end)
 entB:SetScript("OnClick", function() A.ent = not A.ent Draw() end)
+-- Chiudendo la finestra si spengono le attese del server (WaitItem). Il gioco
+-- non garantisce l'OnLeave di una riga quando la finestra sparisce sotto il
+-- mouse: l'attesa restava accesa, ripartiva alla riapertura, e poteva aprire
+-- un tooltip col mouse altrove o attaccare "il server non ha risposto" al
+-- tooltip di qualcos'altro (trovato rileggendo la 0.9.8).
+win:SetScript("OnHide", function()
+  for i = 1, ROWS do
+    if A.side[i] then A.side[i]:SetScript("OnUpdate", nil) end
+  end
+end)
 viewB:SetScript("OnClick", function()
   A.view = (A.view == "quest") and "boss" or "quest"
   A.soff, A.quest = 0, nil

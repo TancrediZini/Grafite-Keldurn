@@ -23,6 +23,7 @@ for id, d in pairs(D.questn) do if d.T == "Rite of Vision" then table.insert(tre
 table.sort(tre)
 print("quest che si chiamano Rite of Vision:", table.concat(tre, ", "))
 print("scelta:", G.QuestID("Rite of Vision", 10, { ["well stone"] = true }), " (771: Well Stone, Ambercorn)")
+_check(G.QuestID("Rite of Vision", 10, { ["well stone"] = true }) == 771, "Rite of Vision: dagli obiettivi si sceglie la 771")
 
 -- i nodi, zona per zona
 print("")
@@ -52,6 +53,7 @@ print(string.format("primo nodo di Plainstrider Menace: %.1f, %.1f  %s  (%s)  gr
 local fine
 for _, n in ipairs(all[barrens]) do if n.title == "Raptor Thieves" then fine = n end end
 print("Raptor Thieves (fatta):", fine.kind, fine.spawn)
+_check(fine.kind == "turnin" and fine.spawn == "Gazrog", "quest finita: si va da chi la chiude")
 
 -- servizi e filoni dal nostro meta
 local p = G.ZonePoints("The Barrens")
@@ -102,11 +104,14 @@ Grafite.X.TipScan()
 print("chi e' sotto il mouse:", tostring(Grafite.X.TipUnit()))
 print("righe aggiunte al tooltip:")
 for _, l in ipairs(GameTooltip._lines or {}) do print("  " .. l) end
+_check(GameTooltip.GetUnit == nil, "il gioco finto non ha GetUnit, come Keldurn")
+_check(string.find(GameTooltip._lines[1] or "", "Plainstrider Menace", 1, true), "la quest sul tooltip del mostro")
 -- il tooltip di un oggetto non si tocca: niente unita' sotto il mouse
 _tipUnit = nil
 GameTooltip._lines = {}
 Grafite.X.TipScan()
 print("righe sul tooltip di un oggetto:", table.getn(GameTooltip._lines))
+_check(table.getn(GameTooltip._lines) == 0, "il tooltip di un oggetto non si tocca (aux, Bagshui)")
 GameTooltip._shown = false
 
 -- la freccia: senza GetPlayerFacing si ripiega sul Model senza nome fra i
@@ -118,15 +123,20 @@ local vero = GetPlayerFacing
 GetPlayerFacing = function() return nil end
 local trovata = Grafite.MinimapArrow()
 print("freccia della minimappa trovata:", trovata == _mmArrow)
--- su Keldurn la freccia si trova ma GetFacing() sta sempre a 0: non ci si
--- fida finche' non la si vede girare almeno una volta
+_check(trovata == _mmArrow, "la freccia e' la nona, non una delle otto Rotating-MinimapArrow")
+-- non ci si fida della freccia finche' non la si vede girare almeno una
+-- volta: una fonte che da' sempre lo stesso numero non vale niente
 Grafite.S.moveFacing = nil
 _mmFacing = 0
 local f1 = Grafite.Facing()
-print("ferma a 0:      Facing() =", f1, " buona?", Grafite.FacingLive())
+local live1 = Grafite.FacingLive()
+print("ferma a 0:      Facing() =", f1, " buona?", live1)
 _mmFacing = 2
 local f2 = Grafite.Facing()
-print("dopo che gira:  Facing() =", f2, " buona?", Grafite.FacingLive())
+local live2 = Grafite.FacingLive()
+print("dopo che gira:  Facing() =", f2, " buona?", live2)
+_check(f1 == 0 and not live1, "prima che giri la freccia non e' ancora creduta")
+_check(f2 == 2 and live2, "appena gira, la freccia della minimappa vale")
 
 -- e se non ci fosse nemmeno quella: la direzione del movimento
 local suaFacing = _mmArrow.GetFacing
@@ -141,6 +151,8 @@ Grafite.Here()
 local m = Grafite.S.moveFacing
 print("direzione dal movimento (nord = 0):", m and (math.floor(m * 100 + 0.5) / 100))
 print("Facing() ripiega sul movimento:", Grafite.Facing() == m)
+_check(m and (math.abs(m) < 0.01 or math.abs(m - 2 * math.pi) < 0.01), "andando a nord la direzione e' 0")
+_check(Grafite.Facing() == m, "senza freccia della minimappa vale il movimento")
 _player.y = 0.50
 _mmArrow.GetFacing = suaFacing
 GetPlayerFacing = vero
@@ -153,6 +165,9 @@ Grafite.DrawDynamic(Grafite.small)
 print("freccia sulla minimappa:", Grafite.small.player:IsShown())
 print("livelli sopra i segnalini:",
   Grafite.small.meLayer:GetFrameLevel() - Grafite.small.pinLayer:GetFrameLevel(), "(serve > 9)")
+_check(Grafite.small.player:IsShown(), "la freccia del giocatore sulla minimappa")
+_check(Grafite.small.meLayer:GetFrameLevel() - Grafite.small.pinLayer:GetFrameLevel() > 9,
+       "la freccia sopra tutti i segnalini (arrivano a pinLayer + 9)")
 
 -- buff e malus: la finestra di Grafite sta dove li mette il gioco
 print("")
@@ -164,8 +179,11 @@ local function dove(n)
   return string.format("  %-14s %s di %s  %.0f, %.0f", n, p, tostring(rel == Grafite.mini and "mini" or "UIParent"), x, y)
 end
 print(dove("BuffButton1")); print(dove("DebuffButton1"))
+local function appeso(n) local _, r = getglobal(n):GetPoint(1) return r end
 gf("buff")
 print(dove("BuffButton1")); print(dove("BuffButton3")); print(dove("DebuffButton1"))
+_check(appeso("BuffButton1") == Grafite.mini and appeso("DebuffButton1") == Grafite.mini, "/gf buff: sotto la finestra")
 gf("buff off")
 print("dopo /gf buff off:")
 print(dove("BuffButton1"))
+_check(appeso("BuffButton1") ~= Grafite.mini, "/gf buff off: tornano dove li mette il gioco")
