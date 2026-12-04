@@ -3,7 +3,7 @@
 Uso:  python tools/build.py
 Richiede: pip install lupa
 """
-import os, sys, shutil, zipfile, subprocess
+import os, re, sys, shutil, zipfile, subprocess
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -94,13 +94,124 @@ def check_toc():
     return True
 
 
+# ---------------------------------------------------------------------------
+# Lua 5.0: le variabili di un ciclo for sono UNA per tutto il ciclo.
+# Nel Lua 5.0 (lparser.c, forbody) le variabili del ciclo si dichiarano prima
+# di entrare nel blocco del ciclo: una funzione creata dentro il ciclo non ha
+# la sua copia, le condivide tutte, e quando viene chiamata dopo vede l'ultimo
+# valore, che per un for ... in vale nil. Il Lua 5.1 delle prove (lupa) ne
+# crea una per giro, quindi le prove non se ne accorgono: lo controlla la
+# build. Visto in gioco nella 0.9.7: i pulsanti Dungeon/Raid/PvP dell'atlante
+# davano "attempt to index a nil value" (c'era dalla 0.7.0).
+# Si segnalano solo le funzioni conservate per dopo (SetScript, tabelle...):
+# quelle passate a pcall o table.sort girano subito, nello stesso giro.
+# Rimedio: dentro il ciclo, "local x = x" e la funzione usa quella.
+# ---------------------------------------------------------------------------
+TOKEN = re.compile(r"""
+   (?P<comment>--\[\[.*?\]\]|--[^\n]*)
+  |(?P<lstr>\[\[.*?\]\])
+  |(?P<str>"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*')
+  |(?P<name>[A-Za-z_][A-Za-z_0-9]*)
+  |(?P<num>\d+(?:\.\d*)?(?:[eE][+-]?\d+)?)
+  |(?P<op>\.\.\.|\.\.|==|~=|<=|>=|[^\sA-Za-z_0-9])
+  """, re.S | re.X)
+OPEN = ("function", "do", "if", "repeat")
+CLOSE = ("end", "until")
+IMMEDIATE = ("pcall", "xpcall", "sort")
+
+
+def tokens(src):
+    out, line, pos = [], 1, 0
+    for m in TOKEN.finditer(src):
+        line += src.count("\n", pos, m.start())   # a-capo dal token prima
+        pos = m.start()
+        kind = m.lastgroup
+        if kind == "comment":
+            continue
+        out.append((kind, m.group(kind), line))
+    return out
+
+
+def match_end(tk, i):
+    """indice del token che chiude il blocco aperto in tk[i]"""
+    depth = 0
+    for j in range(i, len(tk)):
+        k, t, _ = tk[j]
+        if k == "name" and t in OPEN:
+            depth += 1
+        elif k == "name" and t in CLOSE:
+            depth -= 1
+            if depth == 0:
+                return j
+    return len(tk) - 1
+
+
+def caller(tk, i):
+    """nome della funzione alla cui chiamata appartiene la funzione tk[i]"""
+    depth = 0
+    for j in range(i - 1, -1, -1):
+        t = tk[j][1]
+        if t == ")":
+            depth += 1
+        elif t == "(":
+            if depth == 0:
+                return tk[j - 1][1] if j > 0 and tk[j - 1][0] == "name" else None
+            depth -= 1
+        elif tk[j][0] == "name" and t in ("local", "end", "do", "then") and depth == 0:
+            return None
+    return None
+
+
+def loop_closures(src):
+    tk = tokens(src)
+    found = []
+    for i, (k, t, line) in enumerate(tk):
+        if k != "name" or t != "for":
+            continue
+        names, j = [], i + 1
+        while j < len(tk) and tk[j][1] not in ("in", "="):
+            if tk[j][0] == "name" and tk[j][1] != "_":
+                names.append(tk[j][1])
+            j += 1
+        while j < len(tk) and tk[j][1] != "do":
+            j += 1
+        stop = match_end(tk, j)
+        f = j + 1
+        while f < stop:
+            # "local b = b" dentro il ciclo: da qui in poi b e' una per giro
+            if tk[f][0] == "name" and tk[f][1] == "local":
+                g = f + 1
+                while g < stop and (tk[g][0] == "name" or tk[g][1] == ","):
+                    if tk[g][1] in names:
+                        names.remove(tk[g][1])
+                    g += 1
+            if tk[f][0] == "name" and tk[f][1] == "function":
+                fend = match_end(tk, f)
+                if caller(tk, f) not in IMMEDIATE:
+                    # parametri della funzione: se ne ha uno con lo stesso nome, e' suo
+                    p, params = f + 1, set()
+                    while p < fend and tk[p][1] != ")":
+                        if tk[p][0] == "name":
+                            params.add(tk[p][1])
+                        p += 1
+                    for q in range(p, fend):
+                        kq, tq, lq = tk[q]
+                        if kq == "name" and tq in names and tq not in params \
+                                and tk[q - 1][1] not in (".", ":"):
+                            found.append((tk[f][2], tq))
+                            break
+                f = fend
+            f += 1
+    return found
+
+
 def check(out):
     import lupa.lua51 as L
     lua = L.LuaRuntime()
     compile_err = lua.eval("function(s) local f, e = loadstring(s) return e end")
     ok = True
     print("%-20s %7s  %s" % ("file", "libere", "upvalue"))
-    for _, name in FILES:
+    for where, name in FILES:
         path = os.path.join(out, name)
         src = open(path, encoding="utf-8").read()
         err = compile_err(src)
@@ -119,6 +230,13 @@ def check(out):
         if free < MIN_MARGIN:
             print("  %s: restano solo %d locali libere (minimo %d): sposta qualcosa in una tabella"
                   % (name, free, MIN_MARGIN))
+            ok = False
+        # solo il codice: i file di data/ sono tabelle generate, senza cicli
+        for line, var in (loop_closures(src) if where == "src" else []):
+            print("  %s:%d: funzione creata in un ciclo che usa \"%s\", la variabile del ciclo."
+                  % (name, line, var))
+            print("    Su Lua 5.0 e' una sola per tutto il ciclo e alla fine vale nil:"
+                  " dentro il ciclo metti \"local %s = %s\"." % (var, var))
             ok = False
     return ok
 

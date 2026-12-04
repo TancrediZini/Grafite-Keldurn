@@ -403,10 +403,14 @@ end
 -- "Tu sei qui": sempre la freccia, che dice anche da che parte guardi. Se
 -- la direzione non si sa (vedi Facing()), punta a nord ed e' grigia, cosi'
 -- si capisce che quella parte non e' da credere.
+-- Celeste: bianca si perdeva sulla minimappa (0.9.7, visto in gioco), e il
+-- celeste non c'e' ne' nel terreno ne' fra i colori dei segnalini e del
+-- percorso, che sono gialli, arancio e viola.
+local ME_R, ME_G, ME_B = 0.25, 0.9, 1
 local function ShowMe(v, vx, vy, f)
   local p = v.player
   if not p.set then p:SetTexture(Img("arrow")) p.set = true end
-  local sz = v.mini and 24 or 30
+  local sz = v.mini and 26 or 30
   if p.sz ~= sz then
     p:SetWidth(sz)
     p:SetHeight(sz * 22 / 30)
@@ -416,7 +420,7 @@ local function ShowMe(v, vx, vy, f)
   p:SetTexCoord(l, r, t, b)
   local grey = (f == nil)
   if p.grey ~= grey then
-    if grey then p:SetVertexColor(0.6, 0.6, 0.65) else p:SetVertexColor(1, 1, 1) end
+    if grey then p:SetVertexColor(0.6, 0.6, 0.65) else p:SetVertexColor(ME_R, ME_G, ME_B) end
     p.grey = grey
   end
   p:ClearAllPoints()

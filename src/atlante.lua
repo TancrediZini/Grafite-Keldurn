@@ -554,7 +554,12 @@ viewB:SetScript("OnClick", function()
   Draw()
 end)
 backB:SetScript("OnClick", function() A.boss, A.quest, A.soff = nil, nil, 0 Draw() end)
-for _, b in ipairs(kinds) do
+for _, kb in ipairs(kinds) do
+  -- Lua 5.0: la variabile del ciclo e' una sola per tutto il ciclo e alla
+  -- fine vale nil. Senza questa copia, che invece e' una per giro, i tre
+  -- pulsanti davano "attempt to index a nil value" (dalla 0.7.0 alla 0.9.7).
+  -- tools/build.py ora controlla che non ricapiti.
+  local b = kb
   b:SetScript("OnClick", function()
     A.kind, A.off, A.soff, A.boss, A.quest, A.ent = b.kind, 0, 0, nil, nil, false
     A.list = Lista(A.kind)

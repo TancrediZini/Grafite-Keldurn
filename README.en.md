@@ -7,7 +7,7 @@ server**. The minimap expands into a full map, an arrow walks you to your quest
 objective across zones, and one panel holds your quests, a levelling guide and
 dungeon routes together.
 
-Version **0.9.7** · GPL-2.0-or-later · requires pfQuest
+Version **0.9.8** · GPL-2.0-or-later · **no other addons needed**
 
 > **Note:** the addon's own interface and messages are in Italian. This page
 > explains what it does; the in-game text is not translated yet.
@@ -68,14 +68,15 @@ Version **0.9.7** · GPL-2.0-or-later · requires pfQuest
 ## Requirements
 
 - The **Keldurn** client (WoW 1.12.1, interface 11200).
-- **pfQuest for Keldurn**: required. Grafite reads its database to know where
-  quests, NPCs, objects and drops are.
+- **Nothing else.** Since 0.9.0 Grafite carries everything it needs.
+- **Turn pfQuest off**: its database now lives inside Grafite, and running
+  both means twice the memory and two sets of overlapping map pins. Grafite
+  reminds you at login if it finds pfQuest enabled.
+- **Atlas, AtlasQuest and AtlasLoot** have not been needed since 0.4.0: the
+  dungeon maps, the levelling guides, the dungeon quests and the boss loot
+  ship inside Grafite.
 - Optional, and the related feature simply does not show up without them:
   **Filoni** (recorded nodes), **Keldurn Sell Price** (sell prices).
-- **Atlas, AtlasQuest and AtlasLoot are no longer needed**: the dungeon maps,
-  the levelling guides, the dungeon quests and the boss loot ship inside
-  Grafite. Keeping them installed does no harm, but Grafite reads its own
-  copy.
 
 ## Installing
 
@@ -94,11 +95,15 @@ Version **0.9.7** · GPL-2.0-or-later · requires pfQuest
 This is the first public release. Earlier versions were for personal use, which
 is why the numbering restarts at 0.1.0.
 
-Today Grafite **does not work without pfQuest**. The plan is to make it
-self-sufficient: its own database, dungeon maps built in, and above all the
-fixes Keldurn needs, where some quests have wrong coordinates and NPCs that
-walk a patrol route often are not marked at all. **1.0.0** will be that
-release. The phased plan lives in [CLAUDE.md](CLAUDE.md) (in Italian).
+Since 0.9.0 Grafite **works on its own**: the world database ships inside
+the addon and pfQuest is no longer needed. The 0.9 series is being tested in
+the field; it becomes **1.0.0** once in-game use confirms it.
+
+What is left is the reason the project exists: the **fixes Keldurn needs**,
+where some quests have wrong coordinates and NPCs that walk a patrol route
+often are not marked at all, because the database only has their spawn point.
+Grafite will learn where they really are while you play. The phased plan lives
+in [CLAUDE.md](CLAUDE.md) (in Italian).
 
 Bug reports and ideas: open an issue. For an in-game error, attach the
 screenshot with the line number.
@@ -107,6 +112,8 @@ screenshot with the line number.
 
 GPL-2.0-or-later, full text in [COPYING](COPYING).
 
+The world database and the map pins come from **pfQuest** by Shagu (MIT).
 Zone positions and sizes on the continents come from **Astrolabe** by James
-Carrothers (LGPL 2.1, `src/lgpl.txt`). The quest database is read from
-**pfQuest** by Shagu (MIT). The full list is in [CREDITS.txt](CREDITS.txt).
+Carrothers (LGPL 2.1, `src/lgpl.txt`). Dungeon maps, instance quests with their
+rewards, and boss loot come from **Atlas**, **AtlasQuest** and **AtlasLoot
+Enhanced** (GPL v2+). The full list is in [CREDITS.txt](CREDITS.txt).

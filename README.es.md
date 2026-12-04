@@ -7,7 +7,7 @@ servidor Keldurn**. El minimapa se amplía y se convierte en mapa, una flecha te
 lleva al objetivo de la misión aunque esté en otra zona, y un panel reúne las
 misiones, una guía de nivelación y las rutas de las mazmorras.
 
-Versión **0.9.7** · licencia GPL-2.0-or-later · necesita pfQuest
+Versión **0.9.8** · licencia GPL-2.0-or-later · **ningún otro addon**
 
 > **Nota:** la interfaz y los mensajes del addon están en italiano. Esta página
 > explica qué hace; el texto dentro del juego aún no está traducido.
@@ -69,14 +69,15 @@ Versión **0.9.7** · licencia GPL-2.0-or-later · necesita pfQuest
 ## Qué necesitas
 
 - El cliente de **Keldurn** (WoW 1.12.1, interfaz 11200).
-- **pfQuest para Keldurn**: obligatorio. Grafite lee su base de datos para
-  saber dónde están las misiones, los PNJ, los objetos y los botines.
+- **Nada más.** Desde la 0.9.0 Grafite lleva dentro todo lo que necesita.
+- **Desactiva pfQuest**: su base de datos ahora está dentro de Grafite, y
+  tener los dos activos supone el doble de memoria y dos series de marcadores
+  superpuestos. Grafite te lo recuerda al entrar si lo encuentra activo.
+- **Atlas, AtlasQuest y AtlasLoot** no hacen falta desde la 0.4.0: los mapas
+  de las mazmorras, las guías de nivelación, las misiones de mazmorra y el
+  botín de los jefes están dentro de Grafite.
 - Opcionales, y sin ellos la función simplemente no aparece: **Filoni** (vetas
   registradas), **Keldurn Sell Price** (precios de venta).
-- **Atlas, AtlasQuest y AtlasLoot ya no hacen falta**: los mapas de las
-  mazmorras, las guías de nivelación, las misiones de mazmorra y el botín de
-  los jefes están dentro de Grafite. Tenerlos instalados no molesta, pero
-  Grafite lee los suyos.
 
 ## Instalación
 
@@ -95,11 +96,15 @@ Versión **0.9.7** · licencia GPL-2.0-or-later · necesita pfQuest
 Esta es la primera versión pública. Las anteriores eran de uso personal, y por
 eso la numeración empieza de nuevo en 0.1.0.
 
-Hoy Grafite **no funciona sin pfQuest**. El plan es hacerlo autosuficiente: base
-de datos propia, mapas de mazmorras incorporados y, sobre todo, las correcciones
-que Keldurn necesita, donde algunas misiones tienen coordenadas equivocadas y
-los PNJ que recorren una ruta a menudo no están marcados. La **1.0.0** será esa
-versión. El plan por fases está en [CLAUDE.md](CLAUDE.md), en italiano.
+Desde la 0.9.0 Grafite **funciona solo**: la base de datos del mundo está
+dentro del addon y pfQuest ya no hace falta. La serie 0.9 se está probando en
+el juego; pasará a ser la **1.0.0** cuando se confirme que funciona.
+
+Lo que queda es la razón por la que nació el proyecto: las **correcciones que
+Keldurn necesita**, donde algunas misiones tienen coordenadas equivocadas y los
+PNJ que recorren una ruta a menudo no están marcados, porque la base de datos
+solo tiene su punto de aparición. Grafite aprenderá dónde están de verdad
+mientras juegas. El plan por fases está en [CLAUDE.md](CLAUDE.md), en italiano.
 
 Fallos e ideas: abre una issue. Si es un error dentro del juego, adjunta la
 captura con el número de línea.
@@ -108,7 +113,9 @@ captura con el número de línea.
 
 GPL-2.0-or-later, texto completo en [COPYING](COPYING).
 
-Las posiciones y tamaños de las zonas en los continentes vienen de **Astrolabe**
-de James Carrothers (LGPL 2.1, `src/lgpl.txt`). La base de datos de misiones se
-lee de **pfQuest** de Shagu (MIT). La lista completa está en
-[CREDITS.txt](CREDITS.txt).
+La base de datos del mundo y los marcadores vienen de **pfQuest** de Shagu
+(MIT). Las posiciones y tamaños de las zonas en los continentes vienen de
+**Astrolabe** de James Carrothers (LGPL 2.1, `src/lgpl.txt`). Los mapas de
+mazmorras, las misiones de instancia con sus recompensas y el botín de los
+jefes vienen de **Atlas**, **AtlasQuest** y **AtlasLoot Enhanced** (GPL v2+).
+La lista completa está en [CREDITS.txt](CREDITS.txt).
