@@ -306,6 +306,79 @@ CMD.quest = CMD.pannello
 -- /gf freccia prova: da dove viene la direzione dello sguardo. Serve se un
 -- giorno la freccia torna a non vedersi: dice quale dei tre modi funziona e,
 -- se non ne funziona nessuno, elenca i figli di Minimap col loro modello.
+-- La misura: cinque secondi in cui Grafite guarda il valore di ogni fonte
+-- possibile mentre il giocatore gira su se stesso. Una fonte che non cambia
+-- mai valore non serve a niente, e su Keldurn e' proprio quello che fa la
+-- freccia della minimappa. Meglio misurare che indovinare: il metodo di
+-- pfQuest e' gia' quello che usiamo, quindi se non basta la risposta non sta
+-- nel suo codice ma in cosa questo client restituisce davvero.
+local probe, probeFrame
+
+local function R2(x) return math.floor(x * 100 + 0.5) / 100 end
+
+local function ProbeEnd()
+  local p = probe
+  probe = nil
+  probeFrame:SetScript("OnUpdate", nil)
+  Print("--- misura finita ---")
+  for i = 1, table.getn(p.c) do
+    local c = p.c[i]
+    if c.min == nil then
+      Print("  " .. c.name .. ": non da' numeri")
+    elseif c.max - c.min > 0.05 then
+      Print("  |cff55ff55" .. c.name .. ": GIRA|r (da " .. R2(c.min) .. " a " .. R2(c.max) .. ")")
+    else
+      Print("  |cffaaaaaa" .. c.name .. ": fermo a " .. R2(c.min) .. "|r")
+    end
+  end
+  Print("se nessuna gira, la direzione puo' venire solo dal movimento.")
+end
+
+local function ProbeTick()
+  local p = probe
+  if not p then return end
+  local now = GetTime()
+  if now - p.tick < 0.2 then return end
+  p.tick = now
+  for i = 1, table.getn(p.c) do
+    local c = p.c[i]
+    local ok, f = pcall(function() return c.o:GetFacing() end)
+    if ok and type(f) == "number" then
+      if c.min == nil or f < c.min then c.min = f end
+      if c.max == nil or f > c.max then c.max = f end
+    end
+  end
+  if now - p.t0 > 5 then ProbeEnd() end
+end
+
+local function ProbeStart()
+  local list = {}
+  if Minimap and Minimap.GetChildren then
+    local kids = { Minimap:GetChildren() }
+    local i = 1
+    while kids[i] do
+      local v = kids[i]
+      if v.GetFacing then
+        local kind = v.GetObjectType and v:GetObjectType() or "?"
+        local m = (v.GetModel and kind == "Model") and v:GetModel() or ""
+        table.insert(list, { o = v, name = "Minimap #" .. i .. " " .. kind .. " " .. tostring(m) })
+      end
+      i = i + 1
+    end
+  end
+  if MiniMapCompassRing and MiniMapCompassRing.GetFacing then
+    table.insert(list, { o = MiniMapCompassRing, name = "MiniMapCompassRing" })
+  end
+  if table.getn(list) == 0 then
+    Print("nessuna fonte da misurare: niente Model con GetFacing.")
+    return
+  end
+  probeFrame = probeFrame or CreateFrame("Frame")
+  probe = { c = list, t0 = GetTime(), tick = 0 }
+  probeFrame:SetScript("OnUpdate", function() ProbeTick() end)
+  Print("|cffffcc00gira su te stesso per cinque secondi|r (" .. table.getn(list) .. " fonti sotto misura)")
+end
+
 local function FacingTest()
   Print("GetPlayerFacing: " .. (GetPlayerFacing and ("c'e', da' " .. tostring(GetPlayerFacing())) or "non c'e'"))
   local ring = MiniMapCompassRing
@@ -326,6 +399,7 @@ local function FacingTest()
     end
   end
   Print("Facing() = " .. tostring(G.Facing and G.Facing()))
+  ProbeStart()
 end
 
 CMD.freccia = function(rest, db)

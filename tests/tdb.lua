@@ -145,6 +145,15 @@ _player.y = 0.50
 _mmArrow.GetFacing = suaFacing
 GetPlayerFacing = vero
 
+-- la freccia del giocatore sulla minimappa la disegna Grafite, perche' su
+-- Keldurn il gioco non ne mette nessuna al centro; e sta sopra i segnalini,
+-- che prima le finivano sopra (le icone dei filoni)
+Grafite.small.zone = _player.zone
+Grafite.DrawDynamic(Grafite.small)
+print("freccia sulla minimappa:", Grafite.small.player:IsShown())
+print("livelli sopra i segnalini:",
+  Grafite.small.meLayer:GetFrameLevel() - Grafite.small.pinLayer:GetFrameLevel(), "(serve > 9)")
+
 -- buff e malus: la finestra di Grafite sta dove li mette il gioco
 print("")
 print("-- buff e malus --")

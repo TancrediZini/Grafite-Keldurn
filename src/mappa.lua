@@ -216,7 +216,9 @@ local function NewView(parent, mini)
   -- sullo stesso livello delle quest e i segnalini ci finivano sopra.
   v.meLayer = CreateFrame("Frame", nil, f)
   v.meLayer:SetAllPoints(f)
-  v.meLayer:SetFrameLevel(f:GetFrameLevel() + 8)
+  -- sopra tutti i segnalini: il loro livello arriva a pinLayer + 9, e le
+  -- icone dei filoni stavano proprio sopra la freccia (0.9.5)
+  v.meLayer:SetFrameLevel(v.pinLayer:GetFrameLevel() + 12)
   v.player = v.meLayer:CreateTexture(nil, "OVERLAY")
   v.player:SetWidth(30)
   v.player:SetHeight(22)
@@ -404,6 +406,12 @@ end
 local function ShowMe(v, vx, vy, f)
   local p = v.player
   if not p.set then p:SetTexture(Img("arrow")) p.set = true end
+  local sz = v.mini and 24 or 30
+  if p.sz ~= sz then
+    p:SetWidth(sz)
+    p:SetHeight(sz * 22 / 30)
+    p.sz = sz
+  end
   local l, r, t, b = SpriteCoords(f or 0)
   p:SetTexCoord(l, r, t, b)
   local grey = (f == nil)
@@ -427,8 +435,9 @@ local function DrawDynamic(v)
   if v.dungeon then return end
   local zone, px, py = Here()
   local w, h = ViewSize(v)
-  -- giocatore (sulla minimappa c'e' gia' la freccia della minimappa)
-  if zone and zone == v.zone and not (v.mini and v.docked) then
+  -- giocatore: la freccia la disegna Grafite anche sulla minimappa
+  -- agganciata, perche' su Keldurn il gioco non ne mette nessuna al centro
+  if zone and zone == v.zone then
     local vx, vy = ToView(v, px, py)
     if vx >= 0 and vy >= 0 and vx <= w and vy <= h then
       ShowMe(v, vx, vy, Facing())
