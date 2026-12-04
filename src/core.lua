@@ -26,7 +26,7 @@ local S = G.S   -- stato condiviso e mutabile: vedi CLAUDE.md
 
 local DUNGEONS, WORLD = G.DUNGEONS, G.WORLD
 
-local VERSION = "0.9.2"
+local VERSION = "0.9.3"
 
 local function Print(msg)
   DEFAULT_CHAT_FRAME:AddMessage("|cff9fb7c9Grafite|r: " .. msg)
@@ -135,6 +135,9 @@ local function Facing()
     local ok, f = pcall(function() return arrow:GetFacing() end)
     if ok and type(f) == "number" then return f end
   end
+  -- ultimo ripiego: da che parte ti stai muovendo (vedi TrackFacing). Fermo,
+  -- vale l'ultima direzione presa, che e' ancora quella in cui guardi.
+  if type(S.moveFacing) == "number" then return S.moveFacing end
   return nil
 end
 
@@ -315,6 +318,23 @@ local function MapZoneName()
   return nil
 end
 
+-- Da che parte ti stai muovendo: l'ultimo ripiego di Facing(), per un client
+-- che non abbia ne' GetPlayerFacing ne' la freccia della minimappa. Si
+-- guarda ogni 0,4 secondi, e la direzione si aggiorna solo dopo tre iarde:
+-- sotto, il punto di riferimento resta dov'e' e la direzione non balla.
+local fh = { ck = 0 }
+local function TrackFacing(zone, x, y)
+  local now = GetTime()
+  if now - fh.ck < 0.4 then return end
+  fh.ck = now
+  if fh.zone == zone then
+    local d, dx, dy = Dist(zone, fh.x, fh.y, zone, x, y)
+    if not d or d < 3 then return end
+    S.moveFacing = Mod(-Atan2(dx, -dy), TWO_PI)
+  end
+  fh.zone, fh.x, fh.y = zone, x, y
+end
+
 local here = { t = 0 }
 S.lastReset = 0        -- condiviso con eventi.lua
 
@@ -336,6 +356,7 @@ local function Here()
         if f and f ~= "" then DB().files[zone] = f end
       end
       here.zone, here.x, here.y, here.t = zone, x * 100, y * 100, now
+      TrackFacing(zone, here.x, here.y)
       return zone, here.x, here.y
     end
   end

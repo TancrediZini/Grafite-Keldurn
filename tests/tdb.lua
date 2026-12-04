@@ -119,6 +119,22 @@ GetPlayerFacing = function() return nil end
 local trovata = Grafite.MinimapArrow()
 print("freccia della minimappa trovata:", trovata == _mmArrow)
 print("direzione senza GetPlayerFacing:", Grafite.Facing())
+
+-- e se non ci fosse nemmeno quella: la direzione del movimento
+local suaFacing = _mmArrow.GetFacing
+_mmArrow.GetFacing = function() return nil end
+Grafite.S.moveFacing = nil
+_player.x, _player.y = 0.50, 0.50
+_advance(1)
+Grafite.Here()
+_player.y = 0.40                      -- dieci punti verso nord
+_advance(1)
+Grafite.Here()
+local m = Grafite.S.moveFacing
+print("direzione dal movimento (nord = 0):", m and (math.floor(m * 100 + 0.5) / 100))
+print("Facing() ripiega sul movimento:", Grafite.Facing() == m)
+_player.y = 0.50
+_mmArrow.GetFacing = suaFacing
 GetPlayerFacing = vero
 
 -- buff e malus: la finestra di Grafite sta dove li mette il gioco
