@@ -19,6 +19,7 @@ FILES = [
     ("src", "percorso.lua"),
     ("src", "dungeon.lua"),
     ("src", "moduli.lua"),
+    ("src", "atlante.lua"),
     ("src", "mappa.lua"),
     ("src", "minimappa.lua"),
     ("src", "eventi.lua"),

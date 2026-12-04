@@ -18,7 +18,7 @@ local MM_YARDS, Mod, NewView, Print, QuestLog, RenderView = G.MM_YARDS, G.Mod, G
 local ResolveTarget, Round, SaveNote, SetTargetPoint, SetViewZone, Shift = G.ResolveTarget, G.Round, G.SaveNote, G.SetTargetPoint, G.SetViewZone, G.Shift
 local ShowTip, ToggleMap, UpdateArrow, UpdatePanel, X, ZoneData = G.ShowTip, G.ToggleMap, G.UpdateArrow, G.UpdatePanel, G.X, G.ZoneData
 local arrow, panel, zoomIn, zoomOut = G.arrow, G.panel, G.zoomIn, G.zoomOut
-local ToggleDungeon = G.ToggleDungeon
+local ToggleDungeon, ToggleAtlas = G.ToggleDungeon, G.ToggleAtlas
 
 local MINI_W, MINI_H = 220, 220
 
@@ -110,61 +110,58 @@ M.tools2:SetHeight(18)
 M.tools2:SetPoint("TOPLEFT", M.tools, "BOTTOMLEFT", 0, -3)
 
 M.dungeon = Button(M.tools2, "Dungeon", 62, { "Dungeon",
-  "Clic: apre o chiude nel pannello boss, quest e bottino di un dungeon.",
-  "Clic destro: il dungeon successivo, in ordine di livello." })
+  "Clic: apre l'atlante, la finestra con mappa, boss e bottino.",
+  "Clic destro: il dungeon nel pannello qui sotto, col percorso dei boss." })
 M.dungeon:SetPoint("LEFT", M.tools2, "LEFT", 0, 0)
 M.raid = Button(M.tools2, "Raid", 44, { "Raid e boss del mondo",
-  "Clic: Molten Core, Blackwing Lair, Naxxramas, i due Ahn'Qiraj, Zul'Gurub,",
+  "Molten Core, Blackwing Lair, Naxxramas, i due Ahn'Qiraj, Zul'Gurub,",
   "Onyxia, Azuregos, Kazzak, i draghi di smeraldo.",
-  "Clic destro: il successivo." })
+  "Clic: l'atlante.   Clic destro: nel pannello qui sotto." })
 M.raid:SetPoint("LEFT", M.dungeon, "RIGHT", 3, 0)
 M.pvp = Button(M.tools2, "PvP", 40, { "Campi di battaglia",
-  "Clic: Warsong Gulch, Arathi Basin, Alterac Valley.",
-  "Clic destro: il successivo.", "Mappa, punti e quest del campo." })
+  "Warsong Gulch, Arathi Basin, Alterac Valley: mappa, punti e quest.",
+  "Clic: l'atlante.   Clic destro: nel pannello qui sotto." })
 M.pvp:SetPoint("LEFT", M.raid, "RIGHT", 3, 0)
 
 M.dungeon:RegisterForClicks("LeftButtonUp", "RightButtonUp")
 M.raid:RegisterForClicks("LeftButtonUp", "RightButtonUp")
 M.pvp:RegisterForClicks("LeftButtonUp", "RightButtonUp")
 
--- apre un raid o un campo di battaglia; con passo, scorre l'elenco
-local function ShowInstance(kind, passo)
+-- apre nel pannello l'ultimo raid o campo di battaglia guardato
+local function ShowInstance(kind)
   local list = X.InstanceList and X.InstanceList(kind) or {}
-  local n = table.getn(list)
-  if n == 0 then Print("non ho mappe di questo tipo.") return end
+  if table.getn(list) == 0 then Print("non ho mappe di questo tipo.") return end
   local db = DB()
   local memo = (kind == "pvp") and "lastPvp" or "lastRaid"
-  local i = 1
-  for k, e in ipairs(list) do if e.key == db[memo] then i = k end end
-  if passo then
-    i = i + passo
-    if i > n then i = 1 end
-    if i < 1 then i = n end
-  elseif S.previewInstance == list[i].key then
+  local pick = list[1]
+  for _, e in ipairs(list) do if e.key == db[memo] then pick = e end end
+  if S.previewInstance == pick.key then
     S.previewInstance = nil        -- gia' aperto: il clic lo chiude
     UpdatePanel()
     return
   end
-  db[memo] = list[i].key
+  db[memo] = pick.key
   db.panel = true
   S.previewDungeon = nil
-  S.previewInstance = list[i].key
+  S.previewInstance = pick.key
   UpdatePanel()
 end
 
+-- Clic: l'atlante, una finestra a se' che non tocca ne' minimappa ne' pannello.
+-- Clic destro: il vecchio pannello, utile mentre si corre il dungeon.
 M.dungeon:SetScript("OnClick", function(a, b)
-  if Arg2(a, b) == "RightButton" and X.StepDungeon then
+  if Arg2(a, b) == "RightButton" then
     S.previewInstance = nil
-    if not S.previewDungeon then ToggleDungeon() else X.StepDungeon(1) end
-  else
-    ToggleDungeon()
+    if not S.previewDungeon then ToggleDungeon() elseif X.StepDungeon then X.StepDungeon(1) end
+  elseif ToggleAtlas then
+    ToggleAtlas("dungeon")
   end
 end)
 M.raid:SetScript("OnClick", function(a, b)
-  ShowInstance("raid", (Arg2(a, b) == "RightButton") and 1 or nil)
+  if Arg2(a, b) == "RightButton" then ShowInstance("raid") elseif ToggleAtlas then ToggleAtlas("raid") end
 end)
 M.pvp:SetScript("OnClick", function(a, b)
-  ShowInstance("pvp", (Arg2(a, b) == "RightButton") and 1 or nil)
+  if Arg2(a, b) == "RightButton" then ShowInstance("pvp") elseif ToggleAtlas then ToggleAtlas("pvp") end
 end)
 
 M.bar = CreateFrame("Frame", nil, mini)

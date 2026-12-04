@@ -7,7 +7,7 @@ server**. The minimap expands into a full map, an arrow walks you to your quest
 objective across zones, and one panel holds your quests, a levelling guide and
 dungeon routes together.
 
-Version **0.6.0** · GPL-2.0-or-later · requires pfQuest
+Version **0.7.0** · GPL-2.0-or-later · requires pfQuest
 
 > **Note:** the addon's own interface and messages are in Italian. This page
 > explains what it does; the in-game text is not translated yet.
@@ -25,10 +25,16 @@ Version **0.6.0** · GPL-2.0-or-later · requires pfQuest
 - **Dungeon panel** listing bosses in route order, the dungeon map, the quests
   you can do inside and each boss's loot with drop chances: all built in, no
   other addon needed.
-- **Raids and battlegrounds** have their own minimap buttons: Molten Core,
-  Blackwing Lair, Naxxramas, both Ahn'Qiraj, Zul'Gurub, Onyxia and the world
-  bosses; Warsong Gulch, Arathi Basin, Alterac Valley. Map, bosses, loot and
-  quests. Also `/gf raid molten`, `/gf pvp arathi`.
+- **Atlas window** of its own: instance list, map, bosses with their loot
+  count, each boss's loot (hover for the real item tooltip, shift-click to put
+  the link in chat) and the quests you can do inside. Opened by the **Dungeon**,
+  **Raid** and **PvP** buttons on the minimap or with `/gf atlante [name]`; it
+  leaves both the minimap and the quest panel alone. It replaces the Atlas and
+  AtlasLoot windows.
+- **Raids and battlegrounds**: Molten Core, Blackwing Lair, Naxxramas, both
+  Ahn'Qiraj, Zul'Gurub, Onyxia and the world bosses; Warsong Gulch, Arathi
+  Basin, Alterac Valley. In the atlas window, or in the panel by right-clicking
+  those buttons (`/gf raid molten`, `/gf pvp arathi`).
 - **Suggestions** for your level: where to grind, which dungeons you can handle
   (`/gf consigli`).
 - **City services**: the nearest flight master, inn, repair, vendor, mailbox,

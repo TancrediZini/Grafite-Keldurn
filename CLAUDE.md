@@ -5,7 +5,7 @@ Rispondi all'utente in italiano.
 
 ## Struttura
 
-L'addon e' fatto di **dodici file Lua** che il client carica nell'ordine del `.toc`.
+L'addon e' fatto di **tredici file Lua** che il client carica nell'ordine del `.toc`.
 **Ogni file e' un chunk a se'**: le variabili locali non attraversano il confine fra file. Vedi "Nomi condivisi".
 
 - `data/dati_zone.lua`: `Grafite.WORLD`, posizione e dimensione delle zone sui continenti (dati di Astrolabe, LGPL 2.1, vedi `src/lgpl.txt`). E' il **primo** file caricato: crea la tabella `Grafite`.
@@ -18,6 +18,7 @@ L'addon e' fatto di **dodici file Lua** che il client carica nell'ordine del `.t
 - `src/percorso.lua`: punti di zona, percorso, bersaglio, freccia.
 - `src/dungeon.lua`: dungeon, pulsanti, pannello.
 - `src/moduli.lua`: moduli raccolti nella tabella `X` (guida, AtlasQuest, AtlasLoot, voli, percorso, bottino).
+- `src/atlante.lua`: l'atlante, la finestra a se' con elenco, mappa, boss, bottino e quest.
 - `src/mappa.lua`: segnalini, viste mappa, mappa grande.
 - `src/minimappa.lua`: minimappa, aggancio, riga informazioni.
 - `src/eventi.lua`: eventi e comandi `/gf`.
@@ -122,6 +123,15 @@ Due cose che l'utente ha visto provando la 0.2.0:
 - Ripiego se un giorno la cornice si chiamasse altrimenti: `/gf cerchio` elenca anche le texture numerate con il loro file, e `/gf cerchio texture N` ne nasconde una, ricordata in `DB().hideRegions`.
 - Resta `/gf cerchio nascondi NOME` per i riquadri (`DB().hideFrames`).
 - `tests/mock.lua` ha ora `GetRegions`/`GetObjectType`, due texture finte su `Minimap`, i riquadri di Blizzard, e `CreateFrame` registra i riquadri con nome in `_G` come fa il gioco. La prova e' `tests/tcerchio.lua`.
+
+### L'atlante: una finestra a se' — 0.7.0
+L'utente voleva "poter aprire la mappa del dungeon e poter guardare i boss e i loot con calma da una finestra senza modificare la minimappa di Grafite". `src/atlante.lua` (760x436, tre colonne: elenco 180, mappa 356, boss/bottino 192) non tocca ne' la minimappa ne' il pannello: si apre, si guarda, si chiude. Prende il posto delle finestre di Atlas e AtlasLoot.
+- **I pulsanti della minimappa hanno cambiato mestiere**: clic sinistro apre l'atlante sulla categoria, clic destro fa quello che facevano prima (il dungeon o l'istanza nel pannello, utile mentre si corre). Anche `/gf atlante [nome]`, che cerca il nome in tutte e tre le categorie.
+- L'elenco dei dungeon viene da `ATLAS` (`PlayerLimit == "5"`, piu' le due meta' di Blackrock Spire), ordinato per livello minimo: 25 voci, cioe' le ali separate come in Atlas. Raid e PvP vengono da `X.InstanceList`.
+- Il pulsante **Quest** gira la colonna di destra dai boss alle quest. Perche' funzionasse anche per i dungeon, `X.InstanceInfo` ora da' una `caption` a tutti: `CAP[chiave] or nome della zona`. Le dieci chiavi che AtlasQuest chiama in un altro modo (`TheDeadmines` → `"Deadmines"`, `SMArmory` → `"SM: Armory"`, ...) stanno in `CAP`; per le altre il nome della zona e' gia' la didascalia giusta. Una didascalia che non esiste da' zero quest, quindi il ripiego non fa danni.
+- I campi di battaglia non hanno boss numerati: la colonna di destra mostra la **legenda della mappa** (`info.lines`).
+- Il bottino: l'icona, il nome col colore della qualita', la probabilita'. Il tooltip e' quello **vero** del gioco (`GameTooltip:SetHyperlink("item:ID:0:0:0")`), e lo shift-clic manda il collegamento in chat (`ChatEdit_InsertLink`, con `Print` di ripiego). `ChatFrameEditBox` e' un globale di Blizzard che il gioco finto non ha: sta in `ALLOWED_MISSING`.
+- `tests/mock.lua` ha ora `GameTooltip.SetHyperlink` e `ChatEdit_InsertLink`; la prova e' `tests/tatlante.lua`, che controlla anche che il pannello delle quest resti identico.
 
 ### Raid e campi di battaglia — 0.6.0
 I 19 dungeon hanno un percorso dei boss scritto a mano in `data/dati_dungeon.lua`. Raid e PvP no, e non lo avranno: `X.InstanceInfo(chiave)` in `moduli.lua` ricava l'elenco dalle **righe numerate della mappa di Atlas** (quelle con tipo PNG e l'id), e da li' vengono nome, livello (da `pfDB`), numero sulla mappa e bottino (`LOOTBOSS[chiave][riga]`, stessa riga).

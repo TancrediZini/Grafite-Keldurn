@@ -36,7 +36,7 @@ sorgenti.
 
 ## Com'è fatto
 
-L'addon è fatto di **dodici file Lua** che il client carica nell'ordine elencato nel
+L'addon è fatto di **tredici file Lua** che il client carica nell'ordine elencato nel
 `.toc`. `tools/build.py` li copia in `dist/Grafite/` e ne controlla i limiti uno
 per uno. L'ordine conta, perché ogni file usa quello che i precedenti hanno
 messo a disposizione:
@@ -52,6 +52,7 @@ messo a disposizione:
 | `src/percorso.lua` | punti di zona, percorso, bersaglio, freccia |
 | `src/dungeon.lua` | dungeon, pulsanti, pannello |
 | `src/moduli.lua` | moduli nella tabella `X`: guida, AtlasQuest, voli, bottino |
+| `src/atlante.lua` | l'atlante: finestra con elenco, mappa, boss, bottino e quest |
 | `src/mappa.lua` | segnalini, viste mappa, mappa grande |
 | `src/minimappa.lua` | minimappa, aggancio, riga informazioni |
 | `src/eventi.lua` | eventi e comandi `/gf` |

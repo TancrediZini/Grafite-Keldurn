@@ -127,6 +127,9 @@ UIErrorsFrame = CreateFrame("Frame")
 function PlaySound() _sound = true end
 
 GameTooltip = CreateFrame("Frame")
+-- il collegamento vero dell'oggetto: l'atlante lo passa al tooltip e alla chat
+GameTooltip.SetHyperlink = function(s, l) _link = l end
+function ChatEdit_InsertLink(l) _inserted = l return true end
 _chat = {}
 DEFAULT_CHAT_FRAME = { AddMessage = function(s, m) table.insert(_chat, m) end }
 SlashCmdList = {}

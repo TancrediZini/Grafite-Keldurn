@@ -19,6 +19,7 @@ local PlaceWin, Print, QuestLog, RenderView, ResetXP, ResolveTarget = G.PlaceWin
 local Round, SERVICES, SERVICE_WORDS, SaveNote, SetAuto, SetTargetPoint = G.Round, G.SERVICES, G.SERVICE_WORDS, G.SaveNote, G.SetAuto, G.SetTargetPoint
 local SetViewZone, TickMini, ToggleMap, Trim, UndockMinimap, UpdateArrow = G.SetViewZone, G.TickMini, G.ToggleMap, G.Trim, G.UndockMinimap, G.UpdateArrow
 local AlphaSet, RingReport, HideByName, HideSaved = G.AlphaSet, G.RingReport, G.HideByName, G.HideSaved
+local ToggleAtlas = G.ToggleAtlas
 local RingToggle, RingTexture = G.RingToggle, G.RingTexture
 local UpdateCoords, UpdateDrag, UpdateMini, UpdatePanel, VERSION, VeinInfo = G.UpdateCoords, G.UpdateDrag, G.UpdateMini, G.UpdatePanel, G.VERSION, G.VeinInfo
 local X, XPUpdate, ZonePoints, arrow, big, dock = G.X, G.XPUpdate, G.ZonePoints, G.arrow, G.big, G.dock
@@ -266,6 +267,7 @@ local function Help()
   Print("  /gf volo | locanda | riparazione | mercante | posta | asta | banca | spirito | stalla")
   Print("  /gf nuove  -  nuova quest piu' vicina     /gf filone  -  filone piu' vicino")
   Print("  /gf salva <nome>  -  salva un punto qui     /gf punti  -  elenco     /gf cancella <nome>")
+  Print("  /gf atlante [nome]  -  finestra con mappa, boss e bottino di dungeon, raid e PvP")
   Print("  /gf dungeon [nome]  -  pannello dungeon     /gf raid [nome]     /gf pvp [nome]")
   Print("  /gf grigie  -  mostra/nasconde quest grigie")
   Print("  /gf righe N     /gf bottoni  -  pulsanti raccolti     /gf reset  -  riposiziona tutto")
@@ -510,6 +512,13 @@ local function OpenInstance(kind, rest)
   UpdatePanel()
   Print(pick.name .. " nel pannello.")
 end
+
+-- l'atlante: finestra a se', non tocca minimappa ne' pannello
+CMD.atlante = function(rest)
+  if not ToggleAtlas then Print("atlante non disponibile.") return end
+  ToggleAtlas(nil, rest)
+end
+CMD.atlas = CMD.atlante
 
 CMD.raid = function(rest) OpenInstance("raid", rest) end
 CMD.pvp = function(rest) OpenInstance("pvp", rest) end

@@ -324,6 +324,13 @@ do
     FourDragons = "Dragons of Nightmare", WarsongGulch = "Warsong Gulch",
     ArathiBasin = "Arathi Basin", AlteracValleyNorth = "Alterac Valley",
     AlteracValleySouth = "Alterac Valley",
+    -- i dungeon che AtlasQuest chiama in un altro modo; per gli altri basta
+    -- il nome della zona, e una didascalia che non esiste da' zero quest
+    TheDeadmines = "Deadmines", TheSunkenTemple = "The Sunken Temple",
+    BlackrockSpireLower = "Lower Blackrock Spire",
+    BlackrockSpireUpper = "Upper Blackrock Spire",
+    SMArmory = "SM: Armory", SMCathedral = "SM: Cathedral",
+    SMGraveyard = "SM: Graveyard", SMLibrary = "SM: Library",
   }
   local cache = {}
 
@@ -353,7 +360,8 @@ do
     local t = ATLAS and ATLAS[key]
     if not t then return nil end
     local e = { key = key, kind = X.InstanceKind(key), name = Nome(key, t),
-                levels = t.LevelRange or "", caption = CAP[key], bosses = {}, lines = {} }
+                levels = t.LevelRange or "", caption = CAP[key] or Nome(key, t),
+                bosses = {}, lines = {} }
     for i, line in ipairs(t) do
       if type(line) == "table" and line[1] then
         local text = Trim(StripColors(line[1]))

@@ -2,7 +2,7 @@
 ## Title: Grafite
 ## Notes: Mappa e minimappa in stile Carbonite, percorso quest con freccia, dungeon, filoni (usa il database di pfQuest)
 ## Author: Tancredi & Claude
-## Version: 0.6.0
+## Version: 0.7.0
 ## X-License: GPL-2.0-or-later (vedi COPYING)
 ## X-Credits: Atlas, AtlasQuest e AtlasLoot Enhanced (GPL v2+); Astrolabe, James Carrothers (LGPL 2.1); database di pfQuest, Shagu (MIT)
 ## Dependencies: pfQuest
@@ -17,6 +17,7 @@ core.lua
 percorso.lua
 dungeon.lua
 moduli.lua
+atlante.lua
 mappa.lua
 minimappa.lua
 eventi.lua

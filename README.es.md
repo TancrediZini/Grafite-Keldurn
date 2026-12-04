@@ -7,7 +7,7 @@ servidor Keldurn**. El minimapa se amplía y se convierte en mapa, una flecha te
 lleva al objetivo de la misión aunque esté en otra zona, y un panel reúne las
 misiones, una guía de nivelación y las rutas de las mazmorras.
 
-Versión **0.6.0** · licencia GPL-2.0-or-later · necesita pfQuest
+Versión **0.7.0** · licencia GPL-2.0-or-later · necesita pfQuest
 
 > **Nota:** la interfaz y los mensajes del addon están en italiano. Esta página
 > explica qué hace; el texto dentro del juego aún no está traducido.
@@ -25,10 +25,16 @@ Versión **0.6.0** · licencia GPL-2.0-or-later · necesita pfQuest
 - **Panel de mazmorras** con los jefes en orden de ruta, el mapa de la mazmorra,
   las misiones que se hacen dentro y el botín de cada jefe con su probabilidad:
   todo incluido, sin otros addons.
-- **Bandas y campos de batalla** con sus propios botones en el minimapa: Molten
-  Core, Blackwing Lair, Naxxramas, los dos Ahn'Qiraj, Zul'Gurub, Onyxia y los
-  jefes del mundo; Warsong Gulch, Arathi Basin, Alterac Valley. Mapa, jefes,
-  botín y misiones. También `/gf raid molten`, `/gf pvp arathi`.
+- **Atlas propio**: una ventana aparte con la lista de instancias, el mapa, los
+  jefes con el número de objetos de su botín, el botín de cada uno (pasa el ratón
+  para el tooltip real, shift-clic para enviar el enlace al chat) y las misiones
+  que se hacen dentro. Se abre con los botones **Dungeon**, **Raid** y **PvP**
+  del minimapa o con `/gf atlante [nombre]`, y no toca ni el minimapa ni el
+  panel. Sustituye las ventanas de Atlas y AtlasLoot.
+- **Bandas y campos de batalla**: Molten Core, Blackwing Lair, Naxxramas, los
+  dos Ahn'Qiraj, Zul'Gurub, Onyxia y los jefes del mundo; Warsong Gulch, Arathi
+  Basin, Alterac Valley. En la ventana del atlas, o en el panel con clic derecho
+  en esos botones (`/gf raid molten`, `/gf pvp arathi`).
 - **Consejos** para tu nivel: dónde subir experiencia y qué mazmorras están a
   tu alcance (`/gf consigli`).
 - **Servicios de ciudad**: el más cercano entre maestro de vuelo, posada,
