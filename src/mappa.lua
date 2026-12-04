@@ -212,15 +212,31 @@ local function NewView(parent, mini)
   v.pinLayer = CreateFrame("Frame", nil, f)
   v.pinLayer:SetAllPoints(f)
   v.pinLayer:SetFrameLevel(f:GetFrameLevel() + 6)
-  v.player = v.pinLayer:CreateTexture(nil, "OVERLAY")
+  -- "Tu sei qui" sta su un riquadro suo, sopra i segnalini: prima stava
+  -- sullo stesso livello delle quest e i segnalini ci finivano sopra.
+  v.meLayer = CreateFrame("Frame", nil, f)
+  v.meLayer:SetAllPoints(f)
+  v.meLayer:SetFrameLevel(f:GetFrameLevel() + 8)
+  v.player = v.meLayer:CreateTexture(nil, "OVERLAY")
   v.player:SetWidth(30)
   v.player:SetHeight(22)
   v.player:Hide()
-  v.dot = v.pinLayer:CreateTexture(nil, "OVERLAY")
-  v.dot:SetWidth(8)
-  v.dot:SetHeight(8)
-  Solid(v.dot, 1, 1, 1, 1)
-  v.dot:Hide()
+  -- Il ripiego, quando non si sa da che parte guarda il giocatore: una croce
+  -- celeste bordata di nero. Era un quadratino bianco di 8 pixel e sulla
+  -- mappa non si distingueva (0.9.2).
+  v.dot = {}
+  local function Bar(bw, bh, r, g, b, a)
+    local t = v.meLayer:CreateTexture(nil, "OVERLAY")
+    t:SetWidth(bw)
+    t:SetHeight(bh)
+    Solid(t, r, g, b, a)
+    t:Hide()
+    table.insert(v.dot, t)
+  end
+  Bar(26, 9, 0, 0, 0, 0.85)
+  Bar(9, 26, 0, 0, 0, 0.85)
+  Bar(24, 4, 0.2, 1, 1, 1)
+  Bar(4, 24, 0.2, 1, 1, 1)
   for i = 1, 4 do
     local p = v.pinLayer:CreateTexture(nil, "OVERLAY")
     p:SetWidth(8)
@@ -397,6 +413,20 @@ local function DrawPins(v)
   end
 end
 
+-- La croce "tu sei qui": quattro barre da mettere nello stesso punto.
+local function ShowDot(v, vx, vy)
+  for i = 1, table.getn(v.dot) do
+    local t = v.dot[i]
+    t:ClearAllPoints()
+    t:SetPoint("CENTER", v.frame, "TOPLEFT", vx, -vy)
+    t:Show()
+  end
+end
+
+local function HideDot(v)
+  for i = 1, table.getn(v.dot) do v.dot[i]:Hide() end
+end
+
 local function ClassColor(unit)
   local _, class = UnitClass(unit)
   local c = class and RAID_CLASS_COLORS and RAID_CLASS_COLORS[class]
@@ -420,20 +450,18 @@ local function DrawDynamic(v)
         v.player:ClearAllPoints()
         v.player:SetPoint("CENTER", v.frame, "TOPLEFT", vx, -vy)
         v.player:Show()
-        v.dot:Hide()
+        HideDot(v)
       else
-        v.dot:ClearAllPoints()
-        v.dot:SetPoint("CENTER", v.frame, "TOPLEFT", vx, -vy)
-        v.dot:Show()
+        ShowDot(v, vx, vy)
         v.player:Hide()
       end
     else
       v.player:Hide()
-      v.dot:Hide()
+      HideDot(v)
     end
   else
     v.player:Hide()
-    v.dot:Hide()
+    HideDot(v)
   end
   -- gruppo
   local showParty = DB().layers.gruppo and zone and zone == v.zone and not MapOpen()
@@ -472,7 +500,7 @@ local function HideZoneLayers(v)
   for i = 1, table.getn(v.pins) do v.pins[i]:Hide() v.pins[i].data = nil end
   v.pinCount = 0
   v.player:Hide()
-  v.dot:Hide()
+  HideDot(v)
   for i = 1, 4 do v.party[i]:Hide() end
 end
 

@@ -303,8 +303,32 @@ CMD.pannello = function(rest, db)
 end
 CMD.quest = CMD.pannello
 
+-- /gf freccia prova: da dove viene la direzione dello sguardo. Serve se un
+-- giorno la freccia torna a non vedersi: dice quale dei tre modi funziona e,
+-- se non ne funziona nessuno, elenca i figli di Minimap col loro modello.
+local function FacingTest()
+  Print("GetPlayerFacing: " .. (GetPlayerFacing and ("c'e', da' " .. tostring(GetPlayerFacing())) or "non c'e'"))
+  local ring = MiniMapCompassRing
+  Print("anello bussola: " .. ((ring and ring.IsShown and ring:IsShown()) and "visibile" or "no"))
+  local a = G.MinimapArrow and G.MinimapArrow()
+  Print("freccia minimappa: " .. (a and ("trovata, da' " .. tostring(a:GetFacing())) or "non trovata"))
+  if not a and Minimap and Minimap.GetChildren then
+    local kids = { Minimap:GetChildren() }
+    local i = 1
+    while kids[i] do
+      local v = kids[i]
+      local kind = v.GetObjectType and v:GetObjectType() or "?"
+      local m = (v.GetModel and kind == "Model") and v:GetModel() or ""
+      Print("  " .. i .. ": " .. kind .. " " .. (v.GetName and v:GetName() or "(senza nome)") .. " " .. tostring(m))
+      i = i + 1
+    end
+  end
+  Print("Facing() = " .. tostring(G.Facing and G.Facing()))
+end
+
 CMD.freccia = function(rest, db)
   local r = Lower(rest)
+  if r == "prova" then FacingTest() return end
   if r == "quest" or r == "guida" or r == "off" or r == "spenta" then
     db.arrowSource = (r == "spenta") and "off" or r
     db.arrow = true
@@ -316,7 +340,7 @@ CMD.freccia = function(rest, db)
   end
   db.arrow = not db.arrow
   UpdateArrow()
-  Print("freccia " .. (db.arrow and "visibile." or "nascosta.") .. " (/gf freccia quest | guida | off per scegliere cosa segue)")
+  Print("freccia " .. (db.arrow and "visibile." or "nascosta.") .. " (/gf freccia quest | guida | off | prova)")
 end
 
 CMD.guida = function(rest, db)

@@ -109,10 +109,15 @@ Grafite.X.TipScan()
 print("righe sul tooltip di un oggetto:", table.getn(GameTooltip._lines))
 GameTooltip._shown = false
 
--- la freccia: senza GetPlayerFacing si ripiega sulla minimappa, e senza
--- chiedere la CVar rotateMinimap, che su Keldurn non esiste
+-- la freccia: senza GetPlayerFacing si ripiega sul Model senza nome fra i
+-- figli di Minimap (la freccia del giocatore), e senza chiedere la CVar
+-- rotateMinimap, che su Keldurn non esiste
+print("")
+print("-- direzione dello sguardo --")
 local vero = GetPlayerFacing
 GetPlayerFacing = function() return nil end
+local trovata = Grafite.MinimapArrow()
+print("freccia della minimappa trovata:", trovata == _mmArrow)
 print("direzione senza GetPlayerFacing:", Grafite.Facing())
 GetPlayerFacing = vero
 

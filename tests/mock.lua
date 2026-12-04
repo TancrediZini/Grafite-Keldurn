@@ -65,8 +65,10 @@ M.GetName = function(s) return s._name end
 M.GetParent = function(s) return s._parent end
 M.SetParent = function(s, p) s._parent = p end
 M.GetPoint = function(s, i) local p = s._points[1] if p then return p[1], p[2], p[3], p[4], p[5] end end
-M.GetChildren = function(s) local out = {} for _, f in ipairs(_allFrames) do if f._parent == s and (f._kind == "Frame" or f._kind == "Button") then table.insert(out, f) end end return unpack(out) end
+M.GetChildren = function(s) local out = {} for _, f in ipairs(_allFrames) do if f._parent == s and (f._kind == "Frame" or f._kind == "Button" or f._kind == "Model") then table.insert(out, f) end end return unpack(out) end
 M.GetObjectType = function(s) return s._kind end
+M.IsObjectType = function(s, k) return s._kind == k end
+M.GetModel = function(s) return s._model end
 M.GetRegions = function(s) local out = {} for _, f in ipairs(_allFrames) do if f._parent == s and (f._kind == "Texture" or f._kind == "FontString") then table.insert(out, f) end end return unpack(out) end
 M.GetFrameLevel = function(s) return s._level end
 M.SetFrameLevel = function(s, l) s._level = l end
@@ -106,6 +108,12 @@ MinimapCluster = CreateFrame("Frame")
 Minimap = CreateFrame("Frame", "Minimap", MinimapCluster)
 Minimap._w, Minimap._h = 140, 140
 Minimap._zoom = 0
+-- La freccia del giocatore, come nel gioco: un Model senza nome fra i figli
+-- di Minimap, riconoscibile dal file del modello. Non e' un globale: la
+-- 0.9.1 lo leggeva come tale (era un locale di pfQuest) e la freccia spariva.
+_mmArrow = newObj("Model", Minimap)
+_mmArrow._model = "Interface\\MiniMap\\MiniMapArrow"
+_mmArrow.GetFacing = function() return 1.25 end
 function Minimap:GetZoom() return self._zoom end
 function Minimap:SetZoom(z) self._zoom = z end
 function Minimap:GetZoomLevels() return 6 end
@@ -153,9 +161,6 @@ GameTooltip = CreateFrame("Frame")
 GameTooltip.SetHyperlink = function(s, l) _link = l end
 -- quel tanto di tooltip che serve alle righe di avanzamento sui mostri
 GameTooltip._lines = {}
--- la freccia della minimappa: il ripiego di Facing() quando il client non
--- ha GetPlayerFacing (vedi core.lua)
-minimaparrow = { GetFacing = function() return 1.25 end }
 -- niente GetUnit: il client di Keldurn non ce l'ha (vedi TipUnit in moduli.lua)
 _noMethod.GetUnit = true
 function UnitName(u) if u == "mouseover" then return _tipUnit end return "Tu" end

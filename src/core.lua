@@ -26,7 +26,7 @@ local S = G.S   -- stato condiviso e mutabile: vedi CLAUDE.md
 
 local DUNGEONS, WORLD = G.DUNGEONS, G.WORLD
 
-local VERSION = "0.9.1"
+local VERSION = "0.9.2"
 
 local function Print(msg)
   DEFAULT_CHAT_FRAME:AddMessage("|cff9fb7c9Grafite|r: " .. msg)
@@ -85,18 +85,53 @@ end
 -- anche da dentro un pcall (vedi CLAUDE.md): si guarda invece se l'anello
 -- della bussola si vede, perche' il gioco lo mostra solo quando la
 -- minimappa gira. In quel caso la freccia sta ferma e gira l'anello.
+-- La freccia del giocatore non e' un riquadro con un nome: e' un Model senza
+-- nome fra i figli di Minimap, e si riconosce dal file del modello. pfQuest
+-- la cercava cosi' (compat/client.lua) e se la teneva in una variabile
+-- locale sua, "minimaparrow". La 0.9.1 leggeva quel nome come se fosse un
+-- globale: senza pfQuest valeva nil, Facing() tornava nil e la freccia
+-- spariva (0.9.2).
+-- Si cerca quando serve, non al caricamento, perche' Grafite si riaggancia
+-- Minimap dentro di se'; finche' non si trova si riprova ogni due secondi.
+local mmArrow, mmArrowT
+local function MinimapArrow()
+  if mmArrow then return mmArrow end
+  local now = GetTime and GetTime() or 0
+  if mmArrowT and now - mmArrowT < 2 then return nil end
+  mmArrowT = now
+  if not Minimap or not Minimap.GetChildren then return nil end
+  local kids = { Minimap:GetChildren() }
+  local i = 1
+  while kids[i] do
+    local v = kids[i]
+    if v.GetModel and v.GetFacing and v.IsObjectType and v:IsObjectType("Model")
+       and not (v.GetName and v:GetName()) then
+      local m = v:GetModel()
+      if type(m) == "string" and string.find(string.lower(m), "minimaparrow", 1, true) then
+        mmArrow = v
+        return v
+      end
+    end
+    i = i + 1
+  end
+  -- ripiego di pfQuest: il nono figlio di Minimap
+  local v = kids[9]
+  if v and v.GetFacing then mmArrow = v return v end
+  return nil
+end
+
 local function Facing()
   if GetPlayerFacing then
     local f = GetPlayerFacing()
-    if f then return f end
+    if type(f) == "number" then return f end
   end
   local ring = MiniMapCompassRing
   if ring and ring.GetFacing and ring.IsShown and ring:IsShown() then
     local ok, f = pcall(function() return ring:GetFacing() * -1 end)
     if ok and type(f) == "number" then return f end
   end
-  local arrow = minimaparrow
-  if arrow and arrow.GetFacing then
+  local arrow = MinimapArrow()
+  if arrow then
     local ok, f = pcall(function() return arrow:GetFacing() end)
     if ok and type(f) == "number" then return f end
   end
@@ -421,6 +456,7 @@ end
 G.Arg = Arg G.Atan2 = Atan2 G.CONTINENTS = CONTINENTS G.Clamp = Clamp
 G.Compass = Compass G.Ctrl = Ctrl G.DB = DB G.DiffColor = DiffColor
 G.Dist = Dist G.DungeonName = DungeonName G.Facing = Facing G.Here = Here
+G.MinimapArrow = MinimapArrow
 G.Img = Img G.IsGray = IsGray G.Lower = Lower G.MapFile = MapFile
 G.MapOpen = MapOpen G.Mod = Mod G.Print = Print G.QuestLog = QuestLog
 G.Round = Round G.Shift = Shift G.Solid = Solid G.SpriteCoords = SpriteCoords

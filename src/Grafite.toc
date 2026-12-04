@@ -2,7 +2,7 @@
 ## Title: Grafite
 ## Notes: Mappa e minimappa in stile Carbonite, percorso quest con freccia, dungeon, filoni. Senza altri addon.
 ## Author: Tancredi & Claude
-## Version: 0.9.1
+## Version: 0.9.2
 ## X-License: GPL-2.0-or-later (vedi COPYING)
 ## X-Credits: database e immagini di pfQuest, Shagu (MIT); Atlas, AtlasQuest e AtlasLoot Enhanced (GPL v2+); Astrolabe, James Carrothers (LGPL 2.1)
 ## OptionalDeps: Filoni, KeldurnSellPrice
