@@ -683,7 +683,7 @@ PanelTip = function(row, s)
       ShowTip(row, { "Quest nascoste", "Clic: mostra / nascondi l'elenco", "Su ogni quest, + la rimette nel pannello" }, "ANCHOR_LEFT")
     else
       ShowTip(row, { s.name, "Clic: apri / chiudi il gruppo",
-        "Clic destro: la freccia automatica sceglie solo le quest di questa zona" .. (DB().focusZone == s.name and " (attivo: clic destro per toglierlo)" or "") }, "ANCHOR_LEFT")
+        "Clic destro: la freccia automatica sceglie prima le quest di questa zona" .. (DB().focusZone == s.name and " (attivo: clic destro per toglierlo)" or "") }, "ANCHOR_LEFT")
     end
   elseif s.kind == "aq" then
     local a = s.q
@@ -741,7 +741,7 @@ PanelClick = function(s, button)
     elseif button == "RightButton" then
       db.focusZone = (db.focusZone ~= s.name) and s.name or nil
       db.collapsed[s.name] = false
-      Print(db.focusZone and ("la freccia automatica sceglie solo quest di: " .. s.name) or "la freccia automatica sceglie di nuovo tra tutte le zone.")
+      Print(db.focusZone and ("la freccia automatica sceglie prima le quest di: " .. s.name) or "la freccia automatica sceglie di nuovo tra tutte le zone.")
       S.boardCache = nil
       ResolveTarget()
     else

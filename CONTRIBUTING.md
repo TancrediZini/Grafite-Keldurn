@@ -33,6 +33,9 @@ sorgenti.
    `tests/` ed estendi `tests/mock.lua` con le API che servono. Nella prova
    **verifica** il risultato con `_check(condizione, "cosa ci si aspetta")`:
    stampare non basta, perché "OK" vuol dire solo che non c'è stato un errore.
+   Prima di scrivere la verifica controlla a mano che il valore sia giusto, non
+   solo che sia quello di oggi; e fai la controprova: reintroduci il difetto e
+   guarda che la prova si fermi.
 4. Aggiorna `local VERSION` in `src/core.lua` e `## Version` in
    `src/Grafite.toc`, che devono coincidere. Se cambia qualcosa che chi gioca
    vede, aggiorna anche i tre README (italiano, inglese, spagnolo).

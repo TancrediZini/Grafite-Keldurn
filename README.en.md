@@ -7,7 +7,7 @@ server**. The minimap expands into a full map, an arrow walks you to your quest
 objective across zones, and one panel holds your quests, a levelling guide and
 dungeon routes together.
 
-Version **0.9.9** · GPL-2.0-or-later · **no other addons needed**
+Version **0.9.10** · GPL-2.0-or-later · **no other addons needed**
 
 > **Note:** the addon's own interface and messages are in Italian. This page
 > explains what it does; the in-game text is not translated yet.

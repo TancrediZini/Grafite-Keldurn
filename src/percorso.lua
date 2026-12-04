@@ -472,12 +472,24 @@ end
 local sampleT = 0
 S.samples = {}         -- condiviso con eventi.lua
 
+-- Oltre questa velocita' non ci si muove: un salto (pietra del focolare,
+-- atterraggio, risurrezione dal guaritore) non e' una velocita'. Senza questo
+-- limite, dopo un salto nella stessa zona Speed() dava centinaia di iarde al
+-- secondo per qualche secondo: stima d'arrivo assurda e consiglio di volo
+-- sparito (trovato sistemando le prove, 0.9.10). I voli vanno a ~30 iarde al
+-- secondo e la cavalcatura piu' veloce a ~14.
+local MAX_SPEED = 50
+
 local function TrackSpeed(zone, x, y)
   local now = GetTime()
   if now - sampleT < 0.5 then return end
   sampleT = now
   local last = S.samples[table.getn(S.samples)]
   if last and last.zone ~= zone then S.samples = {} end
+  if last and last.zone == zone and now > last.t then
+    local d = Dist(zone, last.x, last.y, zone, x, y)
+    if d and d / (now - last.t) > MAX_SPEED then S.samples = {} end
+  end
   table.insert(S.samples, { t = now, zone = zone, x = x, y = y })
   while table.getn(S.samples) > 6 do table.remove(S.samples, 1) end
 end

@@ -17,7 +17,8 @@ from build import FILES, build
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 T = os.path.join(ROOT, "tests")
-SUITES = [["t11.lua", "t13.lua"], ["t11.lua", "t14.lua"], ["t11.lua", "t15.lua"], ["t11.lua", "t16.lua"],
+# t12.lua mancava (dal primo commit fino alla 0.9.9): non girava mai.
+SUITES = [["t11.lua", "t12.lua"], ["t11.lua", "t13.lua"], ["t11.lua", "t14.lua"], ["t11.lua", "t15.lua"], ["t11.lua", "t16.lua"],
           ["t11.lua", "tatlas.lua"], ["t11.lua", "tfly.lua"], ["t11.lua", "tzoom.lua"], ["t11.lua", "ttitolo.lua"], ["t11.lua", "tcerchio.lua"], ["t11.lua", "tdati.lua"], ["t11.lua", "tistanze.lua"], ["t11.lua", "tatlante.lua"], ["t11.lua", "tdb.lua"], ["txp.lua"]]
 
 # globali nuovi che l'addon ha il diritto di creare

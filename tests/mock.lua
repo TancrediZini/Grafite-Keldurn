@@ -298,8 +298,15 @@ KeldurnSellPriceDB = { prices = { [4865] = 5, [2589] = 13 } }
 function NumTaxiNodes() return 3 end
 function TaxiNodeName(i) return ({ "Crossroads, The Barrens", "Thunder Bluff, Mulgore", "Ratchet, The Barrens" })[i] end
 function TaxiNodeGetType(i) return i == 3 and "NONE" or "REACHABLE" end
+-- Posizione sulla mappa dei voli del continente (0..1). Si ricava dalle zone
+-- vere di Grafite: fino alla 0.9.9 Thunder Bluff aveva coordinate di zona
+-- inventate e il suo volo cadeva fuori da Mulgore, a nord-ovest.
 function TaxiNodePosition(i)
-  if i == 1 then return (14443.68 + 0.516 * 10133.33) / 36799.81, (11187.40 + 0.303 * 6756.25) / 24533.20 end
-  if i == 2 then return (14635.0 + 0.47 * 1043.75) / 36799.81, (11558.0 + 0.50 * 695.83) / 24533.20 end
+  local function at(zone, x, y)
+    local w = Grafite.WORLD[zone]
+    return (w[5] + x * w[3]) / 36799.81, (w[6] + y * w[4]) / 24533.20
+  end
+  if i == 1 then return at("The Barrens", 0.516, 0.303) end   -- Crossroads
+  if i == 2 then return at("Thunder Bluff", 0.47, 0.50) end   -- Thunder Bluff
   return 0.6, 0.5
 end
