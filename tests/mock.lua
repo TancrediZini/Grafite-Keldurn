@@ -167,8 +167,25 @@ UIErrorsFrame = CreateFrame("Frame")
 function PlaySound() _sound = true end
 
 GameTooltip = CreateFrame("Frame")
--- il collegamento vero dell'oggetto: l'atlante lo passa al tooltip e alla chat
-GameTooltip.SetHyperlink = function(s, l) _link = l end
+-- Gli oggetti come sulla 1.12: il client conosce solo quelli che ha gia' in
+-- memoria (_itemCache). SetHyperlink di uno sconosciuto da' un tooltip vuoto
+-- e lo chiede al server; _serverReplies() fa arrivare le risposte.
+_itemCache, _pending = {}, {}
+function GetItemInfo(id)
+  if _itemCache[id] then
+    return "Oggetto " .. id, "item:" .. id .. ":0:0:0", 3, 1, "Armor", "Cloth", 1, "", "Interface\\Icons\\INV_Prova"
+  end
+  return nil
+end
+function _serverReplies() for id in pairs(_pending) do _itemCache[id] = true end _pending = {} end
+GameTooltip.SetHyperlink = function(s, l)
+  _link = l
+  s._lines = {}
+  local _, _, id = string.find(l, "item:(%d+)")
+  id = tonumber(id)
+  if id and _itemCache[id] then table.insert(s._lines, "[statistiche di " .. id .. "]")
+  elseif id then _pending[id] = true end
+end
 -- quel tanto di tooltip che serve alle righe di avanzamento sui mostri
 GameTooltip._lines = {}
 -- niente GetUnit: il client di Keldurn non ce l'ha (vedi TipUnit in moduli.lua)
@@ -178,7 +195,14 @@ GameTooltip.NumLines = function(s) return table.getn(s._lines) end
 GameTooltip.AddLine = function(s, t) table.insert(s._lines, t) end
 GameTooltip.AddDoubleLine = function(s, l, r) table.insert(s._lines, l .. "  ||  " .. (r or "")) end
 GameTooltip.ClearLines = function(s) s._lines = {} end
-function ChatEdit_InsertLink(l) _inserted = l return true end
+-- La casella di scrittura della chat, come sulla 1.12: ChatFrameEditBox con
+-- Insert. ChatEdit_InsertLink e' della 2.x e su Keldurn non c'e' (0.9.7):
+-- per questo qui non c'e' piu'.
+ChatFrameEditBox = CreateFrame("Frame")
+ChatFrameEditBox._shown = false
+ChatFrameEditBox._text = ""
+ChatFrameEditBox.Insert = function(s, t) s._text = (s._text or "") .. t end
+function ChatFrame_OpenChat(t) ChatFrameEditBox._shown = true ChatFrameEditBox._text = t or "" end
 _chat = {}
 DEFAULT_CHAT_FRAME = { AddMessage = function(s, m) table.insert(_chat, m) end }
 SlashCmdList = {}

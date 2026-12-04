@@ -7,7 +7,7 @@ servidor Keldurn**. El minimapa se amplía y se convierte en mapa, una flecha te
 lleva al objetivo de la misión aunque esté en otra zona, y un panel reúne las
 misiones, una guía de nivelación y las rutas de las mazmorras.
 
-Versión **0.9.6** · licencia GPL-2.0-or-later · necesita pfQuest
+Versión **0.9.7** · licencia GPL-2.0-or-later · necesita pfQuest
 
 > **Nota:** la interfaz y los mensajes del addon están en italiano. Esta página
 > explica qué hace; el texto dentro del juego aún no está traducido.
@@ -33,9 +33,12 @@ Versión **0.9.6** · licencia GPL-2.0-or-later · necesita pfQuest
   las misiones que se hacen dentro y el botín de cada jefe con su probabilidad:
   todo incluido, sin otros addons.
 - **Atlas propio**: una ventana aparte con la lista de instancias, el mapa, los
-  jefes con el número de objetos de su botín, el botín de cada uno (pasa el ratón
-  para el tooltip real, shift-clic para enviar el enlace al chat) y las misiones
-  que se hacen dentro. Se abre con los botones **Dungeon**, **Raid** y **PvP**
+  jefes con el número de objetos de su botín, el botín de cada uno y las misiones
+  que se hacen dentro, con sus recompensas (clic en la misión). Cada objeto, de
+  botín o de recompensa, tiene el **tooltip real con sus estadísticas**: si el
+  juego nunca lo ha visto, Grafite se lo pide al servidor y el tooltip se
+  completa solo en cuanto llega la respuesta. **Mayús+clic** pone el enlace en
+  la casilla del chat, listo para enviar. Se abre con los botones **Dungeon**, **Raid** y **PvP**
   del minimapa o con `/gf atlante [nombre]`, y no toca ni el minimapa ni el
   panel. Sustituye las ventanas de Atlas y AtlasLoot.
 - **Bandas y campos de batalla**: Molten Core, Blackwing Lair, Naxxramas, los

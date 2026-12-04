@@ -7,7 +7,7 @@ Keldurn**. La minimappa si ingrandisce e diventa mappa, una freccia ti porta
 all'obiettivo della quest attraverso le zone, e un pannello tiene insieme
 quest, guida di livellamento e dungeon.
 
-Versione **0.9.6** · licenza GPL-2.0-or-later · **nessun altro addon**
+Versione **0.9.7** · licenza GPL-2.0-or-later · **nessun altro addon**
 
 ## Cosa fa
 
@@ -28,9 +28,12 @@ Versione **0.9.6** · licenza GPL-2.0-or-later · **nessun altro addon**
   le quest che ci si fanno dentro e il bottino di ogni boss con la probabilità:
   tutto incluso, senza altri addon.
 - **Atlante**: una finestra a sé con l'elenco delle istanze, la mappa, i boss
-  col numero di oggetti del bottino, il bottino di ognuno (passa il mouse per il
-  tooltip vero, shift-clic per mandarlo in chat) e le quest che ci si fanno
-  dentro. Si apre coi pulsanti **Dungeon**, **Raid** e **PvP** sulla minimappa o
+  col numero di oggetti del bottino, il bottino di ognuno e le quest che ci si
+  fanno dentro, con le loro ricompense (clic sulla quest). Ogni oggetto, del
+  bottino o delle ricompense, ha il **tooltip vero con le statistiche**: se il
+  gioco non l'ha mai visto lo chiede al server e il tooltip si completa da solo
+  appena arriva. **Maiusc+clic** lo mette nella casella della chat, pronto da
+  mandare. Si apre coi pulsanti **Dungeon**, **Raid** e **PvP** sulla minimappa o
   con `/gf atlante [nome]`, e non tocca né la minimappa né il pannello: la
   guardi con calma e la chiudi. Prende il posto delle finestre di Atlas e
   AtlasLoot.

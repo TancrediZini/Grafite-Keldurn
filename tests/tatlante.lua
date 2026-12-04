@@ -74,15 +74,26 @@ bossRow._scripts.OnClick(bossRow, "LeftButton")
 local bott = rows(cols.side)
 print("bottino di Lady Anacondra:", table.getn(bott))
 for i = 1, 3 do if bott[i] then print("  " .. bott[i].txt .. "   " .. bott[i].right) end end
--- il tooltip usa il collegamento vero dell'oggetto
+-- il tooltip usa il collegamento vero dell'oggetto. Mai visto in gioco: il
+-- client lo chiede al server, e quando arriva il tooltip si rifa' da solo
+local riga = bott[1].f
 _link = nil
-bott[1].f._scripts.OnEnter(bott[1].f)
+riga._scripts.OnEnter(riga)
 print("collegamento al tooltip:", _link)
--- shift-clic manda il collegamento in chat
+print("tooltip in attesa:", GameTooltip._lines[1], " | ", GameTooltip._lines[2])
+print("si aspetta il server:", riga._scripts.OnUpdate ~= nil)
+_serverReplies()
+riga._scripts.OnUpdate(riga, 0.3)
+print("arrivato:", GameTooltip._lines[1], " attesa finita:", riga._scripts.OnUpdate == nil)
+riga._scripts.OnLeave(riga)
+-- Maiusc+clic: nella casella di scrittura della chat (aperta se era chiusa),
+-- non stampato in chat dove non si puo' mandare
+local nchat = table.getn(_chat)
 _shift = true
-bott[1].f._scripts.OnClick(bott[1].f, "LeftButton")
+riga._scripts.OnClick(riga, "LeftButton")
 _shift = false
-print("in chat:", _chat[table.getn(_chat)])
+print("casella aperta:", ChatFrameEditBox:IsVisible(), " testo:", ChatFrameEditBox._text)
+print("niente stampato in chat:", table.getn(_chat) == nchat)
 
 -- "< Boss" torna all'elenco
 local back = btn("< Boss")
@@ -94,6 +105,29 @@ btn("Quest")._scripts.OnClick()
 local q = rows(cols.side)
 print("quest di Wailing Caverns:", table.getn(q))
 for i = 1, 3 do if q[i] then print("  " .. q[i].txt .. "   lv " .. q[i].right) end end
+-- clic su una quest: le sue ricompense, con gli id di AtlasQuest
+local rw
+for k = 1, table.getn(q) do
+  q[k].f._scripts.OnClick(q[k].f, "LeftButton")
+  rw = rows(cols.side)
+  if table.getn(rw) > 1 then print("quest aperta:", q[k].txt) break end
+  btn("< Quest")._scripts.OnClick()
+  q = rows(cols.side)
+end
+print("  " .. rw[1].txt)
+for i = 2, table.getn(rw) do print("  " .. rw[i].txt) end
+local premio = rw[2].f
+_link = nil
+premio._scripts.OnEnter(premio)
+print("tooltip della ricompensa:", _link, " | ", GameTooltip._lines[2])
+premio._scripts.OnLeave(premio)
+ChatFrameEditBox._text = ""
+_shift = true
+premio._scripts.OnClick(premio, "LeftButton")
+_shift = false
+print("ricompensa nella chat:", ChatFrameEditBox._text)
+btn("< Quest")._scripts.OnClick()
+print("tornato alle quest:", table.getn(rows(cols.side)) == table.getn(q))
 btn("Boss")._scripts.OnClick()
 
 -- un altro dungeon dall'elenco

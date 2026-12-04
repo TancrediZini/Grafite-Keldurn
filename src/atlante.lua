@@ -141,7 +141,7 @@ local sideHead = win:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
 sideHead:SetPoint("BOTTOMLEFT", sideF, "TOPLEFT", 2, 2)
 sideHead:SetText("Boss")
 
-local backB = Button(win, "< Boss", 52, { "Torna ai boss" })
+local backB = Button(win, "< Boss", 52, { "Torna all'elenco" })
 backB:SetPoint("BOTTOMRIGHT", sideF, "TOPRIGHT", 0, 0)
 backB:Hide()
 
@@ -193,6 +193,75 @@ local function ItemLink(it)
          .. ":0:0:0|h[" .. StripColors(it.text or "") .. "]|h|r"
 end
 
+-- Oggetti: il bottino dei boss e le ricompense delle quest passano tutti da
+-- qui. Il client 1.12 conosce le statistiche solo degli oggetti che ha gia'
+-- in memoria (GetItemInfo non nil). Per gli altri SetHyperlink da' un
+-- tooltip vuoto e intanto chiede l'oggetto al server, ma quando la risposta
+-- arriva il tooltip non si rifa' da solo: fino alla 0.9.6 restava vuoto.
+-- Adesso, finche' il mouse e' sopra, si riguarda quattro volte al secondo e
+-- appena l'oggetto c'e' si rifa' il tooltip, statistiche comprese.
+local function Known(id)
+  return id ~= nil and id > 0 and GetItemInfo ~= nil and GetItemInfo(id) ~= nil
+end
+
+-- vero se il tooltip e' completo, falso se si aspetta il server
+local function ItemTip(r)
+  local it = r.data and r.data.item
+  if not it then return true end
+  local id = (it.id and it.id > 0) and it.id or nil
+  GameTooltip:SetOwner(r, "ANCHOR_LEFT")
+  local known = Known(id)
+  if id and GameTooltip.SetHyperlink then GameTooltip:SetHyperlink("item:" .. id .. ":0:0:0") end
+  if not known then
+    GameTooltip:ClearLines()
+    GameTooltip:AddLine(it.text or "")
+    if it.kind and it.kind ~= "" then GameTooltip:AddLine(it.kind, 1, 1, 1) end
+    if id then GameTooltip:AddLine("Mai visto in gioco: chiedo le statistiche al server...", 0.6, 0.6, 0.6, 1) end
+  end
+  if it.chance and it.chance ~= "" then GameTooltip:AddLine("Probabilita': " .. it.chance, 1, 0.82, 0) end
+  GameTooltip:AddLine("Maiusc+clic: nella chat", 0.5, 1, 0.5)
+  GameTooltip:Show()
+  return known or not id
+end
+
+local function WaitItem(r)
+  r.waitT, r.waitN = 0, 0
+  r:SetScript("OnUpdate", function(a, b)
+    r.waitT = r.waitT + (b or arg1 or 0)
+    if r.waitT < 0.25 then return end
+    r.waitT = 0
+    r.waitN = r.waitN + 1
+    local it = r.data and r.data.item
+    if not it then r:SetScript("OnUpdate", nil) return end
+    if Known(it.id) then
+      r:SetScript("OnUpdate", nil)
+      ItemTip(r)
+    elseif r.waitN >= 20 then
+      r:SetScript("OnUpdate", nil)
+      GameTooltip:AddLine("Il server non ha risposto: riprova piu' tardi.", 1, 0.4, 0.4, 1)
+      GameTooltip:Show()
+    end
+  end)
+end
+
+-- Maiusc+clic: il collegamento nella casella di scrittura della chat, come
+-- fanno AtlasLoot e pfQuest sulla 1.12 (ChatFrameEditBox:Insert).
+-- ChatEdit_InsertLink e' della 2.x e su Keldurn non c'e': fino alla 0.9.6
+-- Grafite ripiegava sempre sulla stampa in chat, dove il collegamento si
+-- vede ma non si puo' mandare. Se la casella e' chiusa la apre, come Invio.
+local function ToChat(text)
+  local eb = ChatFrameEditBox
+  if eb and eb.Insert then
+    if not eb:IsVisible() then
+      if ChatFrame_OpenChat then ChatFrame_OpenChat("") else eb:Show() end
+    end
+    eb:Insert(text)
+    return
+  end
+  if ChatEdit_InsertLink and ChatEdit_InsertLink(text) then return end
+  Print(text)
+end
+
 local function SideRow(i)
   if A.side[i] then return A.side[i] end
   local r = NewRow(sideF, SIDE_W)
@@ -200,24 +269,21 @@ local function SideRow(i)
   r:RegisterForClicks("LeftButtonUp", "RightButtonUp")
   r:SetScript("OnEnter", function()
     local d = r.data
-    if not d then
-      if r.tip then ShowTip(r, r.tip, "ANCHOR_LEFT") end
-      return
-    end
-    if d.item then
-      GameTooltip:SetOwner(r, "ANCHOR_LEFT")
-      if GameTooltip.SetHyperlink and d.item.id and d.item.id > 0 then
-        GameTooltip:SetHyperlink("item:" .. d.item.id .. ":0:0:0")
-      end
-      GameTooltip:Show()
-    elseif d.boss then
+    if d and d.item then
+      if not ItemTip(r) then WaitItem(r) end
+    elseif d and d.boss then
       local lines = { d.boss.name, "Livello " .. (d.boss.lvl or "?") }
       if d.boss.atlas then table.insert(lines, "|cff88ccffNumero " .. d.boss.atlas .. " sulla mappa|r") end
       table.insert(lines, "|cff80ff80Clic: il suo bottino|r")
       ShowTip(r, lines, "ANCHOR_LEFT")
+    elseif r.tip then
+      ShowTip(r, r.tip, "ANCHOR_LEFT")
     end
   end)
-  r:SetScript("OnLeave", function() GameTooltip:Hide() end)
+  r:SetScript("OnLeave", function()
+    r:SetScript("OnUpdate", nil)
+    GameTooltip:Hide()
+  end)
   r:SetScript("OnClick", function()
     local d = r.data
     if not d then return end
@@ -225,13 +291,14 @@ local function SideRow(i)
       A.boss = d.boss
       A.soff = 0
       Draw()
+    elseif d.quest then
+      A.quest = d.quest
+      A.soff = 0
+      Draw()
     elseif d.item and IsShiftKeyDown and IsShiftKeyDown() then
-      local link = ItemLink(d.item)
-      if ChatFrameEditBox and ChatFrameEditBox:IsVisible() and ChatEdit_InsertLink then
-        ChatEdit_InsertLink(link)
-      else
-        Print(link)
-      end
+      -- senza id (quattro ricompense di AtlasQuest) va il nome fra parentesi
+      if d.item.id and d.item.id > 0 then ToChat(ItemLink(d.item))
+      else ToChat("[" .. StripColors(d.item.text or "") .. "]") end
     end
   end)
   A.side[i] = r
@@ -252,6 +319,28 @@ local function PlainRow(i, testo, destra, tip)
   return r
 end
 
+-- Una riga di oggetto: icona, nome col colore della qualita', a destra la
+-- probabilita' (bottino) o niente (ricompense). Le ricompense di AtlasQuest
+-- non hanno l'icona: se il client conosce l'oggetto la prende da li'.
+local function ItemRow(i, it, prefix, right)
+  local r = SideRow(i)
+  r.data = { item = it }
+  r.tip = nil
+  local path = it.icon and ("Interface\\Icons\\" .. it.icon)
+  if not path and Known(it.id) then
+    local _, _, _, _, _, _, _, _, tex = GetItemInfo(it.id)
+    path = tex
+  end
+  r.icon:SetTexture(path)
+  if path then r.icon:Show() else r.icon:Hide() end
+  r.left:SetPoint("LEFT", r, "LEFT", path and (ROW_H + 2) or 2, 0)
+  r.left:SetText((prefix or "") .. (it.text or ""))
+  r.left:SetWidth(SIDE_W - (path and ROW_H or 0) - 44)
+  r.right:SetText(right or "")
+  r:Show()
+  return r
+end
+
 local function HideSideFrom(i)
   for k = i, ROWS do
     if A.side[k] then A.side[k]:Hide() A.side[k].data = nil A.side[k].tip = nil end
@@ -264,7 +353,7 @@ local function ListRow(i)
   r:SetPoint("TOPLEFT", listF, "TOPLEFT", 0, -(i - 1) * ROW_H)
   r:SetScript("OnClick", function()
     if not r.key then return end
-    A.key, A.boss, A.soff, A.ent = r.key, nil, 0, false
+    A.key, A.boss, A.quest, A.soff, A.ent = r.key, nil, nil, 0, false
     DB().atlanteKey = r.key
     Draw()
   end)
@@ -320,10 +409,31 @@ Draw = function()
   if A.entKey then entB:Show() else entB:Hide() A.ent = false end
   mapNote:SetText(A.ent and "|cffaaaaaaIngresso|r" or ("|cffaaaaaa" .. (ATLAS[A.key].Location and ATLAS[A.key].Location[1] or "") .. "|r"))
 
+  -- a destra: le ricompense di una quest aperta dall'elenco delle quest
+  if A.quest then
+    local q = A.quest
+    sideHead:SetText("|cffffd200" .. q.title .. "|r")
+    backB.label:SetText("< Quest")
+    backB:Show()
+    viewB:Hide()
+    local rw = q.rewards or {}
+    PlainRow(1, "|cff88ccff" .. (q.rewardText or "Ricompensa") .. "|r")
+    local m = table.getn(rw)
+    if m == 0 then HideSideFrom(2) return end
+    if A.soff > m - (ROWS - 1) then A.soff = math.max(0, m - (ROWS - 1)) end
+    for i = 2, ROWS do
+      local it = rw[i - 1 + A.soff]
+      if not it then HideSideFrom(i) return end
+      ItemRow(i, it, "|cffaaaaaa" .. it.n .. ".|r ", "")
+    end
+    return
+  end
+
   -- a destra: i boss, oppure il bottino di uno
   if A.boss then
     local items = (X.LootFor and X.LootFor(A.boss)) or {}
     sideHead:SetText("|cffffd200" .. A.boss.name .. "|r")
+    backB.label:SetText("< Boss")
     backB:Show()
     viewB:Hide()
     local m = table.getn(items)
@@ -334,17 +444,11 @@ Draw = function()
     end
     if A.soff > m - ROWS then A.soff = math.max(0, m - ROWS) end
     for i = 1, ROWS do
-      local r, it = SideRow(i), items[i + A.soff]
+      local it = items[i + A.soff]
       if it then
-        r.data = { item = it }
-        r.icon:SetTexture(it.icon and ("Interface\\Icons\\" .. it.icon) or nil)
-        if it.icon then r.icon:Show() else r.icon:Hide() end
-        r.left:SetPoint("LEFT", r, "LEFT", it.icon and (ROW_H + 2) or 2, 0)
-        r.left:SetText(it.text)
-        r.left:SetWidth(SIDE_W - (it.icon and ROW_H or 0) - 44)
-        r.right:SetText("|cffaaaaaa" .. (it.chance or "") .. "|r")
-        r:Show()
+        ItemRow(i, it, "", "|cffaaaaaa" .. (it.chance or "") .. "|r")
       else
+        local r = SideRow(i)
         r.data = nil
         r:Hide()
       end
@@ -378,8 +482,12 @@ Draw = function()
         if q.aim ~= "" then table.insert(tip, "|cffffffff" .. q.aim .. "|r") end
         if q.prequest ~= "" then table.insert(tip, "|cffff8080Prima: " .. q.prequest .. "|r") end
         if q.note ~= "" then table.insert(tip, "|cff999999" .. q.note .. "|r") end
-        PlainRow(i, "|cffffffff" .. q.title .. "|r",
+        local nr = table.getn(q.rewards or {})
+        table.insert(tip, nr > 0 and ("|cff80ff80Clic: le ricompense (" .. nr .. ")|r")
+                                  or "|cff888888nessuna ricompensa|r")
+        local r = PlainRow(i, "|cffffffff" .. q.title .. "|r",
                  q.level and ("|cffaaaaaa" .. q.level .. "|r") or "", tip)
+        r.data = { quest = q }
       else
         HideSideFrom(i)
         return
@@ -442,13 +550,13 @@ end)
 entB:SetScript("OnClick", function() A.ent = not A.ent Draw() end)
 viewB:SetScript("OnClick", function()
   A.view = (A.view == "quest") and "boss" or "quest"
-  A.soff = 0
+  A.soff, A.quest = 0, nil
   Draw()
 end)
-backB:SetScript("OnClick", function() A.boss = nil A.soff = 0 Draw() end)
+backB:SetScript("OnClick", function() A.boss, A.quest, A.soff = nil, nil, 0 Draw() end)
 for _, b in ipairs(kinds) do
   b:SetScript("OnClick", function()
-    A.kind, A.off, A.soff, A.boss, A.ent = b.kind, 0, 0, nil, false
+    A.kind, A.off, A.soff, A.boss, A.quest, A.ent = b.kind, 0, 0, nil, nil, false
     A.list = Lista(A.kind)
     A.key = A.list[1] and A.list[1].key
     DB().atlanteKind = A.kind
@@ -471,7 +579,7 @@ local function OpenAtlas(kind, key)
     for _, e in ipairs(A.list) do if e.key == A.key then ok = true end end
     if not ok then A.key = A.list[1] and A.list[1].key end
   end
-  A.boss, A.soff, A.ent, A.view = nil, 0, false, "boss"
+  A.boss, A.quest, A.soff, A.ent, A.view = nil, nil, 0, false, "boss"
   db.atlanteKind = A.kind
   if db.atlantePos and db.atlantePos.x then
     win:ClearAllPoints()

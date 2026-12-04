@@ -252,6 +252,35 @@ do
     return AQUEST and AQUEST[name]
   end
 
+  -- "Reward: 1 or 2 and 3" di AtlasQuest, in italiano. I numeri restano:
+  -- sono quelli delle righe delle ricompense.
+  local function Ricompensa(t)
+    if type(t) ~= "string" then return nil end
+    t = Trim(StripColors(t))
+    if string.find(t, "^No Reward") then return "Nessuna ricompensa" end
+    t = string.gsub(t, "^Reward:%s*", "Ricompensa: ")
+    t = string.gsub(t, " or ", " o ")
+    t = string.gsub(t, " and ", " e ")
+    return t
+  end
+
+  -- Le ricompense di una quest: Inst1Quest1name1 (nome), ...ID1 (id
+  -- dell'oggetto), ...ITC1 (colore), ...description1 (tipo), fino a sei; per
+  -- l'Orda con _HORDE in coda, come le legge AtlasQuest. Gli id vengono da
+  -- AtlasQuest_Items.lua (0.9.7).
+  local function Ricompense(pre, suf)
+    local out = {}
+    for n = 1, 6 do
+      local nm = AQV(pre .. "name" .. n .. suf)
+      if type(nm) == "string" and nm ~= "" then
+        table.insert(out, { n = n, id = tonumber(AQV(pre .. "ID" .. n .. suf)),
+          text = (AQV(pre .. "ITC" .. n .. suf) or "|cffffffff") .. nm .. "|r",
+          kind = AQV(pre .. "description" .. n .. suf) })
+      end
+    end
+    return out
+  end
+
   -- tutte le quest delle istanze la cui didascalia soddisfa Vuoi()
   local function Raccogli(Vuoi)
     local out = {}
@@ -277,6 +306,9 @@ do
               q.x, q.y = X.CoordsFromText(loc, ",")
               local _, _, giver = string.find(loc, "^([^%(]+)%(")
               q.giver = giver and Trim(giver) or loc
+              local suf = horde and "_HORDE" or ""
+              q.rewardText = Ricompensa(AQV("Inst" .. i .. "Quest" .. k .. "Rewardtext" .. suf))
+              q.rewards = Ricompense("Inst" .. i .. "Quest" .. k, suf)
               table.insert(out, q)
             end
           end

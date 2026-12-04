@@ -7,7 +7,7 @@ server**. The minimap expands into a full map, an arrow walks you to your quest
 objective across zones, and one panel holds your quests, a levelling guide and
 dungeon routes together.
 
-Version **0.9.6** · GPL-2.0-or-later · requires pfQuest
+Version **0.9.7** · GPL-2.0-or-later · requires pfQuest
 
 > **Note:** the addon's own interface and messages are in Italian. This page
 > explains what it does; the in-game text is not translated yet.
@@ -33,8 +33,11 @@ Version **0.9.6** · GPL-2.0-or-later · requires pfQuest
   you can do inside and each boss's loot with drop chances: all built in, no
   other addon needed.
 - **Atlas window** of its own: instance list, map, bosses with their loot
-  count, each boss's loot (hover for the real item tooltip, shift-click to put
-  the link in chat) and the quests you can do inside. Opened by the **Dungeon**,
+  count, each boss's loot and the quests you can do inside, with their rewards
+  (click a quest). Every item, loot or reward, shows the **real tooltip with
+  its stats**: if the game has never seen it, Grafite asks the server and the
+  tooltip fills in by itself as soon as the answer arrives. **Shift-click** puts
+  the link in the chat box, ready to send. Opened by the **Dungeon**,
   **Raid** and **PvP** buttons on the minimap or with `/gf atlante [name]`; it
   leaves both the minimap and the quest panel alone. It replaces the Atlas and
   AtlasLoot windows.

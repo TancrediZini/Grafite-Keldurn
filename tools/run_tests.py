@@ -35,6 +35,8 @@ ALLOWED_MISSING = (
     "GetQuestGreenRange", "IsAddOnLoaded", "GetAddOnMetadata", "IsIndoors",
     "GetItemInfo", "ChatFrameEditBox", "CT_QuestLevels_oldGetQuestLogTitle",
     "minimaparrow", "MiniMapCompassRing", "GetQuestDifficultyColor", "UnitRace",
+    # della 2.x: sulla 1.12 di Keldurn non c'e', si legge solo come ripiego
+    "ChatEdit_InsertLink",
 )
 
 # Inst...: le variabili di AtlasQuest, costruite a runtime.

@@ -6,7 +6,8 @@ in questa cartella (non stanno nel repository: vedi CLAUDE.md).
 
 Scrive:
   data/dati_atlas.lua    Grafite.ATLAS   = le voci di AtlasMaps (inglese)
-  data/dati_aquest.lua   Grafite.AQUEST  = le variabili Inst... di AtlasQuest
+  data/dati_aquest.lua   Grafite.AQUEST  = le variabili Inst... di AtlasQuest,
+                         ricompense comprese (id, colore, tipo)
   data/dati_bottino.lua  Grafite.LOOTBOSS e Grafite.LOOT = il bottino dei boss
   Images/Maps/*.blp      le immagini delle mappe
 
@@ -206,7 +207,12 @@ def maps():
 
 
 def quests():
-    lua = lua_run(read("AtlasQuest", "Locale", "localization.en.lua"))
+    # AtlasQuest_Items.lua dopo la localizzazione: usa le sue AQITEM_... e
+    # aggiunge, per ogni ricompensa, l'id dell'oggetto (Inst1Quest1ID1), il
+    # colore (ITC1), il tipo (description1) e la scelta (Rewardtext). I nomi
+    # (Inst1Quest1name1) stanno gia' nella localizzazione.
+    lua = lua_run(read("AtlasQuest", "Locale", "localization.en.lua"),
+                  read("AtlasQuest", "AtlasQuest_Items.lua"))
     names = sorted(str(k) for k in lua.globals().keys()
                    if str(k).startswith("Inst") and type(lua.globals()[k]) in (str, int, float, bool))
     tbl = lua.table_from(names)
