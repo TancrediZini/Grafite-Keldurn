@@ -119,9 +119,13 @@ do
       s.zone = X.ZoneFromText(s.text) or zone or prev
       prev = s.zone
       s.x, s.y = X.CoordsFromText(s.text)
+      -- coordinate del 1.12: sulla mappa del client (FromDB in core.lua)
+      if s.x and s.zone then s.x, s.y = G.FromDB(s.zone, s.x, s.y) end
     end
     return steps
   end
+
+  X.GuidesReset = function() guides = nil end
 
   X.Guides = function()
     if guides then return guides end
@@ -304,6 +308,7 @@ do
               }
               q.zone = X.ZoneFromText(loc)
               q.x, q.y = X.CoordsFromText(loc, ",")
+              if q.x and q.zone then q.x, q.y = G.FromDB(q.zone, q.x, q.y) end
               local _, _, giver = string.find(loc, "^([^%(]+)%(")
               q.giver = giver and Trim(giver) or loc
               local suf = horde and "_HORDE" or ""
@@ -317,6 +322,8 @@ do
     end
     return out
   end
+
+  X.AQReset = function() cache = {} end
 
   X.AQ = function(dname)
     if cache[dname] then return cache[dname] end
@@ -755,8 +762,10 @@ do
   local Print = G.Print
   local detto = {}       -- un avviso per PNG a sessione
 
-  -- il punto del database piu' vicino a x, y per un PNG con quel nome nella
-  -- zona; dx, dy vanno dal punto del database a te (cioe' al PNG vero)
+  -- Il punto del database piu' vicino a x, y per un PNG con quel nome nella
+  -- zona. x, y sono grezzi (mappa del 1.12: servono a calcolare la
+  -- correzione); cx, cy sono sulla mappa del client, e da li' si misurano
+  -- d, dx, dy, che vanno dal punto a te (cioe' al PNG vero).
   local function DBPoint(name, zone, x, y)
     local zid = G.DBZoneId and G.DBZoneId(zone)
     if not zid then return nil end
@@ -764,12 +773,141 @@ do
     for _, id in ipairs(G.DBIds("pngn", name)) do
       for _, c in ipairs(G.EntryCoords(id) or {}) do
         if c[3] == zid then
-          local d, dx, dy = Dist(zone, c[1], c[2], zone, x, y)
-          if d and (not best or d < best.d) then best = { x = c[1], y = c[2], d = d, dx = dx, dy = dy } end
+          local cx, cy = G.FromDB(zone, c[1], c[2])
+          local d, dx, dy = Dist(zone, cx, cy, zone, x, y)
+          if d and (not best or d < best.d) then
+            best = { x = c[1], y = c[2], cx = cx, cy = cy, d = d, dx = dx, dy = dy }
+          end
         end
       end
     end
     return best
+  end
+
+  -- Dopo una correzione nuova o cambiata: tutto quello che aveva coordinate
+  -- del database in memoria si rifa'.
+  X.MapsChanged = function()
+    G.ResetZoneCache()
+    if G.InvalidatePoints then G.InvalidatePoints(true) end
+    if G.InvalidateDB then G.InvalidateDB() end
+    if G.InvalidatePins then G.InvalidatePins() end
+    if X.AQReset then X.AQReset() end
+    if X.GuidesReset then X.GuidesReset() end
+    G.S.boardCache = nil
+    if G.ResolveTarget then G.ResolveTarget() end
+  end
+
+  -- Retta dei minimi quadrati: reale = a * database + b
+  local function Retta(xs, ys)
+    local n, sx, sy = table.getn(xs), 0, 0
+    for i = 1, n do sx, sy = sx + xs[i], sy + ys[i] end
+    local mx, my = sx / n, sy / n
+    local num, den = 0, 0
+    for i = 1, n do num, den = num + (xs[i] - mx) * (ys[i] - my), den + (xs[i] - mx) * (xs[i] - mx) end
+    if den == 0 then return nil end
+    local a = num / den
+    return a, my - a * mx
+  end
+
+  local function Mediana(t)
+    local c = {}
+    for i = 1, table.getn(t) do c[i] = t[i] end
+    table.sort(c)
+    local n = table.getn(c)
+    if n == 0 then return 0 end
+    return c[math.floor((n + 1) / 2)]
+  end
+
+  -- Dalle misure di una zona, i confini della mappa che il client usa per
+  -- quella zona: per ogni asse reale = a * database + b, con a uguale (o
+  -- quasi) sui due assi perche' una mappa resta in proporzione. Le misure
+  -- che restano lontane dalla retta (un PNG che cammina, un PNG che su
+  -- Keldurn sta davvero altrove) si scartano e si rifa' il conto.
+  -- Attenzione ai PNG che camminano (l'utente lo ha ricordato con forza):
+  -- quando gli parli stanno dove li hai fermati, non nel punto di comparsa
+  -- del database. Tre difese: almeno MIN_PNG PNG sparsi per la zona; le misure
+  -- lontane dalla retta piu' di MAX_RESID iarde si scartano e si rifa' il
+  -- conto; e se a scartarne sono troppe (piu' di 1 - MIN_TENUTE) la zona non
+  -- si calibra: misure cosi' confuse non stanno su una sola correzione.
+  -- Restituisce { w, h, x0, y0 }, il numero di PNG usati, lo scarto mediano
+  -- prima e dopo; oppure nil se le misure non bastano o non serve.
+  local MIN_PNG, MIN_SPREAD, MAX_RESID, MIN_TENUTE = 4, 4, 20, 0.6
+
+  X.Calibra = function(zone)
+    local e = WORLD[zone]
+    if not e then return nil end
+    local W, H = e[3], e[4]
+    local pts = {}
+    for _, m in pairs(DB().misure or {}) do
+      if m.zone == zone and m.dbx and m.x then table.insert(pts, m) end
+    end
+    local tutte = table.getn(pts)
+    local ax, bx, ay, by
+    -- Si scarta una misura alla volta, la peggiore, e si rifa' la retta.
+    -- Scartare in un colpo tutte quelle oltre MAX_RESID non funziona: un PNG
+    -- fermato a centinaia di iarde tira la prima retta dalla sua parte, i PNG
+    -- buoni ne risultano lontani anche loro e si buttano via insieme a lui
+    -- (trovato con la prova, 0.9.12).
+    while true do
+      if table.getn(pts) < MIN_PNG then return nil end
+      local dx, kx, dy, ky = {}, {}, {}, {}
+      local lox, hix, loy, hiy = 100, 0, 100, 0
+      for i, m in ipairs(pts) do
+        dx[i], kx[i], dy[i], ky[i] = m.dbx, m.x, m.dby, m.y
+        lox, hix = math.min(lox, m.dbx), math.max(hix, m.dbx)
+        loy, hiy = math.min(loy, m.dby), math.max(hiy, m.dby)
+      end
+      -- PNG tutti nello stesso posto: una retta non si puo' tracciare
+      if hix - lox < MIN_SPREAD or hiy - loy < MIN_SPREAD then return nil end
+      ax, bx = Retta(dx, kx)
+      ay, by = Retta(dy, ky)
+      if not ax or not ay then return nil end
+      local worst, wd = nil, 0
+      for i, m in ipairs(pts) do
+        local rx = (m.x - (ax * m.dbx + bx)) * W / 100
+        local ry = (m.y - (ay * m.dby + by)) * H / 100
+        local r = math.sqrt(rx * rx + ry * ry)
+        if r > wd then worst, wd = i, r end
+      end
+      if wd <= MAX_RESID then break end
+      table.remove(pts, worst)
+    end
+    if table.getn(pts) < MIN_PNG or table.getn(pts) < MIN_TENUTE * tutte then return nil end
+    -- una mappa: scala plausibile e uguale sui due assi
+    if ax < 0.5 or ax > 2 or ay < 0.5 or ay > 2 or math.abs(ax - ay) > 0.1 then return nil end
+    local prima, dopo = {}, {}
+    for i, m in ipairs(pts) do
+      local px, py = (m.x - m.dbx) * W / 100, (m.y - m.dby) * H / 100
+      local rx, ry = (m.x - (ax * m.dbx + bx)) * W / 100, (m.y - (ay * m.dby + by)) * H / 100
+      prima[i], dopo[i] = math.sqrt(px * px + py * py), math.sqrt(rx * rx + ry * ry)
+    end
+    local mp, md = Mediana(prima), Mediana(dopo)
+    -- serve solo se la mappa del database sbaglia davvero, e la correzione rimedia
+    if mp < 20 or md > 12 then return nil end
+    local w, h = W / ax, H / ay
+    return { w, h, e[5] - bx * w / 100, e[6] - by * h / 100 }, table.getn(pts), mp, md
+  end
+
+  -- dopo ogni misura: se le misure della zona danno una correzione nuova (o
+  -- diversa da quella che c'e'), la si adotta e lo si dice
+  local function Aggiorna(zone)
+    local fix, n, mp, md = X.Calibra(zone)
+    if not fix then return end
+    local db = DB()
+    if type(db.mapfix) ~= "table" then db.mapfix = {} end
+    local old = G.MapFix(zone)
+    local cambia = not old
+    if old then
+      for i = 1, 4 do if math.abs(old[i] - fix[i]) > 1 then cambia = true end end
+    end
+    if not cambia then return end
+    db.mapfix[zone] = fix
+    X.MapsChanged()
+    -- si annuncia solo la prima correzione di una zona: ogni misura nuova la
+    -- sposta di qualche iarda, e ripeterlo a ogni PNG sarebbe rumore
+    if old then return end
+    Print(string.format("%s: la mappa di Keldurn non coincide con quella del database. Corretti tutti i punti della zona (%d PNG misurati: scarto da %d a %d iarde).",
+      zone, n, Round(mp), Round(md)))
   end
 
   X.Misura = function()
@@ -784,10 +922,14 @@ do
     local key = zone .. "|" .. name
     db.misure[key] = { zone = zone, name = name, x = x, y = y, dbx = p.x, dby = p.y,
                        d = p.d, dx = p.dx, dy = p.dy, t = time and time() or 0 }
+    Aggiorna(zone)
+    -- lo scarto si rifa' con la correzione di adesso (magari appena nata)
+    p = DBPoint(name, zone, x, y)
+    db.misure[key].d, db.misure[key].dx, db.misure[key].dy = p.d, p.dx, p.dy
     if p.d > SOGLIA and not detto[key] then
       detto[key] = true
       Print(string.format("%s non e' dove dice il database: %d iarde piu' a %s (database %.1f, %.1f; qui %.1f, %.1f). /gf misure per il riepilogo.",
-        name, Round(p.d), Compass(p.dx, p.dy), p.x, p.y, x, y))
+        name, Round(p.d), Compass(p.dx, p.dy), p.cx, p.cy, x, y))
     end
     return p
   end
@@ -798,9 +940,23 @@ do
   -- scarto medio: e' sistematico. Se puntano a caso, e' piccolo.
   X.Misure = function(rest)
     local db = DB()
-    if rest == "azzera" then db.misure = {} Print("misure cancellate.") return end
+    if rest == "azzera" then
+      db.misure, db.mapfix = {}, {}
+      X.MapsChanged()
+      Print("misure e correzioni imparate cancellate (restano quelle che Grafite conosce gia').")
+      return
+    end
     local list = {}
-    for _, m in pairs(db.misure or {}) do table.insert(list, m) end
+    -- lo scarto si rifa' con la correzione di adesso: le misure salvate prima
+    -- che la zona avesse una correzione (o con una vecchia) direbbero il falso
+    for _, m in pairs(db.misure or {}) do
+      if m.dbx and m.x then
+        local cx, cy = G.FromDB(m.zone, m.dbx, m.dby)
+        local d, dx, dy = Dist(m.zone, cx, cy, m.zone, m.x, m.y)
+        if d then m.d, m.dx, m.dy = d, dx, dy end
+      end
+      table.insert(list, m)
+    end
     if table.getn(list) == 0 then
       Print("nessuna misura: parla con qualche PNG (quest, mercanti, voli) e riprova.")
       return
@@ -826,6 +982,12 @@ do
       local comune = math.sqrt(mx * mx + my * my)
       Print(string.format("%s: %d PNG, scarto medio %d iarde, spostamento comune %d iarde %s",
         zn, z.n, Round(z.sd / z.n), Round(comune), Compass(mx, my)))
+      local f = G.MapFix(zn)
+      if f then
+        local imparata = type(db.mapfix) == "table" and db.mapfix[zn]
+        Print(string.format("  correzione %s: la mappa di Keldurn qui e' %d x %d iarde",
+          imparata and "imparata dalle tue misure" or "di Grafite", Round(f[1]), Round(f[2])))
+      end
       table.sort(z.list, function(a, b) return a.d > b.d end)
       for i, m in ipairs(z.list) do
         if i > 8 then Print("  ...") break end

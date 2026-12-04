@@ -100,6 +100,13 @@ local DBName, DBCoords = G.EntryName, G.EntryCoords
 
 local staticCache = {}
 
+-- servizi e filoni del database, sulla mappa del client (vedi FromDB in core.lua)
+local function StaticXY(zoneId, x, y)
+  local zn = G.DBZoneName and G.DBZoneName(zoneId)
+  if zn and G.FromDB then return G.FromDB(zn, x, y) end
+  return x, y
+end
+
 local function StaticPoints(zoneId)
   local meta = DATI and DATI.meta
   if not zoneId or not meta then return { services = {}, mines = {} } end
@@ -116,7 +123,8 @@ local function StaticPoints(zoneId)
           if coords then
             for _, c in pairs(coords) do
               if c[3] == zoneId and c[1] and c[2] then
-                table.insert(s.services, { x = c[1], y = c[2], kind = kind, name = DBName(entry) or SERVICES[kind].label })
+                local sx, sy = StaticXY(zoneId, c[1], c[2])
+                table.insert(s.services, { x = sx, y = sy, kind = kind, name = DBName(entry) or SERVICES[kind].label })
               end
             end
           end
@@ -132,7 +140,8 @@ local function StaticPoints(zoneId)
         local name = DBName(entry) or "Filone"
         for _, c in pairs(coords) do
           if c[3] == zoneId and c[1] and c[2] then
-            table.insert(s.mines, { x = c[1], y = c[2], name = name, req = tonumber(req) or 0 })
+            local mx, my = StaticXY(zoneId, c[1], c[2])
+            table.insert(s.mines, { x = mx, y = my, name = name, req = tonumber(req) or 0 })
           end
         end
       end
@@ -202,8 +211,9 @@ ZonePoints = function(zone)
   return c
 end
 
-InvalidatePoints = function()
+InvalidatePoints = function(all)
   zonePointCache = {}
+  if all then staticCache = {} end   -- anche servizi e filoni: e' cambiata una mappa
 end
 
 -- NodeDesc nasce dentro questo do ... end: si esporta qui, non a fine file,
@@ -585,4 +595,5 @@ G.A = A G.ClearTarget = ClearTarget G.FollowQuest = FollowQuest G.IsDead = IsDea
 G.MiningSkill = MiningSkill G.PlaceArrow = PlaceArrow G.QuestBoard = QuestBoard G.ResolveTarget = ResolveTarget
 G.SERVICES = SERVICES G.SERVICE_WORDS = SERVICE_WORDS G.SetAuto = SetAuto G.SetTargetPoint = SetTargetPoint
 G.Speed = Speed G.UpdateArrow = UpdateArrow G.VeinInfo = VeinInfo G.ZonePoints = ZonePoints
+G.InvalidatePoints = InvalidatePoints
 G.arrow = arrow

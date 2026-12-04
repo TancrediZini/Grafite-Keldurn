@@ -7,7 +7,7 @@ server**. The minimap expands into a full map, an arrow walks you to your quest
 objective across zones, and one panel holds your quests, a levelling guide and
 dungeon routes together.
 
-Version **0.9.11** · GPL-2.0-or-later · **no other addons needed**
+Version **0.9.12** · GPL-2.0-or-later · **no other addons needed**
 
 > **Note:** the addon's own interface and messages are in Italian. This page
 > explains what it does; the in-game text is not translated yet.
@@ -33,6 +33,10 @@ Version **0.9.11** · GPL-2.0-or-later · **no other addons needed**
   position with the database and tells you if on Keldurn it stands
   elsewhere (more than 10 yards off). `/gf misure` shows the summary for
   the zone. This is the groundwork for fixing Keldurn's wrong points.
+- **Keldurn map corrections**: on Keldurn some zones use a different map from
+  the database's (in Stonetalon points were 40-170 yards off). Stonetalon is
+  already corrected; for other zones Grafite learns the correction by itself
+  from the NPCs you talk to, and leaves out the ones that walk around.
 - **Dungeon panel** listing bosses in route order, the dungeon map, the quests
   you can do inside and each boss's loot with drop chances: all built in, no
   other addon needed.

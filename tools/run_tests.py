@@ -19,7 +19,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 T = os.path.join(ROOT, "tests")
 # t12.lua mancava (dal primo commit fino alla 0.9.9): non girava mai.
 SUITES = [["t11.lua", "t12.lua"], ["t11.lua", "t13.lua"], ["t11.lua", "t14.lua"], ["t11.lua", "t15.lua"], ["t11.lua", "t16.lua"],
-          ["t11.lua", "tatlas.lua"], ["t11.lua", "tfly.lua"], ["t11.lua", "tzoom.lua"], ["t11.lua", "ttitolo.lua"], ["t11.lua", "tcerchio.lua"], ["t11.lua", "tdati.lua"], ["t11.lua", "tistanze.lua"], ["t11.lua", "tatlante.lua"], ["t11.lua", "tdb.lua"], ["t11.lua", "tmisure.lua"], ["txp.lua"]]
+          ["t11.lua", "tatlas.lua"], ["t11.lua", "tfly.lua"], ["t11.lua", "tzoom.lua"], ["t11.lua", "ttitolo.lua"], ["t11.lua", "tcerchio.lua"], ["t11.lua", "tdati.lua"], ["t11.lua", "tistanze.lua"], ["t11.lua", "tatlante.lua"], ["t11.lua", "tdb.lua"], ["t11.lua", "tmisure.lua"], ["t11.lua", "tcalibra.lua"], ["txp.lua"]]
 
 # globali nuovi che l'addon ha il diritto di creare
 ALLOWED_NEW = ("Grafite", "GrafiteDB", "SLASH_GRAFITE1", "SLASH_GRAFITE2")

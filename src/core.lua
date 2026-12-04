@@ -26,7 +26,7 @@ local S = G.S   -- stato condiviso e mutabile: vedi CLAUDE.md
 
 local DUNGEONS, WORLD = G.DUNGEONS, G.WORLD
 
-local VERSION = "0.9.11"
+local VERSION = "0.9.12"
 
 local function Print(msg)
   DEFAULT_CHAT_FRAME:AddMessage("|cff9fb7c9Grafite|r: " .. msg)
@@ -281,7 +281,39 @@ end
 ---------------------------------------------------------------------------
 local zoneCache = {}
 
--- id della zona nel database e sue dimensioni in iarde
+-- Mappe del client di Keldurn diverse da quelle del 1.12 (Fase 4, 0.9.12).
+-- Per le zone qui sotto il client di Keldurn disegna una mappa con altri
+-- confini: GetPlayerMapPosition, le tessere della mappa e i filoni di Filoni
+-- stanno su quella, mentre i dati del 1.12 (database di pfQuest, AtlasQuest,
+-- guide di Atlas) stanno sulla mappa vecchia. Formato come WORLD[zona][3..6]:
+-- { larghezza, altezza, x0, y0 } in iarde sul continente.
+-- pfQuest non corregge niente: usa le coordinate come sono, e per mappe
+-- diverse ha solo un insieme di dati per ogni espansione (patchtable).
+-- Stonetalon: 10 PNG misurati in gioco dall'utente (Sun Rock Retreat e
+-- Windshear Crag), scarto da 41-167 iarde a 1-10 con questa correzione.
+-- Le correzioni imparate dalle misure (GrafiteDB.mapfix, X.Calibra in
+-- moduli.lua) valgono piu' di queste.
+local MAPFIX = {
+  ["Stonetalon Mountains"] = { 5982.06, 4078.68, 13135.06, 9319.42 },
+}
+
+local function MapFix(zone)
+  local db = GrafiteDB
+  local learned = type(db) == "table" and type(db.mapfix) == "table" and db.mapfix[zone]
+  return learned or MAPFIX[zone]
+end
+
+-- da una coordinata del 1.12 (0..100 sulla mappa vecchia) a una sulla mappa
+-- che il client di Keldurn usa per quella zona; uguale se la mappa e' la stessa
+local function FromDB(zone, x, y)
+  local f = zone and MapFix(zone)
+  local e = f and WORLD[zone]
+  if not e or not x or not y then return x, y end
+  local wx, wy = e[5] + x / 100 * e[3], e[6] + y / 100 * e[4]
+  return (wx - f[3]) / f[1] * 100, (wy - f[4]) / f[2] * 100
+end
+
+-- id della zona nel database e sue dimensioni in iarde, sulla mappa del client
 local function ZoneData(name)
   if not name then return nil end
   local z = zoneCache[name]
@@ -289,7 +321,10 @@ local function ZoneData(name)
   z = {}
   if G.DBZoneId then z.id = G.DBZoneId(name) end
   local size = z.id and G.DBZoneYards and G.DBZoneYards(z.id)
-  if size and size[1] and size[2] then
+  local f = MapFix(name)
+  if f then
+    z.w, z.h = f[1], f[2]
+  elseif size and size[1] and size[2] then
     z.w, z.h = size[1], size[2]
   elseif WORLD[name] then
     z.w, z.h = WORLD[name][3], WORLD[name][4]
@@ -300,15 +335,20 @@ local function ZoneData(name)
   return z
 end
 
+-- dopo una correzione nuova: le dimensioni delle zone si rifanno
+local function ResetZoneCache() zoneCache = {} end
+
 local function ZoneNameByID(id)
   if G.DBZoneName then return G.DBZoneName(id) end
   return nil
 end
 
--- posizione sul continente in iarde
+-- posizione sul continente in iarde, da una coordinata sulla mappa del client
 local function World(zone, x, y)
   local e = WORLD[zone]
   if not e then return nil end
+  local f = MapFix(zone)
+  if f then return e[1], f[3] + x / 100 * f[1], f[4] + y / 100 * f[2] end
   return e[1], e[5] + x / 100 * e[3], e[6] + y / 100 * e[4]
 end
 
@@ -504,6 +544,7 @@ end
 G.Arg = Arg G.Atan2 = Atan2 G.CONTINENTS = CONTINENTS G.Clamp = Clamp
 G.Compass = Compass G.Ctrl = Ctrl G.DB = DB G.DiffColor = DiffColor
 G.Dist = Dist G.DungeonName = DungeonName G.Facing = Facing G.Here = Here
+G.MapFix = MapFix G.FromDB = FromDB G.ResetZoneCache = ResetZoneCache G.MAPFIX = MAPFIX
 G.MinimapArrow = MinimapArrow G.FacingLive = FacingLive
 G.Img = Img G.IsGray = IsGray G.Lower = Lower G.MapFile = MapFile
 G.MapOpen = MapOpen G.Mod = Mod G.Print = Print G.QuestLog = QuestLog

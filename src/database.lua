@@ -326,6 +326,17 @@ local function Add(zoneId, node)
   table.insert(nodes[zoneId], node)
 end
 
+-- Una coordinata del database (mappa del 1.12) sulla mappa che il client di
+-- Keldurn usa per quella zona: per quasi tutte le zone e' la stessa, per
+-- alcune no (vedi MAPFIX in core.lua). Si converte qui, dove i dati entrano:
+-- da qui in poi freccia, segnalini, percorso e distanze lavorano solo sulla
+-- mappa del client, come la posizione del giocatore.
+local function FixXY(zoneId, x, y)
+  local zn = ZoneName(zoneId)
+  if zn and G.FromDB then return G.FromDB(zn, x, y) end
+  return x, y
+end
+
 -- Tutte le posizioni di un PNG o di un oggetto del mondo diventano nodi,
 -- una per una: la freccia punta al punto piu' vicino e deve essere esatta.
 -- Un mostro comune ne ha anche centocinquanta; a raggrupparli per disegnarli
@@ -343,7 +354,7 @@ local function AddEntry(entry, base)
   for _, c in ipairs(coords) do
     local node = {}
     for k, v in pairs(base) do node[k] = v end
-    node.x, node.y = c[1], c[2]
+    node.x, node.y = FixXY(c[3], c[1], c[2])
     node.spawn, node.level, node.talk = name, lvl, talk
     Add(c[3], node)
   end
@@ -476,7 +487,7 @@ local function AddQuest(e)
         for _, c in ipairs(coords) do
           local node = {}
           for k, v in pairs(b) do node[k] = v end
-          node.x, node.y = c[1], c[2]
+          node.x, node.y = FixXY(c[3], c[1], c[2])
           Add(c[3], node)
         end
       end
