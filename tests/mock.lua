@@ -206,7 +206,8 @@ end
 GameTooltip._lines = {}
 -- niente GetUnit: il client di Keldurn non ce l'ha (vedi TipUnit in moduli.lua)
 _noMethod.GetUnit = true
-function UnitName(u) if u == "mouseover" then return _tipUnit end return "Tu" end
+-- "npc": il PNG con cui stai parlando (dialoghi, quest, mercanti); vedi X.Misura
+function UnitName(u) if u == "mouseover" then return _tipUnit end if u == "npc" then return _npc end return "Tu" end
 GameTooltip.NumLines = function(s) return table.getn(s._lines) end
 GameTooltip.AddLine = function(s, t) table.insert(s._lines, t) end
 GameTooltip.AddDoubleLine = function(s, l, r) table.insert(s._lines, l .. "  ||  " .. (r or "")) end

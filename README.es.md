@@ -7,7 +7,7 @@ servidor Keldurn**. El minimapa se amplía y se convierte en mapa, una flecha te
 lleva al objetivo de la misión aunque esté en otra zona, y un panel reúne las
 misiones, una guía de nivelación y las rutas de las mazmorras.
 
-Versión **0.9.10** · licencia GPL-2.0-or-later · **ningún otro addon**
+Versión **0.9.11** · licencia GPL-2.0-or-later · **ningún otro addon**
 
 > **Nota:** la interfaz y los mensajes del addon están en italiano. Esta página
 > explica qué hace; el texto dentro del juego aún no está traducido.
@@ -29,6 +29,10 @@ Versión **0.9.10** · licencia GPL-2.0-or-later · **ningún otro addon**
   (`Plainstrider Menace (Plainstrider Beak) 3/7`).
 - **Beneficios y perjuicios** movidos debajo de la ventana, que si no los tapa:
   `/gf buff`; `/gf buff off` los devuelve a su sitio.
+- **Medidas de los PNJ**: cuando hablas con un PNJ, Grafite compara tu
+  posición con la de la base de datos y te avisa si en Keldurn está en
+  otro sitio (a más de 10 yardas). `/gf misure` muestra el resumen de la
+  zona. Es la base para corregir los puntos equivocados de Keldurn.
 - **Panel de mazmorras** con los jefes en orden de ruta, el mapa de la mazmorra,
   las misiones que se hacen dentro y el botín de cada jefe con su probabilidad:
   todo incluido, sin otros addons.

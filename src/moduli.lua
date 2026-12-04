@@ -733,3 +733,105 @@ do
   X.TipScan = Scan
   X.TipUnit = TipUnit
 end
+
+---------------------------------------------------------------------------
+-- Misure: dove stanno davvero i PNG su Keldurn (Fase 4, primo passo)
+--
+-- Quando parli con un PNG (dialogo, quest, mercante, volo, addestratore,
+-- banca) sei a pochi passi da lui: la tua posizione in quel momento e' la
+-- sua, con l'errore della distanza di interazione (5-6 iarde). Grafite la
+-- confronta col punto del database, la salva in GrafiteDB.misure e avvisa
+-- se lo scarto supera SOGLIA.
+-- Per ora si misura soltanto, non si corregge niente. Serve a capire se gli
+-- scarti sono sparsi (PNG messi altrove su Keldurn, da imparare uno per
+-- uno) o sistematici per zona (la mappa del client di Keldurn proiettata in
+-- modo diverso, da correggere con una calibrazione). Vedi /gf misure.
+-- (0.9.11: l'utente ha visto Ziz Fizziks a 46 iarde dal punto del database.
+-- Estrazione e calcolo sono stati verificati: il punto e' identico a quello
+-- di pfQuest, e le distanze tornano col conto a mano.)
+---------------------------------------------------------------------------
+do
+  local SOGLIA = 10      -- iarde: sotto, e' la distanza di interazione
+  local Print = G.Print
+  local detto = {}       -- un avviso per PNG a sessione
+
+  -- il punto del database piu' vicino a x, y per un PNG con quel nome nella
+  -- zona; dx, dy vanno dal punto del database a te (cioe' al PNG vero)
+  local function DBPoint(name, zone, x, y)
+    local zid = G.DBZoneId and G.DBZoneId(zone)
+    if not zid then return nil end
+    local best
+    for _, id in ipairs(G.DBIds("pngn", name)) do
+      for _, c in ipairs(G.EntryCoords(id) or {}) do
+        if c[3] == zid then
+          local d, dx, dy = Dist(zone, c[1], c[2], zone, x, y)
+          if d and (not best or d < best.d) then best = { x = c[1], y = c[2], d = d, dx = dx, dy = dy } end
+        end
+      end
+    end
+    return best
+  end
+
+  X.Misura = function()
+    local name = UnitName and UnitName("npc")
+    if type(name) ~= "string" or name == "" then return nil end
+    local zone, x, y = Here()
+    if not zone then return nil end
+    local p = DBPoint(name, zone, x, y)
+    if not p then return nil end
+    local db = DB()
+    if type(db.misure) ~= "table" then db.misure = {} end
+    local key = zone .. "|" .. name
+    db.misure[key] = { zone = zone, name = name, x = x, y = y, dbx = p.x, dby = p.y,
+                       d = p.d, dx = p.dx, dy = p.dy, t = time and time() or 0 }
+    if p.d > SOGLIA and not detto[key] then
+      detto[key] = true
+      Print(string.format("%s non e' dove dice il database: %d iarde piu' a %s (database %.1f, %.1f; qui %.1f, %.1f). /gf misure per il riepilogo.",
+        name, Round(p.d), Compass(p.dx, p.dy), p.x, p.y, x, y))
+    end
+    return p
+  end
+
+  -- /gf misure [tutte | azzera]: le misure della zona in cui sei (o di tutte),
+  -- e per ogni zona lo spostamento medio. Se le misure di una zona puntano
+  -- tutte dalla stessa parte, lo spostamento medio e' grande quasi quanto lo
+  -- scarto medio: e' sistematico. Se puntano a caso, e' piccolo.
+  X.Misure = function(rest)
+    local db = DB()
+    if rest == "azzera" then db.misure = {} Print("misure cancellate.") return end
+    local list = {}
+    for _, m in pairs(db.misure or {}) do table.insert(list, m) end
+    if table.getn(list) == 0 then
+      Print("nessuna misura: parla con qualche PNG (quest, mercanti, voli) e riprova.")
+      return
+    end
+    local cur = Here()
+    local zones, order = {}, {}
+    for _, m in ipairs(list) do
+      if rest == "tutte" or m.zone == cur then
+        local z = zones[m.zone]
+        if not z then z = { n = 0, sd = 0, sx = 0, sy = 0, list = {} } zones[m.zone] = z table.insert(order, m.zone) end
+        z.n, z.sd, z.sx, z.sy = z.n + 1, z.sd + m.d, z.sx + m.dx, z.sy + m.dy
+        table.insert(z.list, m)
+      end
+    end
+    if table.getn(order) == 0 then
+      Print("nessuna misura in questa zona (/gf misure tutte per le altre).")
+      return
+    end
+    table.sort(order)
+    for _, zn in ipairs(order) do
+      local z = zones[zn]
+      local mx, my = z.sx / z.n, z.sy / z.n
+      local comune = math.sqrt(mx * mx + my * my)
+      Print(string.format("%s: %d PNG, scarto medio %d iarde, spostamento comune %d iarde %s",
+        zn, z.n, Round(z.sd / z.n), Round(comune), Compass(mx, my)))
+      table.sort(z.list, function(a, b) return a.d > b.d end)
+      for i, m in ipairs(z.list) do
+        if i > 8 then Print("  ...") break end
+        Print(string.format("  %s: %d iarde %s (database %.1f, %.1f; misurato %.1f, %.1f)",
+          m.name, Round(m.d), Compass(m.dx, m.dy), m.dbx, m.dby, m.x, m.y))
+      end
+    end
+  end
+end

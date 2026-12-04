@@ -7,7 +7,7 @@ server**. The minimap expands into a full map, an arrow walks you to your quest
 objective across zones, and one panel holds your quests, a levelling guide and
 dungeon routes together.
 
-Version **0.9.10** · GPL-2.0-or-later · **no other addons needed**
+Version **0.9.11** · GPL-2.0-or-later · **no other addons needed**
 
 > **Note:** the addon's own interface and messages are in Italian. This page
 > explains what it does; the in-game text is not translated yet.
@@ -29,6 +29,10 @@ Version **0.9.10** · GPL-2.0-or-later · **no other addons needed**
   (`Plainstrider Menace (Plainstrider Beak) 3/7`).
 - **Buffs and debuffs** moved below the window, which would otherwise cover
   them: `/gf buff`; `/gf buff off` puts them back.
+- **NPC measurements**: when you talk to an NPC, Grafite compares your
+  position with the database and tells you if on Keldurn it stands
+  elsewhere (more than 10 yards off). `/gf misure` shows the summary for
+  the zone. This is the groundwork for fixing Keldurn's wrong points.
 - **Dungeon panel** listing bosses in route order, the dungeon map, the quests
   you can do inside and each boss's loot with drop chances: all built in, no
   other addon needed.

@@ -7,7 +7,7 @@ Keldurn**. La minimappa si ingrandisce e diventa mappa, una freccia ti porta
 all'obiettivo della quest attraverso le zone, e un pannello tiene insieme
 quest, guida di livellamento e dungeon.
 
-Versione **0.9.10** · licenza GPL-2.0-or-later · **nessun altro addon**
+Versione **0.9.11** · licenza GPL-2.0-or-later · **nessun altro addon**
 
 ## Cosa fa
 
@@ -60,6 +60,10 @@ Versione **0.9.10** · licenza GPL-2.0-or-later · **nessun altro addon**
 
 - **Buff e malus** spostati sotto la finestra, che altrimenti li copre:
   `/gf buff`. Con `/gf buff off` tornano dove li mette il gioco.
+- **Misure dei PNG**: quando parli con un PNG, Grafite confronta la tua
+  posizione con quella del database e ti avvisa se su Keldurn sta altrove
+  (oltre 10 iarde). `/gf misure` mostra il riepilogo della zona. Serve a
+  correggere i punti sbagliati di Keldurn.
 
 `/gf aiuto` elenca tutti i comandi in gioco.
 

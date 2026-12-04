@@ -34,6 +34,9 @@ local EVENTS = {
   "CHAT_MSG_COMBAT_HOSTILE_DEATH", "PLAYER_XP_UPDATE", "PLAYER_LEVEL_UP",
   "QUEST_ACCEPTED", "QUEST_FINISHED", "UNIT_QUEST_LOG_CHANGED",
   "TAXIMAP_OPENED", "CHAT_MSG_MONEY", "CHAT_MSG_LOOT",
+  -- un dialogo con un PNG: per le misure di dove sta davvero (X.Misura)
+  "GOSSIP_SHOW", "QUEST_GREETING", "QUEST_DETAIL", "QUEST_PROGRESS", "QUEST_COMPLETE",
+  "MERCHANT_SHOW", "TRAINER_SHOW", "BANKFRAME_OPENED",
 }
 for _, e in ipairs(EVENTS) do core:RegisterEvent(e) end
 
@@ -108,7 +111,11 @@ core:SetScript("OnEvent", function(a, b, c)
     end
   elseif e == "PLAYER_XP_UPDATE" or e == "PLAYER_LEVEL_UP" then
     XPUpdate()
+  elseif e == "GOSSIP_SHOW" or e == "QUEST_GREETING" or e == "QUEST_DETAIL" or e == "QUEST_PROGRESS"
+      or e == "QUEST_COMPLETE" or e == "MERCHANT_SHOW" or e == "TRAINER_SHOW" or e == "BANKFRAME_OPENED" then
+    X.Misura()
   elseif e == "TAXIMAP_OPENED" then
+    X.Misura()
     local n = X.RecordFlights()
     if n and n > 0 and not X.flightsSaid then X.flightsSaid = true Print("voli registrati: " .. n .. " (per i consigli di viaggio)") end
   elseif e == "CHAT_MSG_MONEY" then
@@ -280,6 +287,7 @@ local function Help()
   Print("  /gf salva <nome>  -  salva un punto qui     /gf punti  -  elenco     /gf cancella <nome>")
   Print("  /gf atlante [nome]  -  finestra con mappa, boss e bottino di dungeon, raid e PvP")
   Print("  /gf buff  -  buff e malus sotto la finestra     /gf buff off  -  li lascia al gioco")
+  Print("  /gf misure [tutte | azzera]  -  dove stanno davvero i PNG con cui hai parlato, rispetto al database")
   Print("  /gf dungeon [nome]  -  pannello dungeon     /gf raid [nome]     /gf pvp [nome]")
   Print("  /gf grigie  -  mostra/nasconde quest grigie")
   Print("  /gf righe N     /gf bottoni  -  pulsanti raccolti     /gf reset  -  riposiziona tutto")
@@ -632,6 +640,8 @@ end
 CMD.atlas = CMD.atlante
 
 -- buff e malus sotto la finestra, che altrimenti li copre
+CMD.misure = function(rest) X.Misure(Lower(Trim(rest or ""))) end
+
 CMD.buff = function(rest) BuffToggle(Lower(Trim(rest or ""))) end
 CMD.buffs = CMD.buff
 
