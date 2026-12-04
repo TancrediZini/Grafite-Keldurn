@@ -7,7 +7,7 @@ Keldurn**. La minimappa si ingrandisce e diventa mappa, una freccia ti porta
 all'obiettivo della quest attraverso le zone, e un pannello tiene insieme
 quest, guida di livellamento e dungeon.
 
-Versione **0.9.5** · licenza GPL-2.0-or-later · **nessun altro addon**
+Versione **0.9.6** · licenza GPL-2.0-or-later · **nessun altro addon**
 
 ## Cosa fa
 

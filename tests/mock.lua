@@ -111,6 +111,15 @@ Minimap._zoom = 0
 -- La freccia del giocatore, come nel gioco: un Model senza nome fra i figli
 -- di Minimap, riconoscibile dal file del modello. Non e' un globale: la
 -- 0.9.1 lo leggeva come tale (era un locale di pfQuest) e la freccia spariva.
+-- Come su Keldurn (visto in gioco con /gf freccia prova): prima otto
+-- "Rotating-MinimapArrow", le frecce dei compagni, ferme a 0, e solo la nona
+-- e' quella del giocatore. Cercando "minimaparrow" e basta si prendeva la
+-- prima delle otto (0.9.2-0.9.5).
+for i = 1, 8 do
+  local r = newObj("Model", Minimap)
+  r._model = "Interface\\Minimap\\Rotating-MinimapArrow"
+  r.GetFacing = function() return 0 end
+end
 _mmArrow = newObj("Model", Minimap)
 _mmArrow._model = "Interface\\MiniMap\\MiniMapArrow"
 _mmFacing = 1.25

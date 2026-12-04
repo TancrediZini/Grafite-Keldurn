@@ -26,7 +26,7 @@ local S = G.S   -- stato condiviso e mutabile: vedi CLAUDE.md
 
 local DUNGEONS, WORLD = G.DUNGEONS, G.WORLD
 
-local VERSION = "0.9.5"
+local VERSION = "0.9.6"
 
 local function Print(msg)
   DEFAULT_CHAT_FRAME:AddMessage("|cff9fb7c9Grafite|r: " .. msg)
@@ -107,7 +107,11 @@ local function MinimapArrow()
     if v.GetModel and v.GetFacing and v.IsObjectType and v:IsObjectType("Model")
        and not (v.GetName and v:GetName()) then
       local m = v:GetModel()
-      if type(m) == "string" and string.find(string.lower(m), "minimaparrow", 1, true) then
+      -- il percorso intero, come pfQuest: fra i figli di Minimap ci sono
+      -- anche otto "Rotating-MinimapArrow" (le frecce dei compagni), e
+      -- cercando solo "minimaparrow" la 0.9.2-0.9.5 prendeva la prima di
+      -- quelle, ferma a 0. Su Keldurn la freccia giusta e' la nona.
+      if type(m) == "string" and string.find(string.lower(m), "interface\\minimap\\minimaparrow", 1, true) then
         mmArrow = v
         return v
       end
