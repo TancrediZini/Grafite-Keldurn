@@ -157,16 +157,18 @@ _player.y = 0.50
 _mmArrow.GetFacing = suaFacing
 GetPlayerFacing = vero
 
--- la freccia del giocatore sulla minimappa la disegna Grafite, perche' su
--- Keldurn il gioco non ne mette nessuna al centro; e sta sopra i segnalini,
--- che prima le finivano sopra (le icone dei filoni)
+-- la freccia del giocatore: sulla minimappa agganciata c'e' quella del
+-- gioco, e Grafite non ne disegna una seconda; sulla mappa grande la disegna
+-- Grafite, sopra i segnalini (le icone dei filoni le finivano sopra)
 Grafite.small.zone = _player.zone
 Grafite.DrawDynamic(Grafite.small)
-print("freccia sulla minimappa:", Grafite.small.player:IsShown())
-print("livelli sopra i segnalini:",
-  Grafite.small.meLayer:GetFrameLevel() - Grafite.small.pinLayer:GetFrameLevel(), "(serve > 9)")
-_check(Grafite.small.player:IsShown(), "la freccia del giocatore sulla minimappa")
-_check(Grafite.small.meLayer:GetFrameLevel() - Grafite.small.pinLayer:GetFrameLevel() > 9,
+print("freccia di Grafite sulla minimappa agganciata:", Grafite.small.player:IsShown())
+_check(Grafite.small.docked and not Grafite.small.player:IsShown(), "minimappa agganciata: niente seconda freccia")
+Grafite.big.zone = _player.zone
+Grafite.DrawDynamic(Grafite.big)
+print("freccia sulla mappa grande:", Grafite.big.player:IsShown())
+_check(Grafite.big.player:IsShown(), "mappa grande: la freccia del giocatore")
+_check(Grafite.big.meLayer:GetFrameLevel() - Grafite.big.pinLayer:GetFrameLevel() > 9,
        "la freccia sopra tutti i segnalini (arrivano a pinLayer + 9)")
 
 -- buff e malus: la finestra di Grafite sta dove li mette il gioco

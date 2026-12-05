@@ -439,9 +439,10 @@ local function DrawDynamic(v)
   if v.dungeon then return end
   local zone, px, py = Here()
   local w, h = ViewSize(v)
-  -- giocatore: la freccia la disegna Grafite anche sulla minimappa
-  -- agganciata, perche' su Keldurn il gioco non ne mette nessuna al centro
-  if zone and zone == v.zone then
+  -- giocatore: sulla minimappa agganciata c'e' gia' la freccia del gioco
+  -- (su Keldurn per un periodo non si vedeva, e Grafite la disegnava lui:
+  -- 0.9.5-0.9.14); sulla mappa grande la disegna Grafite
+  if zone and zone == v.zone and not (v.mini and v.docked) then
     local vx, vy = ToView(v, px, py)
     if vx >= 0 and vy >= 0 and vx <= w and vy <= h then
       ShowMe(v, vx, vy, Facing())
