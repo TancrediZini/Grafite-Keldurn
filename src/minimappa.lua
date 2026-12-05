@@ -471,6 +471,44 @@ MinimapYards = function()
   return MM_YARDS[indoor and 0 or 1][z] or MM_YARDS[1][0]
 end
 
+-- I Model di Minimap (la freccia del giocatore, quelle del gruppo, il ping)
+-- non seguono il livello di Minimap quando lo si alza per agganciarla:
+-- restavano al livello di prima, sotto le tessere e i segnalini di Grafite,
+-- e la freccia del gioco si vedeva solo un attimo all'avvio, poi sfocata
+-- sotto la mappa (0.9.18, visto in gioco). All'aggancio vanno sopra tutto,
+-- come fa pfQuest con la freccia della mappa del mondo; allo sgancio
+-- tornano dov'erano.
+local function MinimapModels()
+  local out = {}
+  if not Minimap or not Minimap.GetChildren then return out end
+  local kids = { Minimap:GetChildren() }
+  local i = 1
+  while kids[i] do
+    local v = kids[i]
+    if v.IsObjectType and v.SetFrameLevel and v:IsObjectType("Model") then table.insert(out, v) end
+    i = i + 1
+  end
+  return out
+end
+
+local function RaiseModels()
+  local lvl = small.meLayer:GetFrameLevel() + 1
+  if not dock.saved.models then dock.saved.models = {} end
+  for _, m in ipairs(MinimapModels()) do
+    local cur = m:GetFrameLevel()
+    if cur ~= lvl then
+      if not dock.saved.models[m] then dock.saved.models[m] = cur end
+      m:SetFrameLevel(lvl)
+    end
+  end
+end
+dock.RaiseModels = RaiseModels   -- anche da TickMini: il gioco potrebbe rimetterli giu'
+
+local function RestoreModels()
+  for m, l in pairs(dock.saved.models or {}) do m:SetFrameLevel(l) end
+  dock.saved.models = nil
+end
+
 DockMinimap = function()
   if dock.docked or not DB().mini then return end
   if not Minimap or not MinimapCluster then return end
@@ -482,6 +520,7 @@ DockMinimap = function()
     Minimap:ClearAllPoints()
     Minimap:SetPoint("CENTER", small.frame, "CENTER", 0, 0)
     Minimap:SetFrameLevel(small.frame:GetFrameLevel() + 2)
+    RaiseModels()
     MinimapCluster:Hide()
     HideRing(DB().ring ~= false)   -- cornice e pulsanti di Blizzard: vengono dietro a Minimap
   end)
@@ -499,6 +538,7 @@ UndockMinimap = function()
   pcall(function()
     RestorePoint(Minimap, dock.saved.minimap)
     if dock.saved.minimapLevel then Minimap:SetFrameLevel(dock.saved.minimapLevel) end
+    RestoreModels()
     for _, b in ipairs(dock.buttons) do RestorePoint(b, dock.known[b]) end
     HideRing(false)
     MinimapCluster:Show()
@@ -779,6 +819,11 @@ M.arrow:SetScript("OnClick", function() DB().arrow = not DB().arrow UpdateArrow(
 local lastMini = {}
 local function TickMini(force)
   if not DB().mini then return end
+  -- la freccia del gioco resta sopra la mappa anche se il gioco la rimette giu'
+  if dock.docked and dock.RaiseModels and GetTime() - (dock.raisedT or 0) > 5 then
+    dock.raisedT = GetTime()
+    dock.RaiseModels()
+  end
   local zone, px, py = Here()
   if zone then
     if zone ~= small.zone then SetViewZone(small, zone) small.yards = nil end

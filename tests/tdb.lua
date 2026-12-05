@@ -157,6 +157,17 @@ _player.y = 0.50
 _mmArrow.GetFacing = suaFacing
 GetPlayerFacing = vero
 
+-- La freccia del gioco e' un Model figlio di Minimap. Alzando Minimap per
+-- agganciarla il Model restava al livello di prima, sotto le tessere di
+-- Grafite: in gioco si vedeva sfocata sotto la mappa. Deve stare sopra tutto.
+local sopra = Grafite.small.meLayer:GetFrameLevel()
+print("freccia del gioco: livello", _mmArrow:GetFrameLevel(), " tessere e segnalini fino a", sopra)
+_check(Grafite.small.docked and _mmArrow:GetFrameLevel() > sopra, "agganciata: la freccia del gioco sopra la mappa e i segnalini")
+gf("mini")
+_check(_mmArrow:GetFrameLevel() == 1, "sganciata: la freccia torna al suo livello")
+gf("mini")
+_check(_mmArrow:GetFrameLevel() > sopra, "riagganciata: di nuovo sopra")
+
 -- la freccia del giocatore: sulla minimappa agganciata c'e' quella del
 -- gioco, e Grafite non ne disegna una seconda; sulla mappa grande la disegna
 -- Grafite, sopra i segnalini (le icone dei filoni le finivano sopra)
