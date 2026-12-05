@@ -7,7 +7,7 @@ server**. The minimap expands into a full map, an arrow walks you to your quest
 objective across zones, and one panel holds your quests, a levelling guide and
 dungeon routes together.
 
-Version **0.9.15** · GPL-2.0-or-later · **no other addons needed**
+Version **0.9.16** · GPL-2.0-or-later · **no other addons needed**
 
 > **Note:** the addon's own interface and messages are in Italian. This page
 > explains what it does; the in-game text is not translated yet.
@@ -33,6 +33,10 @@ Version **0.9.15** · GPL-2.0-or-later · **no other addons needed**
   position with the database and tells you if on Keldurn it stands
   elsewhere (more than 10 yards off). `/gf misure` shows the summary for
   the zone. This is the groundwork for fixing Keldurn's wrong points.
+- **The arrow moves on by itself**: once you reach the spawn point of a mob to
+  kill (or kill it), that point is skipped for 5 minutes, the time the mob
+  takes to respawn, and the arrow points to the nearest one you have not
+  checked yet.
 - **Keldurn map corrections**: on Keldurn some zones use a different map from
   the database's (in Stonetalon points were 40-170 yards off). Stonetalon is
   already corrected; for other zones Grafite learns the correction by itself

@@ -107,7 +107,12 @@ core:SetScript("OnEvent", function(a, b, c)
     if type(a1) == "string" then
       local _, _, who = string.find(a1, "^(.+) dies%.$")
       if not who then _, _, who = string.find(a1, "^You have slain (.+)!$") end
-      if who then MarkKilled(who) T.panel = 1 end
+      if who then
+        MarkKilled(who)
+        -- i suoi punti di comparsa qui intorno: visti, la freccia va avanti
+        if X.SegnaUcciso and X.SegnaUcciso(who) > 0 then T.target = 1 end
+        T.panel = 1
+      end
     end
   elseif e == "PLAYER_XP_UPDATE" or e == "PLAYER_LEVEL_UP" then
     XPUpdate()

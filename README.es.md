@@ -7,7 +7,7 @@ servidor Keldurn**. El minimapa se amplía y se convierte en mapa, una flecha te
 lleva al objetivo de la misión aunque esté en otra zona, y un panel reúne las
 misiones, una guía de nivelación y las rutas de las mazmorras.
 
-Versión **0.9.15** · licencia GPL-2.0-or-later · **ningún otro addon**
+Versión **0.9.16** · licencia GPL-2.0-or-later · **ningún otro addon**
 
 > **Nota:** la interfaz y los mensajes del addon están en italiano. Esta página
 > explica qué hace; el texto dentro del juego aún no está traducido.
@@ -33,6 +33,9 @@ Versión **0.9.15** · licencia GPL-2.0-or-later · **ningún otro addon**
   posición con la de la base de datos y te avisa si en Keldurn está en
   otro sitio (a más de 10 yardas). `/gf misure` muestra el resumen de la
   zona. Es la base para corregir los puntos equivocados de Keldurn.
+- **La flecha avanza sola**: cuando llegas al punto de aparición de un monstruo
+  que matar (o lo matas), ese punto se salta durante 5 minutos, lo que tarda en
+  reaparecer, y la flecha apunta al más cercano que aún no has visto.
 - **Mapas de Keldurn corregidos**: en Keldurn algunas zonas usan un mapa
   distinto del de la base de datos (en Stonetalon los puntos estaban a 40-170
   yardas). Stonetalon ya está corregido; para las demás zonas Grafite aprende

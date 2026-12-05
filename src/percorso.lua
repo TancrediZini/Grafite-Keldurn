@@ -258,6 +258,38 @@ end
 ---------------------------------------------------------------------------
 local boardT = -100    -- S.boardCache: condiviso, parte da nil
 
+-- Punti gia' visti (0.9.16). L'API della 1.12 non dice dove stanno i
+-- mostri: la freccia puntava al punto di comparsa piu' vicino anche dopo
+-- che il mostro era stato ucciso, finche' non ricompariva. Grafite allora si
+-- ricorda dove sei gia' stato: un punto di un mostro da uccidere o di un
+-- oggetto da raccogliere diventa "visto" quando ci arrivi (ARRIVO iarde: il
+-- mostro c'era e l'hai combattuto, o non c'era) o quando uccidi quel mostro
+-- li' vicino (UCCISO iarde). Per RINASCE secondi, il tempo tipico di
+-- ricomparsa, la freccia lo salta e punta al piu' vicino fra quelli non
+-- visti; se li hai visti tutti, torna al piu' vicino. Chi da' o chiude le
+-- quest e i PNG con cui parlare non si saltano mai.
+local ARRIVO, UCCISO, RINASCE = 20, 40, 300
+S.visti = {}
+
+local function VistoKey(zone, p) return zone .. ":" .. p.x .. ":" .. p.y end
+
+local function Saltabile(p)
+  return p.kind == "objective" and p.spawn ~= nil and not p.talk
+end
+
+local function Visto(zone, p, now)
+  local t = S.visti[VistoKey(zone, p)]
+  return t ~= nil and (now or GetTime()) - t < RINASCE
+end
+
+local function SegnaVisto(zone, p, now)
+  now = now or GetTime()
+  for k, t in pairs(S.visti) do
+    if now - t >= RINASCE then S.visti[k] = nil end
+  end
+  S.visti[VistoKey(zone, p)] = now
+end
+
 local function QuestBoard(force)
   local now = GetTime()
   if S.boardCache and not force and now - boardT < 0.5 then return S.boardCache end
@@ -290,8 +322,11 @@ local function QuestBoard(force)
             local d, dx, dy
             if zone then d, dx, dy = Dist(zone, px, py, zname, p.x, p.y) end
             if d then
-              if not q.dist or d < q.dist then
-                q.dist, q.dx, q.dy, q.point, q.pzone = d, dx, dy, p, zname
+              -- un punto gia' visto vale solo se non resta altro
+              local sc = d
+              if Saltabile(p) and Visto(zname, p, now) then sc = d + 1000000 end
+              if not q.score or sc < q.score then
+                q.score, q.dist, q.dx, q.dy, q.point, q.pzone = sc, d, dx, dy, p, zname
               end
             elseif zname ~= zone and not q.elsewhere then
               q.elsewhere = zname
@@ -299,6 +334,15 @@ local function QuestBoard(force)
           end
         end
       end
+    end
+  end
+
+  -- arrivato al punto indicato: visto. Al prossimo giro la freccia passa al
+  -- piu' vicino fra quelli che restano.
+  for _, q in ipairs(log) do
+    if q.point and q.pzone == zone and q.dist and q.dist <= ARRIVO and Saltabile(q.point)
+       and not Visto(zone, q.point, now) then
+      SegnaVisto(zone, q.point, now)
     end
   end
 
@@ -312,6 +356,27 @@ local function QuestBoard(force)
   S.boardCache = { list = log, zone = zone, x = px, y = py, byTitle = byTitle }
   return S.boardCache
 end
+
+-- Hai ucciso un mostro: i suoi punti di comparsa entro UCCISO iarde da te
+-- diventano visti (anche se l'hai colpito da lontano), e la freccia passa
+-- al prossimo. Chiamata dal gestore di CHAT_MSG_COMBAT_HOSTILE_DEATH.
+X.SegnaUcciso = function(name)
+  local zone, px, py = Here()
+  if not zone or not name then return 0 end
+  local n, now = 0, GetTime()
+  for _, p in ipairs(ZonePoints(zone).quests) do
+    if p.spawn == name and Saltabile(p) then
+      local d = Dist(zone, px, py, zone, p.x, p.y)
+      if d and d <= UCCISO then
+        SegnaVisto(zone, p, now)
+        n = n + 1
+      end
+    end
+  end
+  if n > 0 then S.boardCache = nil end
+  return n
+end
+X.Visto = function(zone, p) return Visto(zone, p) end
 
 ---------------------------------------------------------------------------
 -- Bersaglio della freccia
