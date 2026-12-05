@@ -44,7 +44,7 @@ sorgenti.
 
 ## Com'è fatto
 
-L'addon è fatto di **diciannove file Lua** che il client carica nell'ordine elencato nel
+L'addon è fatto di **venti file Lua** che il client carica nell'ordine elencato nel
 `.toc`. `tools/build.py` li copia in `dist/Grafite/` e ne controlla i limiti uno
 per uno. L'ordine conta, perché ogni file usa quello che i precedenti hanno
 messo a disposizione:
@@ -61,6 +61,7 @@ messo a disposizione:
 | `data/db_oggetti.lua` | oggetti del mondo: forzieri, erbe, filoni, porte. Generato |
 | `data/db_quest.lua` | quest: chi le dà, chi le chiude, gli obiettivi. Generato |
 | `data/db_drop.lua` | oggetti: da chi cadono, chi li vende, i nomi. Generato |
+| `data/db_cammina.lua` | i PNG che si spostano. Elenco generato |
 | `src/core.lua` | utilità, dati salvati, zone e posizione, registro quest |
 | `src/database.lua` | il motore del database: registro → obiettivi → coordinate |
 | `src/percorso.lua` | punti di zona, percorso, bersaglio, freccia |

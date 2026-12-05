@@ -154,7 +154,7 @@ end
 -- La riga del tooltip di un segnalino. pfQuest la scriveva in inglese in
 -- BuildQuestDescription; qui e' in italiano come il resto di Grafite.
 -- Si chiama quando il tooltip compare, non per ogni nodo a ogni giro.
-local function NodeDesc(n)
+local function NodeDesc0(n)
   local who = n.spawn or "?"
   if n.kind == "turnin" then return "Consegna a |cff33ffcc" .. who .. "|r" end
   if n.kind == "giver" then return "Prendi da |cff33ffcc" .. who .. "|r" end
@@ -169,6 +169,14 @@ local function NodeDesc(n)
   if n.level then lvl = " |cffaaaaaa(" .. n.level .. ")|r" end
   if n.talk then return "Parla con |cff33ffcc" .. who .. "|r" end
   return "Uccidi |cff33ffcc" .. who .. "|r" .. lvl
+end
+
+-- "(si sposta)": il PNG cammina (data/db_cammina.lua), il punto del database
+-- e' solo uno dei posti dove puo' trovarsi
+local function NodeDesc(n)
+  local s = NodeDesc0(n)
+  if n.cammina then s = s .. " |cffaaaaaa(si sposta)|r" end
+  return s
 end
 
 -- I punti delle quest: dalla Fase 3 li calcola database.lua partendo dal
@@ -349,6 +357,7 @@ local function PointSub(q)
   local s
   if p.kind == "turnin" then s = "consegna" .. (p.spawn and (": " .. p.spawn) or "")
   else s = p.spawn or ObjectiveLine(q) end
+  if p.cammina then s = s .. " (si sposta)" end
   if q.pzone and q.pzone ~= here.zone then s = s .. " (" .. q.pzone .. ")" end
   return s
 end

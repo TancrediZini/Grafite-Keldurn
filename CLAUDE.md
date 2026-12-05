@@ -5,7 +5,7 @@ Rispondi all'utente in italiano.
 
 ## Struttura
 
-L'addon e' fatto di **diciannove file Lua** che il client carica nell'ordine del `.toc`.
+L'addon e' fatto di **venti file Lua** che il client carica nell'ordine del `.toc`.
 **Ogni file e' un chunk a se'**: le variabili locali non attraversano il confine fra file. Vedi "Nomi condivisi".
 
 - `data/dati_zone.lua`: `Grafite.WORLD`, posizione e dimensione delle zone sui continenti (dati di Astrolabe, LGPL 2.1, vedi `src/lgpl.txt`). E' il **primo** file caricato: crea la tabella `Grafite`.
@@ -14,6 +14,7 @@ L'addon e' fatto di **diciannove file Lua** che il client carica nell'ordine del
 - `data/dati_aquest.lua`: `Grafite.AQUEST`, le variabili `Inst...` di AtlasQuest (quest dei dungeon). **Generato**.
 - `data/dati_bottino.lua`: `Grafite.LOOTBOSS` e `Grafite.LOOT`, il bottino dei boss da AtlasLoot. **Generato**.
 - `data/db_zone.lua`, `db_png.lua`, `db_oggetti.lua`, `db_quest.lua`, `db_drop.lua`: il database del mondo, tutto dentro `Grafite.DATI`. Vengono dal database di pfQuest (MIT, Shagu), solo inglese, 7,2 MB. **Generati**, vedi `tools/estrai_db.py`.
+- `data/db_cammina.lua`: `Grafite.DATI.cammina`, gli id dei PNG che si spostano (185). Elenco generato con una regola (vedi Fase 4).
 - `Images/pf/*.tga`: freccia, segnalini e icone dei servizi e dei filoni, da pfQuest (MIT).
 - `Images/Maps/*.blp`: le 115 immagini delle mappe, da Atlas. La chiave del file e' quella di `ATLAS`.
 - `src/core.lua`: utilita', dati salvati, zone e posizione, registro quest.
@@ -102,7 +103,7 @@ Un import dimenticato **non da' errore in gioco**: il nome diventa una lettura d
 - **Facoltativi, solo in lettura** (senza di loro la funzione semplicemente non compare):
   - **Keldurn Sell Price**: `KeldurnSellPriceDB.prices`.
   - **Filoni**: `FiloniDB.nodes`.
-- **Addon dell'utente con cui non entrare in conflitto**: aux e Bagshui (niente modifiche ai tooltip degli oggetti), Bartender2, OmniCC, WarHelper, Keldurn Frames/Timers/Desk e gli altri addon di sistema Keldurn. Questie va lasciato disattivato.
+- **Addon dell'utente con cui non entrare in conflitto**: aux e Bagshui (niente modifiche ai tooltip degli oggetti), Bartender2, OmniCC, WarHelper, Keldurn Frames/Timers/Desk e gli altri addon di sistema Keldurn. Altri aiuti per le quest con segnalini propri vanno lasciati disattivati.
 
 ## Pubblicazione
 
@@ -203,9 +204,12 @@ Restano due ipotesi molto diverse: scarti **sparsi** (PNG messi altrove su Keldu
 **Secondo passo fatto: la correzione per zona (0.9.12).** Le misure dell'utente: Barrens e Thunder Bluff coincidono col database; a **Stonetalon** dieci PNG (Sun Rock Retreat e Windshear Crag) stavano 41-167 iarde lontano, e **una sola trasformazione per asse** (reale = 0.816 x database + 11.46; 0.798 x database + 13.82) li porta tutti a 1-10 iarde. Stesso fattore sui due assi: sul client di Keldurn la mappa di Stonetalon copre un'area piu' grande del 25% circa. Non sono PNG spostati uno per uno.
 - `MAPFIX` in `core.lua`: i confini della mappa del client per le zone diverse, `{ larghezza, altezza, x0, y0 }` in iarde come `WORLD`. Stonetalon c'e' gia'. `MapFix(zona)` preferisce quella imparata (`GrafiteDB.mapfix`).
 - `X.Calibra(zona)` in `moduli.lua` la ricava dalle misure, e `X.Misura` la ricalcola dopo ogni misura: retta dei minimi quadrati per asse; almeno 4 PNG sparsi per almeno il 4% della zona su ogni asse; scala tra 0.5 e 2 e uguale sui due assi entro 0.1; serve solo se lo scarto mediano prima e' almeno 20 iarde e dopo al massimo 12. Si annuncia solo la prima correzione di una zona; gli aggiornamenti successivi sono silenziosi. Quando cambia, `X.MapsChanged()` svuota tutte le cache con coordinate (zone, punti, nodi, segnalini, AtlasQuest, guide).
-- **PNG che camminano** (l'utente lo ha raccomandato con forza): quando gli parli stanno dove li hai fermati, non nel punto di comparsa. Si scarta **una misura alla volta, la peggiore**, finche' tutte stanno entro 20 iarde dalla retta: scartarle tutte insieme non funziona, perche' un PNG fermato a centinaia di iarde tira la prima retta dalla sua parte e si porta via anche i PNG buoni (successo nella prova). E se a restare e' meno del 60% delle misure, la zona non si calibra.
+- **PNG che camminano**: quando gli parli stanno dove li hai fermati, non nel punto di comparsa. Si scarta **una misura alla volta, la peggiore**, finche' tutte stanno entro 20 iarde dalla retta: scartarle tutte insieme non funziona, perche' un PNG fermato a centinaia di iarde tira la prima retta dalla sua parte e si porta via anche i PNG buoni (successo nella prova). E se a restare e' meno del 60% delle misure, la zona non si calibra.
 - `/gf misure` ricalcola gli scarti con la correzione in vigore e dice se la zona ne ha una (di Grafite o imparata); `/gf misure azzera` cancella misure e correzioni imparate, non quelle di Grafite.
 - Prova: `tests/tcalibra.lua` (le dieci misure vere di Stonetalon; una zona, Ashenvale, imparata da PNG spostati apposta, con due PNG che camminano, uno lontanissimo e uno a ~40 iarde; troppe misure fuori posto; il Barrens che non si calibra). Controprova: cinque difetti reintrodotti, tutti fermati.
+- **Controllo incrociato con un altro database della 1.12, chiesto dall'utente.** Sui 1162 PNG delle quest in comune coincide col nostro (mediana 1.2 iarde, 96% entro 5): stessa fonte, stessa mappa del 1.12. A Stonetalon i dieci PNG misurati sono identici fino al decimo, quindi lo spostamento di Stonetalon e' del client di Keldurn, non del database. Dove i due database non vanno d'accordo (~2% oltre 20 iarde) sono quasi tutti **PNG che camminano** (Cork Gizelton, Morin Cloudstalker, Watcher Backus, Bluff Runner Windstrider): ognuno ha fotografato un punto diverso del giro.
+- **PNG che si spostano (0.9.13), idea dell'utente**: un PNG si sposta se il database di Grafite gli da' **un solo punto di comparsa** ma e' stato visto **in posti distanti** (avvistamenti frequenti, a piu' di 30 iarde, o in due zone): un PNG unico visto in posti diversi puo' solo essersi mosso. 185 PNG, in `data/db_cammina.lua`. Provata sui casi noti: segna Cork Gizelton, Watcher Backus, Gordo, Lizzarik, Nikova Raskol, Somnus, i rari a comparsa variabile; non segna nessuno dei dieci PNG misurati a Stonetalon, ne' Gazrog, Nalpak, Devrak. Con una soglia piu' bassa i segnati sarebbero 265, ma entrava anche Thrall, che sta fermo: gli avvistamenti rari sono rumore. Meglio non segnare un PNG che si sposta (lo scarta comunque il calcolo della correzione, o lo impara Grafite) che segnarne uno fermo.
+  Grafite lo usa cosi': `X.Calibra` non usa le misure dei PNG che si spostano; `X.Misura` non fa l'avviso "non e' dove dice il database" per loro; `NodeDesc` e `PointSub` (tooltip e freccia) aggiungono "(si sposta)"; `/gf misure` li elenca col segno e li tiene fuori dalle medie. E **lo impara da solo**: lo stesso PNG misurato in due posti lontani piu' di 20 iarde finisce in `GrafiteDB.cammina` (copre anche quelli che l'elenco non ha, come Bluff Runner Windstrider).
 - Restano della Fase 4: i **PNG che camminano** veri e propri (seguirli con gli avvistamenti, vedi sotto), i PNG che su Keldurn stanno davvero altrove (imparati uno per uno), e il radar.
 
 1. **Apprendimento in gioco**, salvato in `GrafiteDB.learned`:

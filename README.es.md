@@ -7,7 +7,7 @@ servidor Keldurn**. El minimapa se amplía y se convierte en mapa, una flecha te
 lleva al objetivo de la misión aunque esté en otra zona, y un panel reúne las
 misiones, una guía de nivelación y las rutas de las mazmorras.
 
-Versión **0.9.12** · licencia GPL-2.0-or-later · **ningún otro addon**
+Versión **0.9.13** · licencia GPL-2.0-or-later · **ningún otro addon**
 
 > **Nota:** la interfaz y los mensajes del addon están en italiano. Esta página
 > explica qué hace; el texto dentro del juego aún no está traducido.
@@ -38,6 +38,9 @@ Versión **0.9.12** · licencia GPL-2.0-or-later · **ningún otro addon**
   yardas). Stonetalon ya está corregido; para las demás zonas Grafite aprende
   la corrección solo, con los PNJ con los que hablas, y descarta los que
   caminan.
+- **PNJ que se mueven**: para patrullas, caravanas y raros con varios puntos de
+  aparición, el tooltip y la flecha dicen "(si sposta)": el punto del mapa es
+  solo uno de los sitios donde pueden estar.
 - **Panel de mazmorras** con los jefes en orden de ruta, el mapa de la mazmorra,
   las misiones que se hacen dentro y el botín de cada jefe con su probabilidad:
   todo incluido, sin otros addons.

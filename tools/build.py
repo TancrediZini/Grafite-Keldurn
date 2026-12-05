@@ -20,6 +20,7 @@ FILES = [
     ("data", "db_oggetti.lua"),
     ("data", "db_quest.lua"),
     ("data", "db_drop.lua"),
+    ("data", "db_cammina.lua"),
     ("src", "core.lua"),
     ("src", "database.lua"),
     ("src", "percorso.lua"),

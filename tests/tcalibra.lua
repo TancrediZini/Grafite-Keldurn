@@ -84,7 +84,10 @@ local zid = G.DBZoneId(AV)
 local cand = {}
 for id, d in pairs(G.DATI.png) do
   local nm = G.DATI.pngn[id]
-  if d.c and table.getn(d.c) == 1 and d.c[1][3] == zid and nm and table.getn(G.DBIds("pngn", nm)) == 1 then
+  -- solo PNG fermi: quelli che si spostano (data/db_cammina.lua, per esempio
+  -- Lady Vespia, un raro che compare in piu' punti) si provano a parte
+  if d.c and table.getn(d.c) == 1 and d.c[1][3] == zid and nm and table.getn(G.DBIds("pngn", nm)) == 1
+     and not G.DATI.cammina[id] then
     table.insert(cand, { name = nm, x = d.c[1][1], y = d.c[1][2] })
   end
 end
@@ -137,6 +140,19 @@ local px, py = G.FromDB(AV, prova.x, prova.y)
 print(string.format("controllo su %s: %.2f, %.2f (atteso %.2f, %.2f)", prova.name, px, py, 0.9 * prova.x + 4, 0.9 * prova.y + 4))
 _check(math.abs(px - (0.9 * prova.x + 4)) < 0.1 and math.abs(py - (0.9 * prova.y + 4)) < 0.1,
        "la correzione imparata vale anche per i PNG non misurati (i PNG che camminano sono stati scartati)")
+
+-- Lady Vespia e' nell'elenco dei PNG che si spostano. Misurata a ~10 iarde da
+-- dove la correzione la mette: abbastanza vicino perche' lo scarto delle
+-- misure fuori posto (oltre 20 iarde) la tenga. A tenerla fuori deve essere
+-- l'elenco, non quello: se entrasse, i PNG usati sarebbero 6.
+local primaFix = GrafiteDB.mapfix[AV]
+local vid = G.DBIds("pngn", "Lady Vespia")[1]
+_check(vid and G.DATI.cammina[vid], "Lady Vespia e' fra i PNG che si spostano")
+local vc = G.EntryCoords(vid)[1]
+parla("Lady Vespia", 0.9 * vc[1] + 4 + 0.15, 0.9 * vc[2] + 4 + 0.1)
+local _, nV = G.X.Calibra(AV)
+_check(nV == 5 and GrafiteDB.mapfix[AV] == primaFix, "un PNG che si sposta non entra nella correzione")
+GrafiteDB.misure[AV .. "|Lady Vespia"] = nil
 
 -- troppi PNG che camminano: la zona non si calibra. Cinque PNG ben messi e
 -- quattro fermati a caso: meno del 60% sta sulla retta.

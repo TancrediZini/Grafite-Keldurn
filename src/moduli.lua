@@ -784,6 +784,25 @@ do
     return best
   end
 
+  -- Un PNG che si sposta: lo dice l'elenco di Grafite (DATI.cammina, vedi
+  -- data/db_cammina.lua) oppure lo ha imparato Grafite, misurandolo in due
+  -- posti lontani piu' di CAMMINA_DIST iarde. Quando gli parli sta dove l'hai
+  -- fermato, non nel punto del database: le sue misure non servono alla
+  -- correzione delle mappe e non fanno avvisi.
+  local CAMMINA_DIST = 20
+  local function Cammina(zone, name)
+    local db = DB()
+    if type(db.cammina) == "table" and db.cammina[zone .. "|" .. name] then return true end
+    local list = G.DATI and G.DATI.cammina
+    if list then
+      for _, id in ipairs(G.DBIds("pngn", name)) do
+        if list[id] then return true end
+      end
+    end
+    return false
+  end
+  X.Cammina = Cammina
+
   -- Dopo una correzione nuova o cambiata: tutto quello che aveva coordinate
   -- del database in memoria si rifa'.
   X.MapsChanged = function()
@@ -823,7 +842,7 @@ do
   -- quasi) sui due assi perche' una mappa resta in proporzione. Le misure
   -- che restano lontane dalla retta (un PNG che cammina, un PNG che su
   -- Keldurn sta davvero altrove) si scartano e si rifa' il conto.
-  -- Attenzione ai PNG che camminano (l'utente lo ha ricordato con forza):
+  -- Attenzione ai PNG che camminano:
   -- quando gli parli stanno dove li hai fermati, non nel punto di comparsa
   -- del database. Tre difese: almeno MIN_PNG PNG sparsi per la zona; le misure
   -- lontane dalla retta piu' di MAX_RESID iarde si scartano e si rifa' il
@@ -839,7 +858,7 @@ do
     local W, H = e[3], e[4]
     local pts = {}
     for _, m in pairs(DB().misure or {}) do
-      if m.zone == zone and m.dbx and m.x then table.insert(pts, m) end
+      if m.zone == zone and m.dbx and m.x and not Cammina(zone, m.name) then table.insert(pts, m) end
     end
     local tutte = table.getn(pts)
     local ax, bx, ay, by
@@ -920,13 +939,22 @@ do
     local db = DB()
     if type(db.misure) ~= "table" then db.misure = {} end
     local key = zone .. "|" .. name
+    -- misurato prima altrove: si sposta
+    local old = db.misure[key]
+    if old and old.x then
+      local dd = Dist(zone, old.x, old.y, zone, x, y)
+      if dd and dd > CAMMINA_DIST then
+        if type(db.cammina) ~= "table" then db.cammina = {} end
+        db.cammina[key] = true
+      end
+    end
     db.misure[key] = { zone = zone, name = name, x = x, y = y, dbx = p.x, dby = p.y,
                        d = p.d, dx = p.dx, dy = p.dy, t = time and time() or 0 }
     Aggiorna(zone)
     -- lo scarto si rifa' con la correzione di adesso (magari appena nata)
     p = DBPoint(name, zone, x, y)
     db.misure[key].d, db.misure[key].dx, db.misure[key].dy = p.d, p.dx, p.dy
-    if p.d > SOGLIA and not detto[key] then
+    if p.d > SOGLIA and not detto[key] and not Cammina(zone, name) then
       detto[key] = true
       Print(string.format("%s non e' dove dice il database: %d iarde piu' a %s (database %.1f, %.1f; qui %.1f, %.1f). /gf misure per il riepilogo.",
         name, Round(p.d), Compass(p.dx, p.dy), p.cx, p.cy, x, y))
@@ -941,7 +969,7 @@ do
   X.Misure = function(rest)
     local db = DB()
     if rest == "azzera" then
-      db.misure, db.mapfix = {}, {}
+      db.misure, db.mapfix, db.cammina = {}, {}, {}
       X.MapsChanged()
       Print("misure e correzioni imparate cancellate (restano quelle che Grafite conosce gia').")
       return
@@ -967,7 +995,11 @@ do
       if rest == "tutte" or m.zone == cur then
         local z = zones[m.zone]
         if not z then z = { n = 0, sd = 0, sx = 0, sy = 0, list = {} } zones[m.zone] = z table.insert(order, m.zone) end
-        z.n, z.sd, z.sx, z.sy = z.n + 1, z.sd + m.d, z.sx + m.dx, z.sy + m.dy
+        -- chi si sposta si elenca ma non entra nelle medie della zona
+        m.cammina = Cammina(m.zone, m.name) or nil
+        if not m.cammina then
+          z.n, z.sd, z.sx, z.sy = z.n + 1, z.sd + m.d, z.sx + m.dx, z.sy + m.dy
+        end
         table.insert(z.list, m)
       end
     end
@@ -978,10 +1010,11 @@ do
     table.sort(order)
     for _, zn in ipairs(order) do
       local z = zones[zn]
-      local mx, my = z.sx / z.n, z.sy / z.n
+      local nn = math.max(z.n, 1)
+      local mx, my = z.sx / nn, z.sy / nn
       local comune = math.sqrt(mx * mx + my * my)
       Print(string.format("%s: %d PNG, scarto medio %d iarde, spostamento comune %d iarde %s",
-        zn, z.n, Round(z.sd / z.n), Round(comune), Compass(mx, my)))
+        zn, z.n, Round(z.sd / nn), Round(comune), Compass(mx, my)))
       local f = G.MapFix(zn)
       if f then
         local imparata = type(db.mapfix) == "table" and db.mapfix[zn]
@@ -991,8 +1024,8 @@ do
       table.sort(z.list, function(a, b) return a.d > b.d end)
       for i, m in ipairs(z.list) do
         if i > 8 then Print("  ...") break end
-        Print(string.format("  %s: %d iarde %s (database %.1f, %.1f; misurato %.1f, %.1f)",
-          m.name, Round(m.d), Compass(m.dx, m.dy), m.dbx, m.dby, m.x, m.y))
+        Print(string.format("  %s: %d iarde %s (database %.1f, %.1f; misurato %.1f, %.1f)%s",
+          m.name, Round(m.d), Compass(m.dx, m.dy), m.dbx, m.dby, m.x, m.y, m.cammina and " (si sposta)" or ""))
       end
     end
   end

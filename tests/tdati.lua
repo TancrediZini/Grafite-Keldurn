@@ -38,6 +38,9 @@ print("mappe del dungeon:", table.getn(e), e[1] and e[1].key, e[2] and e[2].key)
 _check(table.getn(e) == 2 and e[1].key == "WailingCaverns" and e[2].key == "WailingCavernsEnt", "dungeon e ingresso")
 
 -- Bottino dei boss (dati di AtlasLoot, dentro Grafite dalla 0.5.0)
+print("PNG che si spostano:", conta(Grafite.DATI.cammina))
+_check(conta(Grafite.DATI.cammina) == 185 and Grafite.DATI.cammina[11625] and Grafite.DATI.cammina[840]
+       and not Grafite.DATI.cammina[3464], "185 PNG che si spostano: Cork Gizelton e Watcher Backus si', Gazrog no")
 print("mappe con bottino:", conta(Grafite.LOOTBOSS), " tabelle di bottino:", conta(Grafite.LOOT))
 _check(conta(Grafite.LOOTBOSS) == 42 and conta(Grafite.LOOT) == 390, "bottino: 42 mappe, 390 tabelle")
 local info = Grafite.DungeonInfo("Wailing Caverns")

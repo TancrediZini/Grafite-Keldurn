@@ -356,6 +356,8 @@ local function AddEntry(entry, base)
     for k, v in pairs(base) do node[k] = v end
     node.x, node.y = FixXY(c[3], c[1], c[2])
     node.spawn, node.level, node.talk = name, lvl, talk
+    -- un PNG che si sposta: il punto e' solo indicativo (data/db_cammina.lua)
+    if entry > 0 and DATI.cammina and DATI.cammina[entry] then node.cammina = true end
     Add(c[3], node)
   end
 end

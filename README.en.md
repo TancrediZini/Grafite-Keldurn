@@ -7,7 +7,7 @@ server**. The minimap expands into a full map, an arrow walks you to your quest
 objective across zones, and one panel holds your quests, a levelling guide and
 dungeon routes together.
 
-Version **0.9.12** · GPL-2.0-or-later · **no other addons needed**
+Version **0.9.13** · GPL-2.0-or-later · **no other addons needed**
 
 > **Note:** the addon's own interface and messages are in Italian. This page
 > explains what it does; the in-game text is not translated yet.
@@ -37,6 +37,9 @@ Version **0.9.12** · GPL-2.0-or-later · **no other addons needed**
   the database's (in Stonetalon points were 40-170 yards off). Stonetalon is
   already corrected; for other zones Grafite learns the correction by itself
   from the NPCs you talk to, and leaves out the ones that walk around.
+- **NPCs that move**: for patrols, caravans and rares with several spawn
+  points, the tooltip and the arrow say "(si sposta)": the point on the map is
+  only one of the places where they can be.
 - **Dungeon panel** listing bosses in route order, the dungeon map, the quests
   you can do inside and each boss's loot with drop chances: all built in, no
   other addon needed.
