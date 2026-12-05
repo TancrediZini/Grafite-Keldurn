@@ -7,7 +7,7 @@ Keldurn**. La minimappa si ingrandisce e diventa mappa, una freccia ti porta
 all'obiettivo della quest attraverso le zone, e un pannello tiene insieme
 quest, guida di livellamento e dungeon.
 
-Versione **0.9.16** · licenza GPL-2.0-or-later · **nessun altro addon**
+Versione **0.9.17** · licenza GPL-2.0-or-later · **nessun altro addon**
 
 ## Cosa fa
 
@@ -64,6 +64,10 @@ Versione **0.9.16** · licenza GPL-2.0-or-later · **nessun altro addon**
   posizione con quella del database e ti avvisa se su Keldurn sta altrove
   (oltre 10 iarde). `/gf misure` mostra il riepilogo della zona. Serve a
   correggere i punti sbagliati di Keldurn.
+- **Quest di Keldurn**: le quest aggiunte da Keldurn non sono in nessun
+  database. Grafite le impara mentre le fai: chi te le dà, chi le chiude e
+  dove sono gli obiettivi (ogni volta che un contatore sale). Finché non sa
+  niente, il pannello dice "da imparare". `/gf impara` le elenca.
 - **La freccia va avanti da sola**: quando arrivi a un punto di un mostro da
   uccidere (o lo uccidi), quel punto si salta per 5 minuti, il tempo che il
   mostro ricompaia, e la freccia passa al più vicino fra quelli non ancora

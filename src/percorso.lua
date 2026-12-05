@@ -156,6 +156,12 @@ end
 -- Si chiama quando il tooltip compare, non per ogni nodo a ogni giro.
 local function NodeDesc0(n)
   local who = n.spawn or "?"
+  -- punti imparati in gioco, per le quest che il database non ha
+  if n.learned and n.kind == "turnin" then
+    if n.guess then return "Consegna probabilmente a |cff33ffcc" .. who .. "|r |cffaaaaaa(te l'ha data lui)|r" end
+    return "Consegna a |cff33ffcc" .. who .. "|r |cffaaaaaa(imparato)|r"
+  end
+  if n.learned then return "|cffffcc00" .. who .. "|r |cffaaaaaa(qui sei andato avanti)|r" end
   if n.kind == "turnin" then return "Consegna a |cff33ffcc" .. who .. "|r" end
   if n.kind == "giver" then return "Prendi da |cff33ffcc" .. who .. "|r" end
   if n.item then
@@ -290,6 +296,9 @@ local function SegnaVisto(zone, p, now)
   S.visti[VistoKey(zone, p)] = now
 end
 
+-- il secondo valore restituito (Lua 5.0 non ha select)
+local function select2(a, b) return b end
+
 local function QuestBoard(force)
   local now = GetTime()
   if S.boardCache and not force and now - boardT < 0.5 then return S.boardCache end
@@ -335,6 +344,13 @@ local function QuestBoard(force)
         end
       end
     end
+  end
+
+  -- quest che il database non ha e di cui non si e' ancora imparato niente
+  -- qui: il pannello e la freccia lo dicono invece di restare vuoti
+  local known = G.QuestIDs and select2(G.QuestIDs())
+  for _, q in ipairs(log) do
+    q.ignota = known and not known[q.title] or nil
   end
 
   -- arrivato al punto indicato: visto. Al prossimo giro la freccia passa al
@@ -481,6 +497,9 @@ local function ResolveTarget()
     S.resolved = { zone = pick.pzone, x = pick.point.x, y = pick.point.y, label = pick.title, sub = PointSub(pick), quest = pick.title }
   elseif pick and pick.elsewhere then
     S.resolved = { zone = pick.elsewhere, label = pick.title, sub = "in " .. pick.elsewhere, quest = pick.title }
+  elseif pick and pick.ignota then
+    S.resolved = { label = pick.title, sub = "quest di Keldurn", quest = pick.title,
+                   nota = "non e' nel database: Grafite la impara mentre la fai" }
   else
     S.resolved = nil
   end
@@ -604,6 +623,11 @@ local function UpdateArrow()
     return
   end
   A.hint:SetText(A.hintText or "")
+  if S.resolved.nota then
+    A.tex:Hide()
+    A.dist:SetText("|cffaaaaaa" .. S.resolved.nota .. "|r")
+    return
+  end
   if S.resolved.guideText then
     A.tex:Hide()
     A.dist:SetText("|cffaaaaaanessuna coordinata: segui il testo, poi Avanti|r")

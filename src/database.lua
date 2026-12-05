@@ -506,11 +506,42 @@ local function AddQuest(e)
   end
 end
 
+-- Quest che il database non ha: Keldurn ne aggiunge di sue (Fase 4, 0.9.17).
+-- I punti si imparano in gioco (X.Impara in moduli.lua) e stanno in
+-- GrafiteDB.learned.quests[titolo]: chi la da', chi la chiude, dove sono
+-- saliti i contatori degli obiettivi. Sono posizioni del giocatore, quindi
+-- gia' sulla mappa del client: niente FixXY. Valgono solo per le quest che
+-- il database non conosce.
+local function AddLearned(e)
+  local db = G.DB and G.DB()
+  local learned = type(db) == "table" and type(db.learned) == "table" and db.learned.quests
+  local L = type(learned) == "table" and learned[e.title]
+  if type(L) ~= "table" then return end
+  local function put(p, kind, spawn, guess)
+    local zid = p and ZoneId(p.zone)
+    if not zid then return end
+    Add(zid, { title = e.title, qlogid = e.idx, qlvl = e.level, x = p.x, y = p.y,
+               kind = kind, spawn = spawn, learned = true, guess = guess })
+  end
+  if e.complete then
+    -- chi la chiude; se non lo sappiamo ancora, di solito e' chi l'ha data
+    if L.turnin then put(L.turnin, "turnin", L.turnin.name)
+    elseif L.giver then put(L.giver, "turnin", L.giver.name, true) end
+    return
+  end
+  for _, o in ipairs(e.obj) do
+    if not o.done and o.name and type(L.obj) == "table" then
+      for _, p in ipairs(L.obj[Lower(o.name)] or {}) do put(p, "objective", o.name) end
+    end
+  end
+end
+
 local function Build()
   nodes, tips = {}, {}
   if not DATI or not DATI.quest then return nodes end
   for _, e in ipairs(ReadLog()) do
-    if e.qid and not e.failed then AddQuest(e) end
+    if e.qid and not e.failed then AddQuest(e)
+    elseif not e.failed then AddLearned(e) end
   end
   return nodes
 end

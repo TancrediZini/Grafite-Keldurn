@@ -1030,3 +1030,151 @@ do
     end
   end
 end
+
+---------------------------------------------------------------------------
+-- Imparare le quest che il database non ha (Fase 4, 0.9.17)
+--
+-- Keldurn aggiunge quest sue (Trader's Misfortune, A Profitable Acquisition,
+-- Pest Control...): non sono in nessun database del 1.12, e la freccia non
+-- sapeva dove mandarti. Grafite le impara mentre le fai:
+--   - chi te la da': al dialogo della quest (QUEST_DETAIL) si tiene da
+--     parte PNG e posizione; quando la quest entra nel registro e' lui;
+--   - chi la chiude: al dialogo di consegna (QUEST_PROGRESS, QUEST_COMPLETE);
+--   - gli obiettivi: ogni volta che un contatore sale ("1/3" -> "2/3") sei
+--     nel posto giusto, e la tua posizione diventa un punto dell'obiettivo
+--     (al massimo MAXPUNTI per obiettivo, i piu' vecchi escono).
+-- Tutto in GrafiteDB.learned.quests[titolo]; database.lua ne fa i punti.
+-- Solo per le quest che il database non conosce.
+---------------------------------------------------------------------------
+do
+  local MAXPUNTI = 30
+  local Print = G.Print
+  local pendente = nil   -- dialogo di una quest non ancora accettata
+  local prima = nil      -- contatori all'ultima lettura: [titolo][obiettivo] = n
+
+  local function Imparate()
+    local db = DB()
+    if type(db.learned) ~= "table" then db.learned = {} end
+    if type(db.learned.quests) ~= "table" then db.learned.quests = {} end
+    return db.learned.quests
+  end
+
+  local function Voce(title)
+    local all = Imparate()
+    if type(all[title]) ~= "table" then all[title] = {} end
+    return all[title]
+  end
+
+  -- dove sei adesso, col nome di chi o di cosa
+  local function Qui(name)
+    local zone, x, y = Here()
+    if not zone then return nil end
+    return { zone = zone, x = x, y = y, name = name, t = time and time() or 0 }
+  end
+
+  -- il database la conosce? (allora non serve impararla)
+  local function Nota(title)
+    return title ~= nil and G.QuestID ~= nil and G.QuestID(title, 0, {}) ~= nil
+  end
+
+  -- imparato qualcosa: punti da rifare subito (nodi, punti della zona, tabellone)
+  local function Rifai()
+    if G.InvalidateDB then G.InvalidateDB() end
+    if G.InvalidatePoints then G.InvalidatePoints() end
+    G.S.boardCache = nil
+  end
+
+  local function Titolo()
+    local t = GetTitleText and GetTitleText()
+    if type(t) == "string" and t ~= "" then return t end
+    return nil
+  end
+
+  -- QUEST_DETAIL: la quest che ti stanno offrendo
+  X.ImparaOfferta = function()
+    local title = Titolo()
+    if not title or Nota(title) then pendente = nil return end
+    local npc = UnitName and UnitName("npc")
+    pendente = { title = title, punto = Qui(npc) }
+  end
+
+  -- QUEST_PROGRESS, QUEST_COMPLETE: chi la chiude
+  X.ImparaConsegna = function()
+    local title = Titolo()
+    if not title or Nota(title) then return end
+    local p = Qui(UnitName and UnitName("npc"))
+    if not p or not p.name then return end
+    Voce(title).turnin = p
+    Rifai()
+  end
+
+  -- QUEST_LOG_UPDATE: quest appena accettate e contatori saliti
+  X.ImparaRegistro = function()
+    if not G.ReadLog then return end
+    local log = G.ReadLog()
+    local cambiato = false
+    local ora = {}
+    for _, e in ipairs(log) do
+      if not e.qid then
+        if pendente and pendente.title == e.title and pendente.punto and pendente.punto.name then
+          Voce(e.title).giver = pendente.punto
+          pendente = nil
+          cambiato = true
+        end
+        ora[e.title] = {}
+        for _, o in ipairs(e.obj) do
+          if o.name and o.have then
+            local k = Lower(o.name)
+            ora[e.title][k] = o.have
+            local prec = prima and prima[e.title] and prima[e.title][k]
+            if prec and o.have > prec then
+              local p = Qui(o.name)
+              if p then
+                local v = Voce(e.title)
+                if type(v.obj) ~= "table" then v.obj = {} end
+                if type(v.obj[k]) ~= "table" then v.obj[k] = {} end
+                table.insert(v.obj[k], p)
+                while table.getn(v.obj[k]) > MAXPUNTI do table.remove(v.obj[k], 1) end
+                cambiato = true
+              end
+            end
+          end
+        end
+      end
+    end
+    prima = ora
+    if cambiato then Rifai() end
+    return cambiato
+  end
+
+  -- /gf impara [cancella <parte del titolo>]
+  X.ImparaComando = function(rest)
+    local all = Imparate()
+    local _, _, cosa = string.find(rest or "", "^cancella%s+(.+)$")
+    if cosa then
+      local n = 0
+      for title in pairs(all) do
+        if string.find(Lower(title), Lower(cosa), 1, true) then all[title] = nil n = n + 1 end
+      end
+      Rifai()
+      Print(n > 0 and ("cancellato quello che sapevo di " .. n .. " quest.") or ("nessuna quest imparata contiene \"" .. cosa .. "\"."))
+      return
+    end
+    local titles = {}
+    for title in pairs(all) do table.insert(titles, title) end
+    table.sort(titles)
+    if table.getn(titles) == 0 then
+      Print("nessuna quest imparata: quelle che il database non ha si imparano mentre le fai.")
+      return
+    end
+    Print("quest imparate in gioco (" .. table.getn(titles) .. "):")
+    for _, title in ipairs(titles) do
+      local v = all[title]
+      local np = 0
+      for _, pts in pairs(v.obj or {}) do np = np + table.getn(pts) end
+      Print(string.format("  %s: da %s, consegna a %s, %d punti degli obiettivi", title,
+        v.giver and v.giver.name or "?", v.turnin and v.turnin.name or "?", np))
+    end
+    Print("/gf impara cancella <titolo> per dimenticarne una.")
+  end
+end

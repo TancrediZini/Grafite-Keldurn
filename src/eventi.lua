@@ -87,6 +87,7 @@ core:SetScript("OnEvent", function(a, b, c)
       or e == "QUEST_FINISHED" or e == "UNIT_QUEST_LOG_CHANGED" then
     S.boardCache = nil
     InvalidateDB()      -- il registro e' cambiato: id e nodi da rifare
+    if X.ImparaRegistro then X.ImparaRegistro() end   -- quest di Keldurn: si imparano
     InvalidatePins()
     T.target, T.panel = 1, 1
     T.questCheck = 0.6
@@ -119,6 +120,8 @@ core:SetScript("OnEvent", function(a, b, c)
   elseif e == "GOSSIP_SHOW" or e == "QUEST_GREETING" or e == "QUEST_DETAIL" or e == "QUEST_PROGRESS"
       or e == "QUEST_COMPLETE" or e == "MERCHANT_SHOW" or e == "TRAINER_SHOW" or e == "BANKFRAME_OPENED" then
     X.Misura()
+    if e == "QUEST_DETAIL" and X.ImparaOfferta then X.ImparaOfferta() end
+    if (e == "QUEST_PROGRESS" or e == "QUEST_COMPLETE") and X.ImparaConsegna then X.ImparaConsegna() end
   elseif e == "TAXIMAP_OPENED" then
     X.Misura()
     local n = X.RecordFlights()
@@ -293,6 +296,7 @@ local function Help()
   Print("  /gf atlante [nome]  -  finestra con mappa, boss e bottino di dungeon, raid e PvP")
   Print("  /gf buff  -  buff e malus sotto la finestra     /gf buff off  -  li lascia al gioco")
   Print("  /gf misure [tutte | azzera]  -  dove stanno davvero i PNG con cui hai parlato, rispetto al database")
+  Print("  /gf impara [cancella <titolo>]  -  le quest di Keldurn che il database non ha, imparate mentre le fai")
   Print("  /gf dungeon [nome]  -  pannello dungeon     /gf raid [nome]     /gf pvp [nome]")
   Print("  /gf grigie  -  mostra/nasconde quest grigie")
   Print("  /gf righe N     /gf bottoni  -  pulsanti raccolti     /gf reset  -  riposiziona tutto")
@@ -646,6 +650,7 @@ CMD.atlas = CMD.atlante
 
 -- buff e malus sotto la finestra, che altrimenti li copre
 CMD.misure = function(rest) X.Misure(Lower(Trim(rest or ""))) end
+CMD.impara = function(rest) X.ImparaComando(Trim(rest or "")) end
 
 CMD.buff = function(rest) BuffToggle(Lower(Trim(rest or ""))) end
 CMD.buffs = CMD.buff

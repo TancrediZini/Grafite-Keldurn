@@ -7,7 +7,7 @@ server**. The minimap expands into a full map, an arrow walks you to your quest
 objective across zones, and one panel holds your quests, a levelling guide and
 dungeon routes together.
 
-Version **0.9.16** · GPL-2.0-or-later · **no other addons needed**
+Version **0.9.17** · GPL-2.0-or-later · **no other addons needed**
 
 > **Note:** the addon's own interface and messages are in Italian. This page
 > explains what it does; the in-game text is not translated yet.
@@ -33,6 +33,11 @@ Version **0.9.16** · GPL-2.0-or-later · **no other addons needed**
   position with the database and tells you if on Keldurn it stands
   elsewhere (more than 10 yards off). `/gf misure` shows the summary for
   the zone. This is the groundwork for fixing Keldurn's wrong points.
+- **Keldurn quests**: quests added by Keldurn are not in any database.
+  Grafite learns them while you do them: who gives them, who takes them back
+  and where the objectives are (every time a counter goes up). Until it knows
+  something, the panel says "da imparare" (to be learned). `/gf impara` lists
+  them.
 - **The arrow moves on by itself**: once you reach the spawn point of a mob to
   kill (or kill it), that point is skipped for 5 minutes, the time the mob
   takes to respawn, and the arrow points to the nearest one you have not

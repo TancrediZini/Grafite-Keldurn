@@ -219,6 +219,8 @@ ChatFrameEditBox = CreateFrame("Frame")
 ChatFrameEditBox._shown = false
 ChatFrameEditBox._text = ""
 ChatFrameEditBox.Insert = function(s, t) s._text = (s._text or "") .. t end
+-- il titolo della quest nel dialogo (QUEST_DETAIL, QUEST_COMPLETE...)
+function GetTitleText() return _questTitle end
 function ChatFrame_OpenChat(t) ChatFrameEditBox._shown = true ChatFrameEditBox._text = t or "" end
 _chat = {}
 DEFAULT_CHAT_FRAME = { AddMessage = function(s, m) table.insert(_chat, m) end }

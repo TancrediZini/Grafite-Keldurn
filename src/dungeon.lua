@@ -388,6 +388,8 @@ end
 local function QuestRight(q)
   if q.dist then return Round(q.dist) .. " yd " .. Compass(q.dx, q.dy) end
   if q.elsewhere then return "|cffffcc00" .. q.elsewhere .. "|r" end
+  -- quest di Keldurn che il database non ha: si impara mentre la fai
+  if q.ignota then return "|cff888888da imparare|r" end
   return ""
 end
 
@@ -674,6 +676,10 @@ PanelTip = function(row, s)
       table.insert(lines, (o.done and "|cff55ff55" or "|cffdddddd") .. o.text .. "|r")
     end
     if q.dist then table.insert(lines, "|cff9fd0ff" .. Round(q.dist) .. " yd " .. Compass(q.dx, q.dy) .. (q.pzone and q.pzone ~= here.zone and (" (" .. q.pzone .. ")") or "") .. "|r") end
+    if q.ignota then
+      table.insert(lines, "|cffaaaaaaQuest di Keldurn, non e' nel database. Grafite impara chi te l'ha data e")
+      table.insert(lines, "|cffaaaaaadove fai progressi: la prossima volta la freccia sapra' dove andare.|r")
+    end
     table.insert(lines, "|cff80ff80Clic: freccia su questa quest (di nuovo: automatica)|r")
     table.insert(lines, "|cff80ff80+/- o clic destro: obiettivi|r")
     table.insert(lines, "|cff80ff80x: " .. (q.tracked and "nascondi la quest" or "rimettila") .. "|r")
